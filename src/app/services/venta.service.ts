@@ -104,4 +104,8 @@ export class VentaService {
   rechazar(id: number): Observable<VentaDetalle> {
     return this.http.post<VentaDetalle>(`${this.URL}/${id}/rechazar`, {});
   }
+
+  eliminar(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.URL}/${id}`);
+  }
 }

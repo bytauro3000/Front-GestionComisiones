@@ -48,7 +48,7 @@
               </td>
               <td data-label="Dirección">
                 <div class="cell-value">
-                  {{ e.direccion || '—' }}
+                  {{ e.direccion || '' }}
                   @if (e.distrito) {
                     <div class="sub-texto">{{ e.distrito }}</div>
                   }
@@ -56,7 +56,7 @@
               </td>
               <td data-label="Contacto">
                 <div class="cell-value">
-                  {{ e.correo || '—' }}
+                  {{ e.correo || '' }}
                   @for (tel of listaTelefonos(e.telefono); track $index) {
                     <div class="sub-texto">{{ tel }}</div>
                   }
@@ -68,7 +68,7 @@
                   }
                 </div>
               </td>
-              <td data-label="Registro">{{ e.fechaRegistro ? (e.fechaRegistro | date:'dd/MM/yyyy') : '—' }}</td>
+              <td data-label="Registro">{{ e.fechaRegistro ? (e.fechaRegistro | date:'dd/MM/yyyy') : '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
                 <button class="btn btn-outline btn-sm" (click)="abrirEditar(e)" title="Editar">
                   <i class="fas fa-pen"></i>

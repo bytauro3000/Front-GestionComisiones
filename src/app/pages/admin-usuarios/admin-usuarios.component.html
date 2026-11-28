@@ -80,7 +80,7 @@
                   }
                 </span>
               </td>
-              <td data-label="Registro">{{ u.fechaRegistro ? (u.fechaRegistro | date:'dd/MM/yyyy') : '—' }}</td>
+              <td data-label="Registro">{{ u.fechaRegistro ? (u.fechaRegistro | date:'dd/MM/yyyy') : '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
                 @if (u.estado === 'pendiente') {
                   <button class="btn btn-sm btn-primary" (click)="aprobar(u)"

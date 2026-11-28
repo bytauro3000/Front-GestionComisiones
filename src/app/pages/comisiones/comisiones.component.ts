@@ -286,7 +286,7 @@ export class ComisionesComponent implements OnInit {
 
   nombresSocios(c: ComisionListado): string {
     const repartos = this.repartosDe(c);
-    return repartos.length ? repartos.map((r) => r.socioNombre).join(', ') : '—';
+    return repartos.length ? repartos.map((r) => r.socioNombre).join(', ') : '';
   }
 
   detalleReparto(r: RepartoComision, c: ComisionListado): string {
@@ -297,7 +297,7 @@ export class ComisionesComponent implements OnInit {
     if (r.participaCuotas) {
       partes.push('letras ' + this.etiquetaShareCuota(r, c));
     }
-    return partes.length ? partes.join(' · ') : '—';
+    return partes.length ? partes.join(' · ') : '';
   }
 
   private etiquetaShareInicial(r: RepartoComision, c: ComisionListado): string {

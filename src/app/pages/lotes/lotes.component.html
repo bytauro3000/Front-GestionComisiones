@@ -71,12 +71,12 @@
           @for (l of lotesPagina; track l.id) {
             <tr>
               <td data-label="MZ/LT" class="celda-mzlt">Mz.{{ l.manzana }} Lt.{{ l.numero }}</td>
-              <td data-label="Área">{{ l.areaM2 ? (l.areaM2 + ' m²') : '—' }}</td>
-              <td data-label="Descripción">{{ l.descripcion || '—' }}</td>
-              <td data-label="Precio/m²">{{ l.precioM2 != null ? (l.precioM2 | currency:'USD':'symbol-narrow':'1.0-2') : '—' }}</td>
+              <td data-label="Área">{{ l.areaM2 ? (l.areaM2 + ' m²') : '' }}</td>
+              <td data-label="Descripción">{{ l.descripcion || '' }}</td>
+              <td data-label="Precio/m²">{{ l.precioM2 != null ? (l.precioM2 | currency:'USD':'symbol-narrow':'1.0-2') : '' }}</td>
               <td data-label="Precio">{{ l.precio | currency:'USD':'symbol-narrow':'1.0-2' }}</td>
-              <td data-label="Inicial">{{ l.inicial != null ? (l.inicial | currency:'USD':'symbol-narrow':'1.0-2') : '—' }}</td>
-              <td data-label="Saldo">{{ l.saldo != null ? (l.saldo | currency:'USD':'symbol-narrow':'1.0-2') : '—' }}</td>
+              <td data-label="Inicial">{{ l.inicial != null ? (l.inicial | currency:'USD':'symbol-narrow':'1.0-2') : '' }}</td>
+              <td data-label="Saldo">{{ l.saldo != null ? (l.saldo | currency:'USD':'symbol-narrow':'1.0-2') : '' }}</td>
               <td data-label="Cuota mensual" class="celda-cuota">{{ cuotaDe(l) }}</td>
               <td data-label="Estado">
                 <div class="estado-switch">

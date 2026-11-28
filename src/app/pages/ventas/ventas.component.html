@@ -54,7 +54,7 @@
                 @if (v.montoInicial != null) {
                   {{ v.montoInicial | currency:'USD':'symbol-narrow':'1.0-2' }}
                 } @else {
-                  <span class="texto-suave">—</span>
+                  <span class="texto-suave"></span>
                 }
               </td>
               <td data-label="Comisión">
@@ -67,7 +67,7 @@
                     </span>
                   </div>
                 } @else {
-                  <span class="texto-suave">—</span>
+                  <span class="texto-suave"></span>
                 }
               </td>
               <td data-label="Estado">
@@ -88,6 +88,11 @@
                 @if (v.estado === 'ACTIVA' && !esAsociado) {
                   <button class="btn btn-danger btn-sm" (click)="anular(v.id)" title="Anular venta">
                     <i class="fas fa-ban"></i>
+                  </button>
+                }
+                @if (!esAsociado) {
+                  <button class="btn btn-danger btn-sm" (click)="eliminar(v.id)" title="Eliminar venta definitivamente (datos de prueba)">
+                    <i class="fas fa-trash"></i>
                   </button>
                 }
               </td>
@@ -498,7 +503,6 @@
                 @if (detalle.montoInicial != null) {
                   {{ detalle.montoInicial | currency:'USD':'symbol-narrow':'1.0-2' }}
                 } @else {
-                  —
                 }
               </strong>
             </div>
@@ -508,7 +512,6 @@
                 @if (detalle.fechaInicioCuotas) {
                   {{ detalle.fechaInicioCuotas | date:'dd/MM/yyyy' }}
                 } @else {
-                  —
                 }
               </strong>
             </div>
@@ -529,7 +532,7 @@
             </div>
             <div class="dato dato-full">
               <span>Notas</span>
-              <strong>{{ detalle.notas || '—' }}</strong>
+              <strong>{{ detalle.notas || '' }}</strong>
             </div>
           </div>
 
@@ -554,7 +557,7 @@
               </div>
               <div class="dato">
                 <span>Cuotas</span>
-                <strong>{{ detalle.comision.cantidadCuotas ?? '—' }}</strong>
+                <strong>{{ detalle.comision.cantidadCuotas ?? '' }}</strong>
               </div>
               <div class="dato">
                 <span>Estado</span>
@@ -570,7 +573,6 @@
                   @if (detalle.comision.fechaInicioCuotas) {
                     {{ detalle.comision.fechaInicioCuotas | date:'dd/MM/yyyy' }}
                   } @else {
-                    —
                   }
                 </strong>
               </div>
@@ -601,12 +603,12 @@
                         <td data-label="F. programada">
                           @if (p.fechaProgramada) {
                             {{ p.fechaProgramada | date:'dd/MM/yyyy' }}
-                          } @else { — }
+                          } @else { }
                         </td>
                         <td data-label="F. pago">
                           @if (p.fechaPago) {
                             {{ p.fechaPago | date:'dd/MM/yyyy' }}
-                          } @else { — }
+                          } @else { }
                         </td>
                         <td data-label="Estado">
                           <span class="badge"
@@ -615,8 +617,8 @@
                             {{ p.estado === 'PAGADO' ? 'Pagado' : 'Pendiente' }}
                           </span>
                         </td>
-                        <td data-label="Forma pago">{{ p.formaPago || '—' }}</td>
-                        <td data-label="Referencia">{{ p.referencia || '—' }}</td>
+                        <td data-label="Forma pago">{{ p.formaPago || '' }}</td>
+                        <td data-label="Referencia">{{ p.referencia || '' }}</td>
                       </tr>
                     }
                   }

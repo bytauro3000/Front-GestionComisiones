@@ -261,7 +261,7 @@ export class SeparacionesComponent implements OnInit {
   }
 
   formatearFecha(iso?: string): string {
-    if (!iso) return '—';
+    if (!iso) return '';
     const d = new Date(iso + 'T00:00:00');
     return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }

@@ -63,7 +63,7 @@
               </td>
               <td data-label="Proyecto"><strong>{{ p.nombre }}</strong></td>
               <td data-label="Empresa">{{ nombreEmpresa(p.idEmpresa) }}</td>
-              <td data-label="Ubicación">{{ p.ubicacion || '—' }}</td>
+              <td data-label="Ubicación">{{ p.ubicacion || '' }}</td>
               <td data-label="Estado">
                 <span class="badge"
                       [class.badge-activo]="p.estado !== 'INACTIVO'"
@@ -71,7 +71,7 @@
                   {{ p.estado || 'ACTIVO' }}
                 </span>
               </td>
-              <td data-label="Registro">{{ p.fechaRegistro ? (p.fechaRegistro | date:'dd/MM/yyyy') : '—' }}</td>
+              <td data-label="Registro">{{ p.fechaRegistro ? (p.fechaRegistro | date:'dd/MM/yyyy') : '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
                 <button class="btn btn-outline btn-sm" (click)="abrirEditar(p)" title="Editar">
                   <i class="fas fa-pen"></i>

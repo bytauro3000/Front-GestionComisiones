@@ -485,11 +485,11 @@ export class LotesComponent implements OnInit, OnDestroy {
   /** Cuota de un lote de la tabla (usa el saldo guardado). */
   cuotaDe(l: Lote): string {
     const n = l.numCuotas || 0;
-    if (n <= 0) return '—';
+    if (n <= 0) return '';
     const saldo = l.saldo != null
       ? l.saldo
       : Math.max(0, (l.precio || 0) - (l.inicial || 0));
-    if (saldo <= 0) return '—';
+    if (saldo <= 0) return '';
     return this.formatearMoneda(Math.floor(saldo / n));
   }
 

@@ -156,7 +156,7 @@
                       <td data-label="Pago">
                         <div class="cell-value">
                           <strong>{{ p.tipo === 'ANTICIPO' ? 'Anticipo' : (p.tipo === 'CUOTA' ? 'Cuota #' + p.numeroCuota : 'Total') }}</strong>
-                          <small class="doc-secundario">{{ p.formaPago || '—' }}</small>
+                          <small class="doc-secundario">{{ p.formaPago || '' }}</small>
                         </div>
                       </td>
                       <td data-label="Lote">{{ p.loteEtiqueta }}</td>

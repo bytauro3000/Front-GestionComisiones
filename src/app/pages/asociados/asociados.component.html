@@ -31,7 +31,7 @@
             <tr>
               <td data-label="Vendedor"><strong>{{ a.nombres }} {{ a.apellidos }}</strong></td>
               <td data-label="Correo">{{ a.correo }}</td>
-              <td data-label="Teléfono">{{ a.telefono || '—' }}</td>
+              <td data-label="Teléfono">{{ a.telefono || '' }}</td>
               <td data-label="Estado">
                 <span class="badge" [class.badge-success]="a.estado === 'activo'"
                       [class.badge-muted]="a.estado !== 'activo'">

@@ -72,7 +72,7 @@
                   <span class="badge badge-activo">MÍA</span>
                 }
               </td>
-              <td data-label="Cliente">{{ l.clienteSeparacion || '—' }}</td>
+              <td data-label="Cliente">{{ l.clienteSeparacion || '' }}</td>
               <td data-label="Vence">{{ formatearFecha(l.fechaVinceSeparacion) }}</td>
               <td data-label="Días">
                 @if (vencida(l)) {
@@ -83,8 +83,8 @@
                   <span class="dias-ok">{{ diasRestantes(l) }} d</span>
                 }
               </td>
-              <td data-label="Monto">{{ l.montoSeparacion != null ? formatearMoneda(l.montoSeparacion) : '—' }}</td>
-              <td data-label="Nota">{{ l.notaSeparacion || '—' }}</td>
+              <td data-label="Monto">{{ l.montoSeparacion != null ? formatearMoneda(l.montoSeparacion) : '' }}</td>
+              <td data-label="Nota">{{ l.notaSeparacion || '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
                 <button class="btn btn-outline btn-sm" (click)="liberar(l)"
                         [disabled]="procesandoId === l.id" title="Liberar separación">

@@ -74,11 +74,10 @@
                 @for (tel of listaTelefonos(c.telefono); track $index) {
                   <div>{{ tel }}</div>
                 } @empty {
-                  —
                 }
               </td>
-              <td data-label="Correo">{{ c.correo || '—' }}</td>
-              <td data-label="Registro">{{ c.fechaRegistro ? (c.fechaRegistro | date:'dd/MM/yyyy') : '—' }}</td>
+              <td data-label="Correo">{{ c.correo || '' }}</td>
+              <td data-label="Registro">{{ c.fechaRegistro ? (c.fechaRegistro | date:'dd/MM/yyyy') : '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
                 <button class="btn btn-outline btn-sm" (click)="abrirEditar(c)" title="Editar">
                   <i class="fas fa-pen"></i>

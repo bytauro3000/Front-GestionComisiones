@@ -11,11 +11,11 @@
 
   <div class="mini-stats">
     <div class="mini-stat">
-      <span class="mini-value">{{ resumen?.totalActivas ?? '—' }}</span>
+      <span class="mini-value">{{ resumen?.totalActivas ?? '' }}</span>
       <span class="mini-label">Conectados ahora</span>
     </div>
     <div class="mini-stat">
-      <span class="mini-value">{{ resumen?.visitasHoy ?? '—' }}</span>
+      <span class="mini-value">{{ resumen?.visitasHoy ?? '' }}</span>
       <span class="mini-label">Inicios de sesión hoy</span>
     </div>
   </div>
@@ -48,7 +48,7 @@
                   </div>
                 </div>
               </td>
-              <td data-label="IP"><code>{{ s.ip || '—' }}</code></td>
+              <td data-label="IP"><code>{{ s.ip || '' }}</code></td>
               <td data-label="Inicio de sesión">{{ s.fechaLogueo | date:'dd/MM/yyyy HH:mm' }}</td>
               <td data-label="Última actividad">
                 <span class="badge badge-activo">

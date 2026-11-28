@@ -850,6 +850,32 @@ export class VentasComponent implements OnInit {
     });
   }
 
+  eliminar(id: number): void {
+    Swal.fire({
+      title: 'Eliminar venta',
+      html: `¿Eliminar definitivamente la venta <strong>#${id}</strong>?<br><small>Se borrarán su comisión y pagos. Úsalo solo para datos de prueba.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#ef4444'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      this.ventaService.eliminar(id).subscribe({
+        next: () => {
+          this.alert.success('Venta eliminada');
+          if (this.detalleAbierto) {
+            this.cerrarDetalle();
+          }
+          this.cargar();
+        },
+        error: (err) => {
+          this.alert.toastError(err?.error?.mensaje || 'No se pudo eliminar la venta', 'Error');
+        }
+      });
+    });
+  }
+
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   hoy(): string {

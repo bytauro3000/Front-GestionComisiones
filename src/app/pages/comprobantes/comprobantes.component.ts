@@ -336,7 +336,7 @@ export class ComprobantesComponent implements OnInit {
   }
 
   formatoNumero(valor: string | undefined): string {
-    if (!valor) return '—';
+    if (!valor) return '';
     return valor;
   }
 }

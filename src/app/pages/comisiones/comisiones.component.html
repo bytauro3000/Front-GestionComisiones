@@ -65,7 +65,7 @@
               </td>
               <td data-label="Cuotas">
                 <div class="cell-value">
-                  {{ c.pagosPendientes }} / {{ c.cantidadCuotas ?? '—' }}
+                  {{ c.pagosPendientes }} / {{ c.cantidadCuotas ?? '' }}
                   <small class="texto-suave">pendientes</small>
                 </div>
               </td>
@@ -125,7 +125,7 @@
             </div>
             <div class="dato">
               <span>Cuotas</span>
-              <strong>{{ detalle.pagosPendientes }} / {{ detalle.cantidadCuotas ?? '—' }}</strong>
+              <strong>{{ detalle.pagosPendientes }} / {{ detalle.cantidadCuotas ?? '' }}</strong>
             </div>
             <div class="dato">
               <span>Estado</span>
@@ -209,12 +209,12 @@
                       <td class="cell-fecha" data-label="F. programada">
                         @if (p.fechaProgramada) {
                           {{ p.fechaProgramada | date:'dd/MM/yyyy' }}
-                        } @else { — }
+                        } @else { }
                       </td>
                       <td class="cell-fecha" data-label="F. pago">
                         @if (p.fechaPago) {
                           {{ p.fechaPago | date:'dd/MM/yyyy' }}
-                        } @else { — }
+                        } @else { }
                       </td>
                       <td data-label="Estado">
                         <span class="badge"
@@ -226,11 +226,11 @@
                       <td data-label="Forma / Referencia">
                         @if (p.formaPago || p.referencia) {
                           <span class="forma-ref">
-                            {{ p.formaPago || '—' }}
+                            {{ p.formaPago || '' }}
                             @if (p.referencia) { · {{ p.referencia }} }
                           </span>
                         } @else {
-                          <span class="texto-suave">—</span>
+                          <span class="texto-suave"></span>
                         }
                       </td>
                       <td class="actions-cell cell-actions"

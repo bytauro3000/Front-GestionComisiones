@@ -168,7 +168,7 @@ export class ProyectosComponent implements OnInit, OnDestroy {
 
   nombreEmpresa(idEmpresa: number): string {
     const emp = this.empresas.find(e => e.id === idEmpresa);
-    return emp ? emp.razonSocial : '—';
+    return emp ? emp.razonSocial : '';
   }
 
   // ── Crear / Editar ────────────────────────────────────────────────────────

@@ -58,8 +58,8 @@
                   @if (f.idEntidad) { <small class="cell-id">#{{ f.idEntidad }}</small> }
                 </div>
               </td>
-              <td class="cell-desc" data-label="Descripción">{{ f.descripcion || '—' }}</td>
-              <td data-label="IP"><code>{{ f.ipOrigen || '—' }}</code></td>
+              <td class="cell-desc" data-label="Descripción">{{ f.descripcion || '' }}</td>
+              <td data-label="IP"><code>{{ f.ipOrigen || '' }}</code></td>
             </tr>
           }
         }

@@ -67,7 +67,7 @@
             @for (p of xFiltrados; track p.id) {
               <tr>
                 <td data-label="Número"><strong class="num-proforma">{{ p.numero }}</strong></td>
-                <td data-label="Fecha">{{ p.fecha ? (p.fecha | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                <td data-label="Fecha">{{ p.fecha ? (p.fecha | date:'dd/MM/yyyy HH:mm') : '' }}</td>
                 <td data-label="Cliente">{{ nombreCliente(p) }}</td>
                 <td data-label="Ítems" style="text-align: center;">{{ p.detalles.length || 0 }}</td>
                 <td data-label="Total" style="text-align: right;">
@@ -128,7 +128,7 @@
               <tr>
                 <td data-label="Cliente"><strong>{{ s.clienteNombre }}</strong></td>
                 <td data-label="Documento">{{ s.clienteDocumento }}</td>
-                <td data-label="Teléfono">{{ s.clienteTelefono || '—' }}</td>
+                <td data-label="Teléfono">{{ s.clienteTelefono || '' }}</td>
                 <td data-label="Tipo">
                   @if (s.prospecto) {
                     <span class="badge badge-warning">Prospecto</span>
@@ -141,7 +141,7 @@
                   @if (s.ultimaFecha) {
                     {{ s.ultimaFecha | date:'dd/MM/yyyy' }}
                     <small class="texto-suave">· {{ s.ultimaProformaNumero }}</small>
-                  } @else { — }
+                  } @else { }
                 </td>
                 <td data-label="Total ofertado" style="text-align: right;">{{ s.totalOfertado | number:'1.2-2' }}</td>
                 <td data-label="Estado">
@@ -266,7 +266,7 @@
                 <div class="campo-monto">
                   <span class="campo-label">Cantidad de letras</span>
                   <div class="campo-numero">
-                    <input type="number" [(ngModel)]="fila.numCuotas" min="0" max="160" step="1" placeholder="150">
+                    <input type="number" [(ngModel)]="fila.numCuotas" min="0" max="170" step="1" placeholder="150">
                   </div>
                 </div>
                 @if (filas.length > 1) {
@@ -345,7 +345,7 @@
           <div class="doc-titulo">
             <div class="doc-etiqueta">PROFORMA</div>
             <div class="doc-numero">{{ vp.numero }}</div>
-            <div class="doc-fecha">Fecha: {{ vp.fecha ? (vp.fecha | date:'dd/MM/yyyy') : '—' }}</div>
+            <div class="doc-fecha">Fecha: {{ vp.fecha ? (vp.fecha | date:'dd/MM/yyyy') : '' }}</div>
             <span class="badge" [ngClass]="claseEstado(vp)">{{ etiquetaEstado(vp) }}</span>
           </div>
         </header>
@@ -356,19 +356,19 @@
             <div><span class="etiqueta">Cliente:</span> <strong>{{ nombreCliente(vp) }}</strong></div>
             <div>
               <span class="etiqueta">Documento:</span>
-              {{ clienteDe(vp.idCliente)?.numDocumento || '—' }}
+              {{ clienteDe(vp.idCliente)?.numDocumento || '' }}
             </div>
             <div>
               <span class="etiqueta">Teléfono:</span>
-              {{ clienteDe(vp.idCliente)?.telefono || '—' }}
+              {{ clienteDe(vp.idCliente)?.telefono || '' }}
             </div>
             <div>
               <span class="etiqueta">Correo:</span>
-              {{ clienteDe(vp.idCliente)?.correo || '—' }}
+              {{ clienteDe(vp.idCliente)?.correo || '' }}
             </div>
             <div class="doc-dir">
               <span class="etiqueta">Dirección:</span>
-              {{ clienteDe(vp.idCliente)?.direccion || '—' }}
+              {{ clienteDe(vp.idCliente)?.direccion || '' }}
             </div>
           </div>
         </section>
@@ -386,8 +386,8 @@
             @for (d of vp.detalles; track $index; let i = $index) {
               <tr>
                 <td>{{ i + 1 }}</td>
-                <td>{{ d.descripcion || '—' }}</td>
-                <td style="text-align: right;">{{ d.areaM2 != null ? (d.areaM2 | number:'1.2-2') : '—' }}</td>
+                <td>{{ d.descripcion || '' }}</td>
+                <td style="text-align: right;">{{ d.areaM2 != null ? (d.areaM2 | number:'1.2-2') : '' }}</td>
                 <td style="text-align: right;">{{ formatearMoneda(d.precioUnitario) }}</td>
               </tr>
             }
@@ -414,7 +414,7 @@
               </div>
               <div>
                 <span class="etiqueta">N° de cuotas (letras):</span>
-                <strong>{{ numCuotasDoc || '—' }}</strong>
+                <strong>{{ numCuotasDoc || '' }}</strong>
               </div>
               <div>
                 <span class="etiqueta">Importe por cuota:</span>

@@ -78,7 +78,7 @@
               <td data-label="IGV">{{ moneda(l.descuentoIgv) }}</td>
               <td data-label="Detracción">{{ moneda(l.descuentoDetraccion) }}</td>
               <td data-label="Neto pagado"><strong>{{ moneda(l.montoNeto || 0) }}</strong></td>
-              <td data-label="Referencia">{{ l.referencia || '—' }}</td>
+              <td data-label="Referencia">{{ l.referencia || '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
                 @if (!esAsociado) {
                   <button class="btn btn-danger btn-sm" (click)="eliminar(l)"
