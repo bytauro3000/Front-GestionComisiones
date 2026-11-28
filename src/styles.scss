@@ -1142,12 +1142,10 @@ input[type="number"] {
     margin: 8px 0 0 !important;
   }
   .swal2-icon {
-    width: 3.5rem !important;
-    height: 3.5rem !important;
+    /* El ícono se dibuja en unidades "em": se escala con font-size (5em),
+       no con width/height, para que el check y la X mantengan su forma. */
+    font-size: 0.7rem !important;
     margin: 0.5rem auto 0.75rem !important;
-  }
-  .swal2-icon .swal2-icon-content {
-    font-size: 2rem !important;
   }
   .swal2-actions {
     gap: 8px !important;
@@ -1171,12 +1169,9 @@ input[type="number"] {
     font-size: 0.8rem !important;
   }
   .swal2-toast .swal2-icon {
-    width: 1.9rem !important;
-    height: 1.9rem !important;
+    /* 2em × 0.95rem ≈ 1.9rem, con la geometría intacta. */
+    font-size: 0.95rem !important;
     margin: 0 !important;
-  }
-  .swal2-toast .swal2-icon .swal2-icon-content {
-    font-size: 1rem !important;
   }
 }
 
@@ -1193,11 +1188,8 @@ input[type="number"] {
     font-size: 0.82rem !important;
   }
   .swal2-icon {
-    width: 3rem !important;
-    height: 3rem !important;
-  }
-  .swal2-icon .swal2-icon-content {
-    font-size: 1.7rem !important;
+    /* 5em × 0.6rem = 3rem. */
+    font-size: 0.6rem !important;
   }
   .swal2-styled {
     padding: 8px 14px !important;
