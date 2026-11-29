@@ -230,6 +230,9 @@
                   @if (fila.areaM2 != null) { <span>Área: {{ fila.areaM2 }} m²</span> }
                   @if (fila.precioM2 != null) { <span>Precio m²: {{ formatearMoneda(fila.precioM2) }}</span> }
                   <span>Saldo: <strong>{{ formatearMoneda((fila.precio || 0) - (fila.inicial || 0)) }}</strong></span>
+                  @if (cuotaMensualFila(fila) > 0) {
+                    <span>Cuota mensual: <strong>{{ formatearMoneda(cuotaMensualFila(fila)) }}</strong></span>
+                  }
                 </div>
               }
             </div>

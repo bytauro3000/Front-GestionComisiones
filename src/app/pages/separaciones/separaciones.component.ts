@@ -192,8 +192,6 @@ export class SeparacionesComponent implements OnInit {
       .map(l => ({
         id: l.id!,
         label: `Mz.${l.manzana} Lt.${l.numero}${l.areaM2 != null ? ` · ${l.areaM2} m²` : ''}`,
-        sub: `${this.empresaNombre(l.idEmpresa)} · ${l.proyecto}`,
-        badge: l.precio != null ? this.formatearMoneda(l.precio) : undefined,
         keywords: `${l.manzana}-${l.numero} ${l.manzana} ${l.numero} ${l.proyecto} ${this.empresaNombre(l.idEmpresa)}`
       }));
   }
@@ -279,6 +277,13 @@ export class SeparacionesComponent implements OnInit {
 
   get totalSaldo(): number {
     return Math.max(0, this.totalPrecio - this.totalInicial);
+  }
+
+  /** Cuota mensual estimada de una fila: saldo / número de letras. */
+  cuotaMensualFila(f: FilaSep): number {
+    const n = Number(f.numCuotas) || 0;
+    const saldo = (Number(f.precio) || 0) - (Number(f.inicial) || 0);
+    return n > 0 && saldo > 0 ? Math.floor(saldo / n) : 0;
   }
 
   confirmar(): void {
