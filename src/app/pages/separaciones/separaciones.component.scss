@@ -224,8 +224,8 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 
 /* ── Modal multi-lote ───────────────────────────────────────────────────── */
 .modal-card.modal-lg {
-  max-width: 780px;
-  width: min(95vw, 780px);
+  max-width: 960px;
+  width: min(95vw, 960px);
 }
 
 .seccion-titulo {
@@ -313,3 +313,189 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   .campo-lote { grid-column: 1 / -1; }
   .btn-quitar { grid-column: 2; justify-self: end; }
 }
+
+/* ── Diseño de cliente y lotes igual a Proformas ─────────────────────────── */
+.form-row.form-row-single {
+  grid-template-columns: 1fr;
+}
+
+.input-accion {
+  position: relative;
+  display: block;
+
+  input {
+    width: 100%;
+    padding-right: 46px;
+  }
+
+  .btn-buscar-doc {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $primary;
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+    transform: translateY(-50%);
+
+    &:hover:not(:disabled) {
+      background: rgba(67, 56, 202, 0.12);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+.detalles-block {
+  margin-bottom: 18px;
+}
+
+.detalles-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $gray-700;
+  }
+}
+
+.fila-lote {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid $gray-200;
+  border-radius: 12px;
+  background: #f6f3ec;
+
+  .fila-lote-row {
+    display: grid;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .fila-lote-row-1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fila-lote-row-2 {
+    grid-template-columns: minmax(0, 1fr) 150px 150px 130px 34px;
+    align-items: end;
+  }
+
+  .campo-monto {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .campo-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: $gray-500;
+  }
+
+  .campo-numero input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1.5px solid $gray-200;
+    border-radius: 10px;
+    background: #fff;
+    color: $gray-700;
+    font-family: inherit;
+    font-size: 0.95rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+      outline: none;
+      border-color: $primary-light;
+      box-shadow: 0 0 0 4px rgba(67, 56, 202, 0.12);
+    }
+  }
+
+  .campo-precio input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1.5px solid $gray-200;
+    border-radius: 10px;
+    background: #fff;
+    color: $gray-700;
+    font-family: inherit;
+    font-size: 0.95rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+      outline: none;
+      border-color: $primary-light;
+      box-shadow: 0 0 0 4px rgba(67, 56, 202, 0.12);
+    }
+  }
+
+  .btn-quitar-fila {
+    width: 34px;
+    height: 34px;
+    border: 1.5px solid $gray-200;
+    border-radius: 50%;
+    background: #fff;
+    color: $gray-500;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      border-color: #b42318;
+      color: #b42318;
+      background: rgba(180, 35, 24, 0.06);
+    }
+  }
+}
+
+.fila-lote-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: $gray-700;
+  font-size: 0.8rem;
+  line-height: 1.4;
+
+  strong {
+    color: $dark;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: $bp-sm) {
+  .fila-lote {
+    .fila-lote-row-1 { grid-template-columns: 1fr; }
+    .fila-lote-row-2 { grid-template-columns: 1.2fr 1fr; }
+    .fila-lote-row-2 .btn-quitar-fila {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+  }
+}
+

@@ -111,26 +111,39 @@
       <div class="modal-body">
 
         <h4 class="seccion-titulo">Cliente</h4>
-        <div class="form-row">
+        <div class="form-row form-row-single">
           <div class="form-field">
-            <label>Nombres y apellidos</label>
-            <input type="text" [(ngModel)]="form.clienteNombres" maxlength="150" placeholder="Ej. Juan Pérez">
-          </div>
-          <div class="form-field">
-            <label>DNI / Documento</label>
-            <input type="text" [(ngModel)]="form.clienteDocumento" maxlength="15" placeholder="Documento">
+            <label>DNI</label>
+            <div class="input-accion">
+              <input type="text" [(ngModel)]="form.clienteDocumento" maxlength="8"
+                     placeholder="8 dígitos" autocomplete="off">
+              <button type="button" class="btn-buscar-doc" (click)="buscarDni()"
+                      [disabled]="buscandoDni" title="Buscar en RENIEC" aria-label="Buscar en RENIEC">
+                @if (buscandoDni) {
+                  <i class="fas fa-spinner fa-spin"></i>
+                } @else {
+                  <i class="fas fa-search"></i>
+                }
+              </button>
+            </div>
           </div>
         </div>
+
         <div class="form-row">
           <div class="form-field">
-            <label>Celular (WhatsApp)</label>
-            <input type="tel" [(ngModel)]="form.clienteTelefono" maxlength="100" placeholder="Ej. 987654321">
+            <label>Nombres</label>
+            <input type="text" [(ngModel)]="form.clienteNombres" maxlength="150" placeholder="Nombres">
           </div>
           <div class="form-field">
-            <label>Monto de separación</label>
-            <input type="text" appCurrencyFormatter currencySymbol="$ "
-              [(ngModel)]="form.monto" placeholder="$ 100.00">
-            <small class="field-hint">Sugerido: 15 días = $50 · 1 mes = $100. Editable.</small>
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="form.clienteApellidos" maxlength="150" placeholder="Apellidos">
+          </div>
+        </div>
+
+        <div class="form-row form-row-single">
+          <div class="form-field">
+            <label>Celular (WhatsApp)</label>
+            <input type="tel" [(ngModel)]="form.clienteTelefono" maxlength="20" placeholder="Ej. 987654321">
           </div>
         </div>
 
@@ -141,7 +154,7 @@
             <input type="date" [(ngModel)]="form.fechaSeparacion">
           </div>
           <div class="form-field">
-            <label>Vence el</label>
+            <label>Fecha de vencimiento</label>
             <input type="date" [(ngModel)]="form.fechaVence">
           </div>
         </div>
@@ -150,45 +163,79 @@
             <button type="button" class="preset-chip" (click)="aplicarPreset(p)">{{ p.etiqueta }}</button>
           }
         </div>
-        <small class="field-hint">Máximo un mes de vigencia.</small>
 
-        <h4 class="seccion-titulo"><i class="fas fa-map-pin"></i> Lotes de la separación</h4>
-        @for (fila of form.filas; track $index; let i = $index) {
-          <div class="fila-sep">
-            <div class="fila-sep-row">
-              <div class="campo-lote">
-                <span class="campo-label">Lote</span>
-                <app-searchable-select [options]="loteOptions(i)" [ngModel]="fila.idLote"
-                  (ngModelChange)="onLoteSeleccionado(i, $event)"
-                  placeholder="Buscar lote..."></app-searchable-select>
-              </div>
-              <div class="campo-mini">
-                <span class="campo-label">Inicial</span>
-                <input type="text" appCurrencyFormatter currencySymbol="$ "
-                  [(ngModel)]="fila.inicial" placeholder="$">
-              </div>
-              <div class="campo-mini">
-                <span class="campo-label">Letras</span>
-                <input type="number" min="0" max="170" step="1" [(ngModel)]="fila.numCuotas" placeholder="150">
-              </div>
-              <button type="button" class="btn btn-danger btn-sm btn-quitar"
-                      (click)="quitarFila(i)" title="Quitar lote">
-                <i class="fas fa-times"></i>
-              </button>
-            </div>
-            @if (fila.idLote != null) {
-              <div class="fila-sep-info">
-                <span>Precio: <strong>{{ formatearMoneda(fila.precio) }}</strong></span>
-                @if (fila.areaM2 != null) { <span>Área: {{ fila.areaM2 }} m²</span> }
-                @if (fila.precioM2 != null) { <span>Precio m²: {{ formatearMoneda(fila.precioM2) }}</span> }
-                <span>Saldo: <strong>{{ formatearMoneda((fila.precio || 0) - (fila.inicial || 0)) }}</strong></span>
-              </div>
-            }
+        <div class="form-row form-row-single">
+          <div class="form-field">
+            <label>Monto de separación</label>
+            <input type="text" appCurrencyFormatter currencySymbol="$ "
+              [(ngModel)]="form.monto" placeholder="$ 100.00">
           </div>
-        }
-        <button type="button" class="btn btn-outline btn-sm" (click)="agregarFila()">
-          <i class="fas fa-plus"></i> Agregar lote
-        </button>
+        </div>
+
+        <div class="detalles-block">
+          <div class="detalles-head">
+            <label><i class="fas fa-map-pin"></i> Lotes de la separación *</label>
+            <button type="button" class="btn btn-outline btn-sm" (click)="agregarFila()">
+              <i class="fas fa-plus"></i> Agregar lote
+            </button>
+          </div>
+
+          @for (fila of form.filas; track $index; let i = $index) {
+            <div class="fila-lote">
+              <div class="fila-lote-row fila-lote-row-1">
+                <div class="campo-programa">
+                  <app-searchable-select [options]="programaOptions()" [ngModel]="fila.idProyecto"
+                    (ngModelChange)="onProgramaFila(i, $event)"
+                    placeholder="Buscar programa..."></app-searchable-select>
+                </div>
+              </div>
+
+              <div class="fila-lote-row fila-lote-row-2">
+                <div class="campo-monto">
+                  <span class="campo-label">Lote (Mz / Lt)</span>
+                  <app-searchable-select [options]="loteOptions(i)" [ngModel]="fila.idLote"
+                    [disabled]="fila.idProyecto == null"
+                    (ngModelChange)="onLoteSeleccionado(i, $event)"
+                    [placeholder]="fila.idProyecto ? 'Buscar Mz / Lt...' : 'Programa primero'"></app-searchable-select>
+                </div>
+                <div class="campo-monto">
+                  <span class="campo-label">Costo total</span>
+                  <div class="campo-precio">
+                    <input type="text" appCurrencyFormatter currencySymbol="$ "
+                      [ngModel]="fila.precio" readonly placeholder="$ 0.00">
+                  </div>
+                </div>
+                <div class="campo-monto">
+                  <span class="campo-label">Inicial</span>
+                  <div class="campo-precio">
+                    <input type="text" appCurrencyFormatter currencySymbol="$ "
+                      [(ngModel)]="fila.inicial" placeholder="$ 0.00">
+                  </div>
+                </div>
+                <div class="campo-monto">
+                  <span class="campo-label">Cantidad de letras</span>
+                  <div class="campo-numero">
+                    <input type="number" min="0" max="170" step="1"
+                           [(ngModel)]="fila.numCuotas" placeholder="150">
+                  </div>
+                </div>
+                @if (form.filas.length > 1) {
+                  <button type="button" class="btn-quitar-fila" (click)="quitarFila(i)"
+                          title="Quitar lote">&times;</button>
+                }
+              </div>
+
+              @if (fila.idLote != null) {
+                <div class="fila-lote-resumen">
+                  <span>Precio: <strong>{{ formatearMoneda(fila.precio) }}</strong></span>
+                  @if (fila.areaM2 != null) { <span>Área: {{ fila.areaM2 }} m²</span> }
+                  @if (fila.precioM2 != null) { <span>Precio m²: {{ formatearMoneda(fila.precioM2) }}</span> }
+                  <span>Saldo: <strong>{{ formatearMoneda((fila.precio || 0) - (fila.inicial || 0)) }}</strong></span>
+                </div>
+              }
+            </div>
+          }
+        </div>
 
         <div class="sep-totales">
           <span>Total: <strong>{{ formatearMoneda(totalPrecio) }}</strong></span>

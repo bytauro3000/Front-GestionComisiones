@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { LoteService, Lote } from '../../services/lote.service';
 import { EmpresaService, Empresa } from '../../services/empresa.service';
+import { ProyectoService, Proyecto } from '../../services/proyecto.service';
+import { DeclectaService } from '../../services/decolecta.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { AlertService } from '../../services/alert.service';
 import { Separacion, SeparacionService } from '../../services/separacion.service';
@@ -13,6 +15,7 @@ import {
 } from '../../components/searchable-select/searchable-select.component';
 
 interface FilaSep {
+  idProyecto: number | null;
   idLote: number | null;
   precio: number | null;
   inicial: number | null;
@@ -25,6 +28,7 @@ interface SeparacionForm {
   fechaSeparacion: string;
   fechaVence: string;
   clienteNombres: string;
+  clienteApellidos: string;
   clienteDocumento: string;
   clienteTelefono: string;
   monto: number | null;
@@ -48,10 +52,12 @@ export class SeparacionesComponent implements OnInit {
   filtroTipo: '' | 'PROPIA' | 'AJENA' = '';
 
   empresas: Empresa[] = [];
+  proyectos: Proyecto[] = [];
   lotes: Lote[] = [];
 
   modalAbierto = false;
   guardando = false;
+  buscandoDni = false;
   form: SeparacionForm = this.formVacio();
 
   readonly diasAviso = 3;
@@ -64,6 +70,8 @@ export class SeparacionesComponent implements OnInit {
   constructor(
     private loteService: LoteService,
     private empresaService: EmpresaService,
+    private proyectoService: ProyectoService,
+    private decolectaService: DeclectaService,
     private separacionService: SeparacionService,
     private alert: AlertService
   ) { }
@@ -95,6 +103,7 @@ export class SeparacionesComponent implements OnInit {
 
   private cargarCatalogos(): void {
     this.empresaService.listar().subscribe({ next: (d) => (this.empresas = d), error: () => undefined });
+    this.proyectoService.listar().subscribe({ next: (d) => (this.proyectos = d), error: () => undefined });
     this.loteService.listar().subscribe({ next: (d) => (this.lotes = d), error: () => undefined });
   }
 
@@ -142,17 +151,44 @@ export class SeparacionesComponent implements OnInit {
     return e ? (e.nombreComercial?.trim() || e.razonSocial) : 'Empresa';
   }
 
-  loteOptions(indice: number): SelectOption[] {
+  programaOptions(): SelectOption[] {
+    return [...this.proyectos]
+      .filter(p => p.id != null && p.estado !== 'INACTIVO')
+      .sort((a, b) => {
+        const ea = this.empresaNombreProyecto(a.idEmpresa);
+        const eb = this.empresaNombreProyecto(b.idEmpresa);
+        return ea.localeCompare(eb) || (a.nombre || '').localeCompare(b.nombre || '');
+      })
+      .map(p => ({
+        id: p.id!,
+        label: p.nombre,
+        sub: this.empresaNombreProyecto(p.idEmpresa),
+        keywords: `${p.nombre} ${this.empresaNombreProyecto(p.idEmpresa)}`
+      }));
+  }
+
+  private empresaNombreProyecto(idEmpresa?: number): string {
+    return this.empresaNombre(idEmpresa);
+  }
+
+  lotesDeFila(indice: number): Lote[] {
+    const fila = this.form.filas[indice];
+    if (fila.idProyecto == null) return [];
     const usados = this.form.filas
       .filter((_, i) => i !== indice)
       .map(f => f.idLote)
       .filter((id): id is number => id != null);
     return this.lotes
       .filter(l => l.id != null
+        && l.idProyecto === fila.idProyecto
         && l.estado === 'DISPONIBLE'
         && !l.ventaActiva
         && !usados.includes(l.id))
-      .sort((a, b) => this.compararLotes(a, b))
+      .sort((a, b) => this.compararLotes(a, b));
+  }
+
+  loteOptions(indice: number): SelectOption[] {
+    return this.lotesDeFila(indice)
       .map(l => ({
         id: l.id!,
         label: `Mz.${l.manzana} Lt.${l.numero}`,
@@ -160,6 +196,41 @@ export class SeparacionesComponent implements OnInit {
         badge: l.precio != null ? this.formatearMoneda(l.precio) : undefined,
         keywords: `${l.manzana}-${l.numero} ${l.manzana} ${l.numero} ${l.proyecto} ${this.empresaNombre(l.idEmpresa)}`
       }));
+  }
+
+  onProgramaFila(indice: number, valor: number | null): void {
+    const fila = this.form.filas[indice];
+    fila.idProyecto = valor;
+    fila.idLote = null;
+    fila.precio = null;
+    fila.inicial = null;
+    fila.numCuotas = null;
+    fila.areaM2 = null;
+    fila.precioM2 = null;
+  }
+
+  buscarDni(): void {
+    if (this.buscandoDni) return;
+    const dni = (this.form.clienteDocumento || '').trim();
+    if (!/^\d{8}$/.test(dni)) {
+      this.alert.toastWarning('El DNI debe tener 8 dígitos');
+      return;
+    }
+    this.buscandoDni = true;
+    this.decolectaService.dni(dni).subscribe({
+      next: (data) => {
+        this.buscandoDni = false;
+        if (data.first_name) this.form.clienteNombres = data.first_name;
+        const apellidos = [data.first_last_name, data.second_last_name]
+          .filter(Boolean).join(' ');
+        if (apellidos) this.form.clienteApellidos = apellidos;
+        this.alert.toastSuccess('Datos completados desde RENIEC');
+      },
+      error: () => {
+        this.buscandoDni = false;
+        this.alert.toastWarning('No se encontró información para ese DNI');
+      }
+    });
   }
 
   onLoteSeleccionado(indice: number, valor: number | null): void {
@@ -182,7 +253,8 @@ export class SeparacionesComponent implements OnInit {
   }
 
   agregarFila(): void {
-    this.form.filas.push(this.filaVacia());
+    const ultima = this.form.filas[this.form.filas.length - 1];
+    this.form.filas.push(this.filaVacia(ultima?.idProyecto ?? null));
   }
 
   quitarFila(indice: number): void {
@@ -229,7 +301,8 @@ export class SeparacionesComponent implements OnInit {
     this.separacionService.crear({
       fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
       fechaVence: this.form.fechaVence,
-      clienteNombres: this.form.clienteNombres?.trim() || undefined,
+      clienteNombres: [this.form.clienteNombres, this.form.clienteApellidos]
+        .filter(v => v && v.trim()).join(' ').trim() || undefined,
       clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
       clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
       monto: Number(this.form.monto),
@@ -360,8 +433,16 @@ export class SeparacionesComponent implements OnInit {
     return `${d.getFullYear()}-${mes}-${dia}`;
   }
 
-  private filaVacia(): FilaSep {
-    return { idLote: null, precio: null, inicial: null, numCuotas: null, areaM2: null, precioM2: null };
+  private filaVacia(idProyecto: number | null = null): FilaSep {
+    return {
+      idProyecto,
+      idLote: null,
+      precio: null,
+      inicial: null,
+      numCuotas: null,
+      areaM2: null,
+      precioM2: null
+    };
   }
 
   private formVacio(): SeparacionForm {
@@ -369,6 +450,7 @@ export class SeparacionesComponent implements OnInit {
       fechaSeparacion: this.hoy(),
       fechaVence: '',
       clienteNombres: '',
+      clienteApellidos: '',
       clienteDocumento: '',
       clienteTelefono: '',
       monto: null,
