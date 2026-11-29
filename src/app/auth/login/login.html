@@ -1,18 +1,4 @@
 <div class="login-container">
-  @if (mostrarHuella) {
-    <button type="button" class="btn-huella" (click)="onLoginHuella()"
-            [disabled]="procesandoHuella || cargando">
-      @if (procesandoHuella) {
-        <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
-        <span>Verificando huella…</span>
-      } @else {
-        <i class="fas fa-fingerprint" aria-hidden="true"></i>
-        <span>Entrar con huella digital</span>
-      }
-    </button>
-    <div class="divisor-login"><span>o usa tu correo y contraseña</span></div>
-  }
-
   <form (ngSubmit)="onLogin()" class="login-form">
     <div class="field">
       <label for="correo">Correo electrónico</label>
@@ -58,4 +44,36 @@
       <a routerLink="/registro">Solicita acceso <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
     </p>
   </form>
+
+  @if (sheetHuellaAbierto) {
+    <div class="huella-sheet-overlay" (click)="cerrarSheetHuella()" aria-hidden="true"></div>
+
+    <section class="huella-sheet" role="dialog" aria-modal="true"
+             aria-label="Iniciar sesión con biometría">
+      <button type="button" class="huella-sheet-main" (click)="onLoginHuella()"
+              [disabled]="procesandoHuella">
+        <span class="huella-sheet-icon">
+          @if (procesandoHuella) {
+            <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
+          } @else {
+            <i class="fas fa-fingerprint" aria-hidden="true"></i>
+          }
+        </span>
+        <span class="huella-sheet-title">¿Quieres iniciar sesión en Closure con tu biometría?</span>
+        <span class="huella-sheet-text" [class.is-error]="!!errorHuella" aria-live="polite">
+          @if (procesandoHuella) {
+            Verificando huella digital…
+          } @else if (errorHuella) {
+            {{ errorHuella }}
+          } @else {
+            Presiona el sensor de huella digital
+          }
+        </span>
+      </button>
+
+      <button type="button" class="huella-sheet-cancel" (click)="cerrarSheetHuella()">
+        Cancelar
+      </button>
+    </section>
+  }
 </div>

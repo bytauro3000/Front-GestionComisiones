@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -17,7 +17,7 @@ import { WebAuthnService } from '../webauthn.service';
   templateUrl: './login.html',
   styleUrls: ['./login.scss']
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
   loginRequest: LoginRequest = {
     correo: '',
     contrasena: ''
@@ -27,6 +27,9 @@ export class LoginComponent implements OnInit {
   cargando: boolean = false;
   procesandoHuella: boolean = false;
   mostrarHuella: boolean = false;
+  sheetHuellaAbierto: boolean = false;
+  errorHuella: string = '';
+  private sheetTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private loginService: LoginService,
@@ -48,6 +51,27 @@ export class LoginComponent implements OnInit {
     this.mostrarHuella = this.webAuthn.esMovil()
       && this.webAuthn.soportado()
       && this.webAuthn.dispositivoRegistrado();
+    if (this.mostrarHuella) {
+      this.sheetTimer = setTimeout(() => this.abrirSheetHuella(), 250);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.sheetTimer) {
+      clearTimeout(this.sheetTimer);
+    }
+    document.body.style.overflow = '';
+  }
+
+  abrirSheetHuella(): void {
+    this.sheetHuellaAbierto = true;
+    document.body.style.overflow = 'hidden';
+  }
+
+  cerrarSheetHuella(): void {
+    this.sheetHuellaAbierto = false;
+    this.errorHuella = '';
+    document.body.style.overflow = '';
   }
 
   togglePassword(): void {
@@ -88,26 +112,26 @@ export class LoginComponent implements OnInit {
       return;
     }
     this.procesandoHuella = true;
+    this.errorHuella = '';
     this.tokenService.removeToken();
 
     this.webAuthn.loginConHuella().subscribe({
       next: (response) => {
         this.webAuthn.marcarDispositivo();
-        this.finalizarSesion(response);
+        this.sheetHuellaAbierto = false;
         this.procesandoHuella = false;
+        this.finalizarSesion(response);
       },
       error: (err) => {
         this.procesandoHuella = false;
-        this.alert.toastError(
-          err?.message || 'No se pudo verificar la huella',
-          'Acceso con huella',
-          { timeOut: 4200, progressBar: true, positionClass: 'toast-top-right' }
-        );
+        this.errorHuella = err?.message || 'No se pudo verificar la huella';
       }
     });
   }
 
   private finalizarSesion(response: any): void {
+    this.sheetHuellaAbierto = false;
+    document.body.style.overflow = '';
     this.tokenService.setToken(response.token);
     this.tokenRefreshService.scheduleNext();
 
