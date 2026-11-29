@@ -71,6 +71,7 @@ export interface VentaDetalle {
   clienteDocumento: string;
   comision?: any;
   pagos?: any[];
+  montoSeparacionAplicado?: number | null;
   fechaRegistro?: string;
 }
 

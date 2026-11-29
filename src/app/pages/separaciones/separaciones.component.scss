@@ -221,3 +221,95 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     border-top: 0;
   }
 }
+
+/* ── Modal multi-lote ───────────────────────────────────────────────────── */
+.modal-card.modal-lg {
+  max-width: 780px;
+  width: min(95vw, 780px);
+}
+
+.seccion-titulo {
+  margin: 18px 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: $dark;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  i { color: $primary; }
+}
+
+.fila-sep {
+  border: 1px solid $gray-200;
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 10px;
+  background: #f6f3ec;
+}
+
+.fila-sep-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 100px 34px;
+  gap: 8px;
+  align-items: end;
+}
+
+.campo-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: $gray-500;
+  margin-bottom: 4px;
+}
+
+.campo-lote { min-width: 0; }
+
+.campo-mini input {
+  width: 100%;
+  height: 40px;
+  border: 1.5px solid $gray-200;
+  border-radius: 10px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: $dark;
+  background: white;
+}
+
+.btn-quitar {
+  height: 40px;
+}
+
+.fila-sep-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed $gray-200;
+  font-size: 0.8rem;
+  color: $gray-500;
+}
+
+.sep-totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: $gray-100;
+  font-size: 0.85rem;
+  color: $gray-700;
+}
+
+@media (max-width: $bp-sm) {
+  .fila-sep-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .campo-lote { grid-column: 1 / -1; }
+  .btn-quitar { grid-column: 2; justify-self: end; }
+}

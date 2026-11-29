@@ -505,6 +505,12 @@
                 } @else {
                 }
               </strong>
+              @if (detalle.montoSeparacionAplicado && detalle.montoSeparacionAplicado > 0) {
+                <small class="texto-suave">
+                  Ya pagó separación: {{ detalle.montoSeparacionAplicado | currency:'USD':'symbol-narrow':'1.0-2' }}
+                  · Por cobrar: {{ (detalle.montoInicial || 0) - detalle.montoSeparacionAplicado | currency:'USD':'symbol-narrow':'1.0-2' }}
+                </small>
+              }
             </div>
             <div class="dato">
               <span>Inicio de cuotas</span>

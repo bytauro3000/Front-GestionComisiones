@@ -2,26 +2,21 @@
   <div class="page-header">
     <div>
       <h1>Separaciones</h1>
-      <p>Lotes reservados con plazo: tuyos (puedes venderlos) y de otros vendedores (bloqueados)</p>
+      <p>Recibos de reserva de uno o varios lotes, con su monto y vigencia.</p>
     </div>
-    <div class="header-acciones">
-      <button class="btn btn-outline" (click)="cargar()">
-        <i class="fas fa-rotate"></i> Actualizar
-      </button>
-      <button class="btn btn-primary" (click)="abrirNueva()">
-        <i class="fas fa-plus"></i> Nueva separación
-      </button>
-    </div>
+    <button class="btn btn-primary" (click)="abrirNueva()">
+      <i class="fas fa-plus"></i> Nueva separación
+    </button>
   </div>
 
   @if (alertas.length > 0) {
     <div class="alerta-banner">
       <i class="fas fa-bell"></i>
       <div>
-        <strong>{{ alertas.length }} separación(es) propia(s) por vencer</strong>
+        <strong>{{ alertas.length }} separación(es) por vencer</strong>
         <span>
           @for (a of alertas; track a.id; let i = $index) {
-            Mz.{{ a.manzana }} Lt.{{ a.numero }} ({{ diasRestantes(a) === 0 ? 'vence hoy' : diasRestantes(a) + ' día(s)' }})@if (i < alertas.length - 1) {, }
+            {{ a.numero }} ({{ diasRestantes(a.fechaVence) === 0 ? 'vence hoy' : diasRestantes(a.fechaVence) + ' día(s)' }})@if (i < alertas.length - 1) {, }
           }
           — contacta a tus clientes para cerrar la venta.
         </span>
@@ -44,14 +39,14 @@
     <table class="data-table tabla-cards">
       <thead>
         <tr>
-          <th>MZ/LT</th>
-          <th>Proyecto</th>
-          <th>Tipo</th>
+          <th>Recibo</th>
           <th>Cliente</th>
+          <th>Lotes</th>
+          <th>Monto</th>
+          <th>Separación</th>
           <th>Vence</th>
           <th>Días</th>
-          <th>Monto</th>
-          <th>Nota</th>
+          <th>Tipo</th>
           <th style="text-align: right;">Acciones</th>
         </tr>
       </thead>
@@ -61,33 +56,39 @@
         } @else if (xFiltradas.length === 0) {
           <tr><td colspan="9" class="empty-cell">No hay separaciones registradas</td></tr>
         } @else {
-          @for (l of xFiltradas; track l.id) {
-            <tr [class.fila-alerta]="porVencer(l)">
-              <td data-label="MZ/LT" class="celda-mzlt">Mz.{{ l.manzana }} Lt.{{ l.numero }}</td>
-              <td data-label="Proyecto">{{ l.proyecto }}</td>
+          @for (s of xFiltradas; track s.id) {
+            <tr [class.fila-alerta]="porVencer(s)">
+              <td data-label="Recibo" class="celda-mzlt">{{ s.numero }}</td>
+              <td data-label="Cliente">{{ s.clienteNombres || '' }}</td>
+              <td data-label="Lotes">{{ etiquetaLotes(s) }}</td>
+              <td data-label="Monto">{{ formatearMoneda(s.monto) }}</td>
+              <td data-label="Separación">{{ formatearFecha(s.fechaSeparacion) }}</td>
+              <td data-label="Vence">{{ formatearFecha(s.fechaVence) }}</td>
+              <td data-label="Días">
+                @if (vencida(s)) {
+                  <span class="badge badge-inactivo">VENCIDA</span>
+                } @else if (porVencer(s)) {
+                  <span class="badge badge-warning">{{ diasRestantes(s.fechaVence) === 0 ? 'HOY' : diasRestantes(s.fechaVence) + ' d' }}</span>
+                } @else {
+                  <span class="dias-ok">{{ diasRestantes(s.fechaVence) }} d</span>
+                }
+              </td>
               <td data-label="Tipo">
-                @if (l.separacionAjena) {
+                @if (s.ajena) {
                   <span class="badge badge-inactivo">DE OTRO VENDEDOR</span>
                 } @else {
                   <span class="badge badge-activo">MÍA</span>
                 }
               </td>
-              <td data-label="Cliente">{{ l.clienteSeparacion || '' }}</td>
-              <td data-label="Vence">{{ formatearFecha(l.fechaVinceSeparacion) }}</td>
-              <td data-label="Días">
-                @if (vencida(l)) {
-                  <span class="badge badge-inactivo">VENCIDA</span>
-                } @else if (porVencer(l)) {
-                  <span class="badge badge-warning">{{ diasRestantes(l) === 0 ? 'HOY' : diasRestantes(l) + ' d' }}</span>
-                } @else {
-                  <span class="dias-ok">{{ diasRestantes(l) }} d</span>
-                }
-              </td>
-              <td data-label="Monto">{{ l.montoSeparacion != null ? formatearMoneda(l.montoSeparacion) : '' }}</td>
-              <td data-label="Nota">{{ l.notaSeparacion || '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
-                <button class="btn btn-outline btn-sm" (click)="liberar(l)"
-                        [disabled]="procesandoId === l.id" title="Liberar separación">
+                <button class="btn btn-outline btn-sm" (click)="descargarPdf(s)" title="Ver / descargar PDF">
+                  <i class="fas fa-file-pdf"></i>
+                </button>
+                <button class="btn btn-outline btn-sm" (click)="compartirWhatsApp(s)" title="Enviar por WhatsApp">
+                  <i class="fab fa-whatsapp"></i>
+                </button>
+                <button class="btn btn-danger btn-sm" (click)="anular(s)"
+                        [disabled]="procesandoId === s.id" title="Anular separación">
                   <i class="fas fa-lock-open"></i>
                 </button>
               </td>
@@ -99,75 +100,113 @@
   </div>
 </div>
 
-<!-- Modal nueva separación -->
+<!-- Modal nueva separación (multi-lote) -->
 @if (modalAbierto) {
   <div class="modal-overlay">
-    <div class="modal-card">
+    <div class="modal-card modal-lg">
       <div class="modal-header">
         <h3><i class="fas fa-hourglass-half"></i> Nueva separación</h3>
         <button class="modal-close" (click)="cerrarModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="form-field">
-          <label>Empresa *</label>
-          <app-searchable-select [options]="empresaOptions" [ngModel]="form.idEmpresa"
-            (ngModelChange)="onEmpresaChange($event)" placeholder="Buscar empresa..."></app-searchable-select>
+
+        <h4 class="seccion-titulo">Cliente</h4>
+        <div class="form-row">
+          <div class="form-field">
+            <label>Nombres y apellidos</label>
+            <input type="text" [(ngModel)]="form.clienteNombres" maxlength="150" placeholder="Ej. Juan Pérez">
+          </div>
+          <div class="form-field">
+            <label>DNI / Documento</label>
+            <input type="text" [(ngModel)]="form.clienteDocumento" maxlength="15" placeholder="Documento">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label>Celular (WhatsApp)</label>
+            <input type="tel" [(ngModel)]="form.clienteTelefono" maxlength="100" placeholder="Ej. 987654321">
+          </div>
+          <div class="form-field">
+            <label>Monto de separación</label>
+            <input type="text" appCurrencyFormatter currencySymbol="$ "
+              [(ngModel)]="form.monto" placeholder="$ 100.00">
+            <small class="field-hint">Sugerido: 15 días = $50 · 1 mes = $100. Editable.</small>
+          </div>
         </div>
 
-        <div class="form-field">
-          <label>Proyecto *</label>
-          <app-searchable-select [options]="programaOptions" [ngModel]="form.idProyecto"
-            [disabled]="form.idEmpresa == null" (ngModelChange)="onProyectoChange($event)"
-            [placeholder]="form.idEmpresa ? 'Buscar programa...' : 'Primero seleccione una empresa'"></app-searchable-select>
+        <h4 class="seccion-titulo">Fechas</h4>
+        <div class="form-row">
+          <div class="form-field">
+            <label>Fecha de separación</label>
+            <input type="date" [(ngModel)]="form.fechaSeparacion">
+          </div>
+          <div class="form-field">
+            <label>Vence el</label>
+            <input type="date" [(ngModel)]="form.fechaVence">
+          </div>
         </div>
-
-        <div class="form-field">
-          <label>Lote *</label>
-          <app-searchable-select [options]="loteOptions" [(ngModel)]="form.idLote"
-            [disabled]="form.idProyecto == null"
-            [placeholder]="form.idProyecto ? 'Buscar lote...' : 'Primero seleccione un programa'"></app-searchable-select>
+        <div class="preset-row">
+          @for (p of presets; track p.dias) {
+            <button type="button" class="preset-chip" (click)="aplicarPreset(p)">{{ p.etiqueta }}</button>
+          }
         </div>
+        <small class="field-hint">Máximo un mes de vigencia.</small>
 
-        <div class="form-field">
-          <label>Plazo de la separación *</label>
-          <div class="preset-row">
-            @for (p of presets; track p.dias) {
-              <button type="button" class="preset-chip" (click)="aplicarPreset(p)">{{ p.etiqueta }}</button>
+        <h4 class="seccion-titulo"><i class="fas fa-map-pin"></i> Lotes de la separación</h4>
+        @for (fila of form.filas; track $index; let i = $index) {
+          <div class="fila-sep">
+            <div class="fila-sep-row">
+              <div class="campo-lote">
+                <span class="campo-label">Lote</span>
+                <app-searchable-select [options]="loteOptions(i)" [ngModel]="fila.idLote"
+                  (ngModelChange)="onLoteSeleccionado(i, $event)"
+                  placeholder="Buscar lote..."></app-searchable-select>
+              </div>
+              <div class="campo-mini">
+                <span class="campo-label">Inicial</span>
+                <input type="text" appCurrencyFormatter currencySymbol="$ "
+                  [(ngModel)]="fila.inicial" placeholder="$">
+              </div>
+              <div class="campo-mini">
+                <span class="campo-label">Letras</span>
+                <input type="number" min="0" max="170" step="1" [(ngModel)]="fila.numCuotas" placeholder="150">
+              </div>
+              <button type="button" class="btn btn-danger btn-sm btn-quitar"
+                      (click)="quitarFila(i)" title="Quitar lote">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            @if (fila.idLote != null) {
+              <div class="fila-sep-info">
+                <span>Precio: <strong>{{ formatearMoneda(fila.precio) }}</strong></span>
+                @if (fila.areaM2 != null) { <span>Área: {{ fila.areaM2 }} m²</span> }
+                @if (fila.precioM2 != null) { <span>Precio m²: {{ formatearMoneda(fila.precioM2) }}</span> }
+                <span>Saldo: <strong>{{ formatearMoneda((fila.precio || 0) - (fila.inicial || 0)) }}</strong></span>
+              </div>
             }
           </div>
-          <input type="date" [(ngModel)]="form.fechaVence" class="input-fecha" [min]="hoy()">
-          <small class="field-hint">La separación vence y el lote vuelve a DISPONIBLE.</small>
+        }
+        <button type="button" class="btn btn-outline btn-sm" (click)="agregarFila()">
+          <i class="fas fa-plus"></i> Agregar lote
+        </button>
+
+        <div class="sep-totales">
+          <span>Total: <strong>{{ formatearMoneda(totalPrecio) }}</strong></span>
+          <span>Inicial: <strong>{{ formatearMoneda(totalInicial) }}</strong></span>
+          <span>Saldo: <strong>{{ formatearMoneda(totalSaldo) }}</strong></span>
         </div>
 
         <div class="form-row">
           <div class="form-field">
-            <label>Monto pagado</label>
-            <input type="text" appCurrencyFormatter currencySymbol="$ "
-              [(ngModel)]="form.monto" placeholder="$ 50.00">
+            <label class="check-label">
+              <input type="checkbox" [(ngModel)]="form.ajena">
+              <span>La separación la hizo <strong>otro vendedor</strong></span>
+            </label>
           </div>
           <div class="form-field">
-            <label>Cliente (opcional)</label>
-            <input type="text" [(ngModel)]="form.cliente" maxlength="150" placeholder="Ej.: Juan Pérez">
+            <label>Nota (opcional)</label>
+            <input type="text" [(ngModel)]="form.nota" maxlength="300" placeholder="Observaciones">
           </div>
-        </div>
-
-        <div class="form-field">
-          <label class="check-label">
-            <input type="checkbox" [(ngModel)]="form.ajena">
-            <span>La separación la hizo <strong>otro vendedor</strong> (me la informó la oficina)</span>
-          </label>
-          <small class="field-hint">
-            @if (form.ajena) {
-              El lote queda bloqueado: no podré venderlo mientras esté vigente.
-            } @else {
-              Es mi separación: puedo vender el lote a mi cliente dentro del plazo.
-            }
-          </small>
-        </div>
-
-        <div class="form-field">
-          <label>Nota (opcional)</label>
-          <input type="text" [(ngModel)]="form.nota" maxlength="300" placeholder="Observaciones">
         </div>
       </div>
       <div class="modal-footer">

@@ -4,23 +4,33 @@ import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { LoteService, Lote } from '../../services/lote.service';
 import { EmpresaService, Empresa } from '../../services/empresa.service';
-import { ProyectoService, Proyecto } from '../../services/proyecto.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { AlertService } from '../../services/alert.service';
+import { Separacion, SeparacionService } from '../../services/separacion.service';
 import {
   SearchableSelectComponent,
   SelectOption
 } from '../../components/searchable-select/searchable-select.component';
 
-interface SeparacionForm {
-  idEmpresa: number | null;
-  idProyecto: number | null;
+interface FilaSep {
   idLote: number | null;
+  precio: number | null;
+  inicial: number | null;
+  numCuotas: number | null;
+  areaM2: number | null;
+  precioM2: number | null;
+}
+
+interface SeparacionForm {
+  fechaSeparacion: string;
   fechaVence: string;
+  clienteNombres: string;
+  clienteDocumento: string;
+  clienteTelefono: string;
   monto: number | null;
   ajena: boolean;
-  cliente: string;
   nota: string;
+  filas: FilaSep[];
 }
 
 @Component({
@@ -32,32 +42,29 @@ interface SeparacionForm {
 })
 export class SeparacionesComponent implements OnInit {
 
-  separaciones: Lote[] = [];
+  separaciones: Separacion[] = [];
   cargando = false;
   procesandoId: number | null = null;
   filtroTipo: '' | 'PROPIA' | 'AJENA' = '';
 
   empresas: Empresa[] = [];
-  proyectos: Proyecto[] = [];
-  lotesDisponibles: Lote[] = [];
+  lotes: Lote[] = [];
 
   modalAbierto = false;
   guardando = false;
   form: SeparacionForm = this.formVacio();
 
-  /** Aviso: separaciones propias que vencen en ≤3 días. */
   readonly diasAviso = 3;
 
   readonly presets = [
-    { dias: 15, etiqueta: '15 días' },
-    { dias: 30, etiqueta: '1 mes' },
-    { dias: 60, etiqueta: '2 meses' }
+    { dias: 15, monto: 50, etiqueta: '15 días · $50' },
+    { dias: 30, monto: 100, etiqueta: '1 mes · $100' }
   ];
 
   constructor(
     private loteService: LoteService,
     private empresaService: EmpresaService,
-    private proyectoService: ProyectoService,
+    private separacionService: SeparacionService,
     private alert: AlertService
   ) { }
 
@@ -74,7 +81,7 @@ export class SeparacionesComponent implements OnInit {
 
   cargar(): void {
     this.cargando = true;
-    this.loteService.listarSeparaciones().subscribe({
+    this.separacionService.listar().subscribe({
       next: (data) => {
         this.separaciones = data;
         this.cargando = false;
@@ -88,46 +95,41 @@ export class SeparacionesComponent implements OnInit {
 
   private cargarCatalogos(): void {
     this.empresaService.listar().subscribe({ next: (d) => (this.empresas = d), error: () => undefined });
-    this.proyectoService.listar().subscribe({ next: (d) => (this.proyectos = d), error: () => undefined });
+    this.loteService.listar().subscribe({ next: (d) => (this.lotes = d), error: () => undefined });
   }
 
-  get xFiltradas(): Lote[] {
+  get xFiltradas(): Separacion[] {
     if (!this.filtroTipo) return this.separaciones;
-    return this.separaciones.filter(l => this.filtroTipo === 'AJENA' ? !!l.separacionAjena : !l.separacionAjena);
+    return this.separaciones.filter(s => this.filtroTipo === 'AJENA' ? s.ajena : !s.ajena);
   }
 
-  get proyectosDisponibles(): Proyecto[] {
-    if (this.form.idEmpresa == null) return [];
-    return this.proyectos.filter(p => p.idEmpresa === this.form.idEmpresa && p.estado !== 'INACTIVO');
-  }
-
-  /** Días que faltan para que venza (negativo = vencida). */
-  diasRestantes(l: Lote): number {
-    if (!l.fechaVinceSeparacion) return 0;
+  diasRestantes(vence?: string | null): number {
+    if (!vence) return 0;
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
-    const fin = new Date(l.fechaVinceSeparacion + 'T00:00:00');
+    const fin = new Date(vence + 'T00:00:00');
     return Math.round((fin.getTime() - hoy.getTime()) / 86400000);
   }
 
-  porVencer(l: Lote): boolean {
-    const d = this.diasRestantes(l);
-    return !l.separacionAjena && d >= 0 && d <= this.diasAviso;
+  porVencer(s: Separacion): boolean {
+    const d = this.diasRestantes(s.fechaVence);
+    return !s.ajena && d >= 0 && d <= this.diasAviso;
   }
 
-  vencida(l: Lote): boolean {
-    return this.diasRestantes(l) < 0;
+  vencida(s: Separacion): boolean {
+    return this.diasRestantes(s.fechaVence) < 0;
   }
 
-  get alertas(): Lote[] {
-    return this.separaciones.filter(l => this.porVencer(l));
+  get alertas(): Separacion[] {
+    return this.separaciones.filter(s => this.porVencer(s));
   }
 
   // ── Nueva separación ──────────────────────────────────────────────────────
 
   abrirNueva(): void {
     this.form = this.formVacio();
-    this.lotesDisponibles = [];
+    this.form.fechaSeparacion = this.hoy();
+    this.aplicarPreset(this.presets[1]);
     this.modalAbierto = true;
   }
 
@@ -135,87 +137,116 @@ export class SeparacionesComponent implements OnInit {
     this.modalAbierto = false;
   }
 
-  get empresaOptions(): SelectOption[] {
-    return this.empresas
-      .filter(e => e.id != null)
-      .map(e => ({ id: e.id!, label: e.razonSocial, badge: e.ruc }));
+  empresaNombre(idEmpresa?: number): string {
+    const e = this.empresas.find(x => x.id === idEmpresa);
+    return e ? (e.nombreComercial?.trim() || e.razonSocial) : 'Empresa';
   }
 
-  get programaOptions(): SelectOption[] {
-    return this.proyectosDisponibles
-      .filter(p => p.id != null)
-      .map(p => ({ id: p.id!, label: p.nombre }));
-  }
-
-  get loteOptions(): SelectOption[] {
-    return this.lotesDisponibles
-      .filter(l => l.id != null)
+  loteOptions(indice: number): SelectOption[] {
+    const usados = this.form.filas
+      .filter((_, i) => i !== indice)
+      .map(f => f.idLote)
+      .filter((id): id is number => id != null);
+    return this.lotes
+      .filter(l => l.id != null
+        && l.estado === 'DISPONIBLE'
+        && !l.ventaActiva
+        && !usados.includes(l.id))
+      .sort((a, b) => this.compararLotes(a, b))
       .map(l => ({
         id: l.id!,
-        label: `Mz.${l.manzana} Lt.${l.numero}${l.areaM2 != null ? ` · ${l.areaM2} m²` : ''}`,
+        label: `Mz.${l.manzana} Lt.${l.numero}`,
+        sub: `${this.empresaNombre(l.idEmpresa)} · ${l.proyecto}`,
         badge: l.precio != null ? this.formatearMoneda(l.precio) : undefined,
-        // Permite buscar "B-6", "B 6", "B6", "Mz.B" o "Lt.6".
-        keywords: `${l.manzana}-${l.numero} ${l.manzana} ${l.numero} ${l.manzana}${l.numero} Mz.${l.manzana} Lt.${l.numero}`
+        keywords: `${l.manzana}-${l.numero} ${l.manzana} ${l.numero} ${l.proyecto} ${this.empresaNombre(l.idEmpresa)}`
       }));
   }
 
-  onEmpresaChange(valor: number | null): void {
-    this.form.idEmpresa = valor;
-    this.form.idProyecto = null;
-    this.form.idLote = null;
-    this.lotesDisponibles = [];
+  onLoteSeleccionado(indice: number, valor: number | null): void {
+    const fila = this.form.filas[indice];
+    fila.idLote = valor;
+    const lote = this.lotes.find(l => l.id === valor);
+    if (!lote) {
+      fila.precio = null;
+      fila.inicial = null;
+      fila.numCuotas = null;
+      fila.areaM2 = null;
+      fila.precioM2 = null;
+      return;
+    }
+    fila.precio = lote.precio ?? null;
+    fila.inicial = lote.inicial ?? null;
+    fila.numCuotas = lote.numCuotas ?? null;
+    fila.areaM2 = lote.areaM2 ?? null;
+    fila.precioM2 = lote.precioM2 ?? null;
   }
 
-  onProyectoChange(valor: number | null): void {
-    this.form.idProyecto = valor;
-    this.form.idLote = null;
-    this.lotesDisponibles = [];
-    if (valor == null) return;
-    this.loteService.listar({ idProyecto: valor }).subscribe({
-      next: (lotes) => {
-        this.lotesDisponibles = lotes
-          .filter(l => l.estado === 'DISPONIBLE'
-            && !l.ventaActiva
-            && l.idEmpresa === this.form.idEmpresa)
-          .sort((a, b) => this.compararLotes(a, b));
-      },
-      error: () => this.alert.toastError('No se pudieron cargar los lotes', 'Error')
-    });
+  agregarFila(): void {
+    this.form.filas.push(this.filaVacia());
   }
 
-  aplicarPreset(p: { dias: number }): void {
+  quitarFila(indice: number): void {
+    this.form.filas.splice(indice, 1);
+    if (!this.form.filas.length) {
+      this.form.filas.push(this.filaVacia());
+    }
+  }
+
+  aplicarPreset(p: { dias: number; monto: number }): void {
     this.form.fechaVence = this.fechaDesde(p.dias);
+    this.form.monto = p.monto;
+  }
+
+  get totalPrecio(): number {
+    return this.form.filas.reduce((s, f) => s + (Number(f.precio) || 0), 0);
+  }
+
+  get totalInicial(): number {
+    return this.form.filas.reduce((s, f) => s + (Number(f.inicial) || 0), 0);
+  }
+
+  get totalSaldo(): number {
+    return Math.max(0, this.totalPrecio - this.totalInicial);
   }
 
   confirmar(): void {
     if (this.guardando) return;
-    if (this.form.idLote == null) {
-      this.alert.toastWarning('Seleccione el lote a separar');
+    const filas = this.form.filas.filter(f => f.idLote != null);
+    if (!filas.length) {
+      this.alert.toastWarning('Seleccione al menos un lote');
       return;
     }
     if (!this.form.fechaVence) {
       this.alert.toastWarning('Indique la fecha de vencimiento');
       return;
     }
-    const hoy = this.hoy();
-    if (this.form.fechaVence < hoy) {
-      this.alert.toastWarning('La fecha de vencimiento no puede ser pasada');
+    if (this.form.monto == null || this.form.monto < 0) {
+      this.alert.toastWarning('Indique el monto de la separación');
       return;
     }
 
     this.guardando = true;
-    this.loteService.separar(this.form.idLote, {
+    this.separacionService.crear({
+      fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
       fechaVence: this.form.fechaVence,
-      monto: this.form.monto ?? undefined,
+      clienteNombres: this.form.clienteNombres?.trim() || undefined,
+      clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
+      clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
+      monto: Number(this.form.monto),
+      nota: this.form.nota?.trim() || undefined,
       ajena: this.form.ajena,
-      cliente: this.form.cliente?.trim() || undefined,
-      nota: this.form.nota?.trim() || undefined
+      lotes: filas.map(f => ({
+        idLote: f.idLote!,
+        inicial: f.inicial != null ? Number(f.inicial) : undefined,
+        numCuotas: f.numCuotas != null ? Number(f.numCuotas) : undefined
+      }))
     }).subscribe({
       next: () => {
         this.guardando = false;
         this.modalAbierto = false;
         this.alert.success('Separación registrada');
         this.cargar();
+        this.cargarCatalogos();
       },
       error: (err) => {
         this.guardando = false;
@@ -224,53 +255,84 @@ export class SeparacionesComponent implements OnInit {
     });
   }
 
-  liberar(l: Lote): void {
+  anular(s: Separacion): void {
     Swal.fire({
-      title: 'Liberar separación',
-      html: `¿Liberar el lote <strong>${l.proyecto} Mz.${l.manzana} Lt.${l.numero}</strong>?<br>` +
-            `<small>Volverá a estar disponible.</small>`,
-      icon: 'question',
+      title: 'Anular separación',
+      html: `¿Anular el recibo <strong>${s.numero}</strong>?<br>` +
+            `<small>Los lotes volverán a estar disponibles.</small>`,
+      icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: 'Sí, liberar',
+      confirmButtonText: 'Sí, anular',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#4f46e5'
+      confirmButtonColor: '#ef4444'
     }).then((result) => {
       if (!result.isConfirmed) return;
-      this.procesandoId = l.id ?? null;
-      this.loteService.liberarSeparacion(l.id!).subscribe({
+      this.procesandoId = s.id;
+      this.separacionService.anular(s.id).subscribe({
         next: () => {
           this.procesandoId = null;
-          this.alert.success('Separación liberada');
+          this.alert.success('Separación anulada');
           this.cargar();
+          this.cargarCatalogos();
         },
         error: (err) => {
           this.procesandoId = null;
-          this.alert.toastError(err?.error?.mensaje || 'No se pudo liberar la separación', 'Error');
+          this.alert.toastError(err?.error?.mensaje || 'No se pudo anular la separación', 'Error');
         }
       });
     });
   }
 
+  descargarPdf(s: Separacion): void {
+    this.separacionService.pdf(s.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      },
+      error: () => this.alert.toastError('No se pudo generar el PDF', 'Error')
+    });
+  }
+
+  compartirWhatsApp(s: Separacion): void {
+    const telefono = this.normalizarTelefono(s.clienteTelefono);
+    const url = s.publicToken ? this.separacionService.urlPdfPublico(s.publicToken) : '';
+    const texto = `Recibo de separación ${s.numero}\n` +
+      `Cliente: ${s.clienteNombres || ''}\n` +
+      `Lotes: ${this.etiquetaLotes(s)}\n` +
+      `Monto: ${this.formatearMoneda(s.monto)}\n` +
+      `Vence: ${this.formatearFecha(s.fechaVence)}\n` +
+      (url ? `Ver recibo: ${url}` : '');
+    const destino = telefono ? `https://wa.me/${telefono}` : 'https://wa.me/';
+    window.open(`${destino}?text=${encodeURIComponent(texto)}`, '_blank');
+  }
+
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  formatearMoneda(v?: number): string {
+  etiquetaLotes(s: Separacion): string {
+    return (s.lotes || []).map(l => `Mz.${l.manzana} Lt.${l.numero}`).join(', ');
+  }
+
+  formatearMoneda(v?: number | null): string {
     return '$ ' + new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     }).format(v || 0);
   }
 
-  formatearFecha(iso?: string): string {
+  formatearFecha(iso?: string | null): string {
     if (!iso) return '';
     const d = new Date(iso + 'T00:00:00');
     return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
-  etiquetaLote(l: Lote): string {
-    return `${l.proyecto} Mz.${l.manzana} Lt.${l.numero}`;
+  private normalizarTelefono(tel?: string | null): string {
+    if (!tel) return '';
+    const limpio = tel.replace(/\D/g, '');
+    if (!limpio) return '';
+    return limpio.length === 9 ? `51${limpio}` : limpio;
   }
 
-  /** Ordena por manzana y luego por lote, comparando números de forma natural. */
   private compararLotes(a: Lote, b: Lote): number {
     const mz = (a.manzana || '').localeCompare(b.manzana || '', undefined, {
       numeric: true,
@@ -298,16 +360,21 @@ export class SeparacionesComponent implements OnInit {
     return `${d.getFullYear()}-${mes}-${dia}`;
   }
 
+  private filaVacia(): FilaSep {
+    return { idLote: null, precio: null, inicial: null, numCuotas: null, areaM2: null, precioM2: null };
+  }
+
   private formVacio(): SeparacionForm {
     return {
-      idEmpresa: null,
-      idProyecto: null,
-      idLote: null,
+      fechaSeparacion: this.hoy(),
       fechaVence: '',
+      clienteNombres: '',
+      clienteDocumento: '',
+      clienteTelefono: '',
       monto: null,
       ajena: false,
-      cliente: '',
-      nota: ''
+      nota: '',
+      filas: [this.filaVacia()]
     };
   }
 }
