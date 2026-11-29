@@ -76,8 +76,9 @@ export class WebAuthnService {
     );
   }
 
-  loginConHuella(): Observable<LoginResponse> {
-    return this.http.post<any>(`${this.URL_LOGIN}/login/opciones`, {}, {
+  loginConHuella(username?: string | null): Observable<LoginResponse> {
+    const correo = (username || '').trim().toLowerCase();
+    return this.http.post<any>(`${this.URL_LOGIN}/login/opciones`, { username: correo || null }, {
       withCredentials: true
     }).pipe(
       switchMap((opciones) => from(this.obtenerCredencial(opciones))),

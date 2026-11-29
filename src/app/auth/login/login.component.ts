@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -17,7 +17,7 @@ import { WebAuthnService } from '../webauthn.service';
   templateUrl: './login.html',
   styleUrls: ['./login.scss']
 })
-export class LoginComponent implements OnInit, OnDestroy {
+export class LoginComponent implements OnInit {
   loginRequest: LoginRequest = {
     correo: '',
     contrasena: ''
@@ -27,9 +27,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   cargando: boolean = false;
   procesandoHuella: boolean = false;
   mostrarHuella: boolean = false;
-  sheetHuellaAbierto: boolean = false;
   errorHuella: string = '';
-  private sheetTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private loginService: LoginService,
@@ -51,27 +49,6 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.mostrarHuella = this.webAuthn.esMovil()
       && this.webAuthn.soportado()
       && this.webAuthn.dispositivoRegistrado();
-    if (this.mostrarHuella) {
-      this.sheetTimer = setTimeout(() => this.abrirSheetHuella(), 250);
-    }
-  }
-
-  ngOnDestroy(): void {
-    if (this.sheetTimer) {
-      clearTimeout(this.sheetTimer);
-    }
-    document.body.style.overflow = '';
-  }
-
-  abrirSheetHuella(): void {
-    this.sheetHuellaAbierto = true;
-    document.body.style.overflow = 'hidden';
-  }
-
-  cerrarSheetHuella(): void {
-    this.sheetHuellaAbierto = false;
-    this.errorHuella = '';
-    document.body.style.overflow = '';
   }
 
   togglePassword(): void {
@@ -115,10 +92,9 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.errorHuella = '';
     this.tokenService.removeToken();
 
-    this.webAuthn.loginConHuella().subscribe({
+    this.webAuthn.loginConHuella(this.loginRequest.correo).subscribe({
       next: (response) => {
         this.webAuthn.marcarDispositivo();
-        this.sheetHuellaAbierto = false;
         this.procesandoHuella = false;
         this.finalizarSesion(response);
       },
@@ -130,8 +106,6 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   private finalizarSesion(response: any): void {
-    this.sheetHuellaAbierto = false;
-    document.body.style.overflow = '';
     this.tokenService.setToken(response.token);
     this.tokenRefreshService.scheduleNext();
 
