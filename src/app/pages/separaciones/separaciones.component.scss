@@ -532,6 +532,7 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 
 
 .form-row.fechas-row {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
