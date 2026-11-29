@@ -150,3 +150,20 @@
   color: #746e64;
   font-size: 13px;
 }
+
+.noti-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 18, 32, 0.45);
+  z-index: 1490;
+}
+
+.noti-panel--centrado {
+  top: 50%;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 380px);
+  max-height: 78vh;
+  z-index: 1500;
+}

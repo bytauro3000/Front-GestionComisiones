@@ -54,6 +54,11 @@ export class LotesComponent implements OnInit, OnDestroy {
   private _pagina = 0;
   private timerResize: ReturnType<typeof setTimeout> | null = null;
 
+  /** Caché del filtro/orden: evita recalcular toda la lista en cada ciclo. */
+  private _filtradosCache: Lote[] | null = null;
+  private _filtradosKey = '';
+  private lotesVersion = 0;
+
   // Modal crear/editar
   modalAbierto = false;
   modoEdicion = false;
@@ -98,6 +103,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     this.loteService.listar().subscribe({
       next: (data) => {
         this.lotes = data;
+        this.lotesVersion++;
         this.cargando = false;
       },
       error: () => {
@@ -341,6 +347,15 @@ export class LotesComponent implements OnInit, OnDestroy {
    * ya descargada, y orden natural: primero manzana, luego número de lote.
    */
   get xFiltrados(): Lote[] {
+    const key = `${this.lotesVersion}|${this.filtroProyecto}|${this.filtroMz}|${this.filtroLt}|${this.filtroEstado}`;
+    if (key !== this._filtradosKey) {
+      this._filtradosCache = this.calcularFiltrados();
+      this._filtradosKey = key;
+    }
+    return this._filtradosCache ?? [];
+  }
+
+  private calcularFiltrados(): Lote[] {
     let lista = [...this.lotes];
 
     if (this.filtroProyecto !== '' && this.filtroProyecto != null) {
@@ -676,6 +691,7 @@ export class LotesComponent implements OnInit, OnDestroy {
       next: (actualizado) => {
         this.procesandoId = null;
         this.lotes = this.lotes.map(l => l.id === actualizado.id ? actualizado : l);
+        this.lotesVersion++;
         this.alert.success(
           estado === 'VENDIDO' ? 'Lote marcado como VENDIDO' : 'Lote devuelto a DISPONIBLE');
       },
@@ -752,6 +768,7 @@ export class LotesComponent implements OnInit, OnDestroy {
         this.alert.success(
           this.sepAjena ? 'Separación ajena registrada' : 'Lote separado');
         this.lotes = this.lotes.map(l => l.id === actualizado.id ? actualizado : l);
+        this.lotesVersion++;
       },
       error: (err) => {
         this.separando = false;
@@ -779,6 +796,7 @@ export class LotesComponent implements OnInit, OnDestroy {
           this.procesandoId = null;
           this.alert.success('Separación liberada');
           this.lotes = this.lotes.map(l => l.id === actualizado.id ? actualizado : l);
+          this.lotesVersion++;
         },
         error: (err) => {
           this.procesandoId = null;

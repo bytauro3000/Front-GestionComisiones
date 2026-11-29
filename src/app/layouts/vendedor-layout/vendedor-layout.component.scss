@@ -325,7 +325,6 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     right: 0;
     z-index: 330;
     background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(10px);
     border-bottom: 1px solid $gray-200;
     box-shadow: $shadow-sm;
     padding: 10px 16px;

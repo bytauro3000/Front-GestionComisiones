@@ -1,4 +1,4 @@
-<div class="noti">
+<div class="noti" [class.noti--centrado]="centrado">
   <button class="noti-btn" (click)="togglePanel()" title="Notificaciones" aria-label="Notificaciones">
     <i class="fas fa-bell"></i>
     @if (noLeidas > 0) {
@@ -6,8 +6,13 @@
     }
   </button>
 
+  @if (panelAbierto && centrado) {
+    <div class="noti-overlay" (click)="cerrarPanel()"></div>
+  }
+
   @if (panelAbierto) {
-    <div class="noti-panel">
+    <div class="noti-panel" [class.noti-panel--centrado]="centrado"
+         (click)="$event.stopPropagation()">
       <div class="noti-head">
         <strong>Notificaciones</strong>
         <button class="noti-link" (click)="marcarTodas()" [disabled]="noLeidas === 0">

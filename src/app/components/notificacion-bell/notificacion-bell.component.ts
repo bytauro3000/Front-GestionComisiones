@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NotificacionService, Notificacion } from '../../services/notificacion.service';
 
@@ -10,6 +10,9 @@ import { NotificacionService, Notificacion } from '../../services/notificacion.s
   styleUrl: './notificacion-bell.component.scss'
 })
 export class NotificacionBellComponent implements OnInit, OnDestroy {
+
+  /** Cuando es true (barra superior), el panel se muestra centrado como modal. */
+  @Input() centrado = false;
 
   notificaciones: Notificacion[] = [];
   noLeidas = 0;
@@ -39,6 +42,10 @@ export class NotificacionBellComponent implements OnInit, OnDestroy {
     if (this.panelAbierto && !this.el.nativeElement.contains(event.target)) {
       this.panelAbierto = false;
     }
+  }
+
+  cerrarPanel(): void {
+    this.panelAbierto = false;
   }
 
   togglePanel(): void {
