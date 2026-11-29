@@ -4,9 +4,16 @@
       <h1>Separaciones</h1>
       <p>Recibos de reserva de uno o varios lotes, con su monto y vigencia.</p>
     </div>
-    <button class="btn btn-primary" (click)="abrirNueva()">
-      <i class="fas fa-plus"></i> Nueva separación
-    </button>
+    <div class="header-acciones">
+      <select class="filtro-select" [(ngModel)]="filtroTipo" aria-label="Filtrar separaciones">
+        <option value="">Todas</option>
+        <option value="PROPIA">Mías (puedo vender)</option>
+        <option value="AJENA">De otro vendedor (bloqueadas)</option>
+      </select>
+      <button class="btn btn-primary" (click)="abrirNueva()">
+        <i class="fas fa-plus"></i> Nueva separación
+      </button>
+    </div>
   </div>
 
   @if (alertas.length > 0) {
@@ -25,13 +32,6 @@
   }
 
   <div class="toolbar">
-    <div class="filtro-lotes">
-      <select class="filtro-select" [(ngModel)]="filtroTipo">
-        <option value="">Todas</option>
-        <option value="PROPIA">Mías (puedo vender)</option>
-        <option value="AJENA">De otro vendedor (bloqueadas)</option>
-      </select>
-    </div>
     <span class="contador">{{ xFiltradas.length }} separación(es)</span>
   </div>
 
@@ -147,21 +147,20 @@
           </div>
         </div>
 
-        <h4 class="seccion-titulo">Fechas</h4>
-        <div class="form-row fechas-row">
-          <div class="form-field">
-            <label>Fecha de separación</label>
-            <input type="date" [(ngModel)]="form.fechaSeparacion">
-          </div>
-          <div class="form-field">
-            <label>Fecha de vencimiento</label>
-            <input type="date" [(ngModel)]="form.fechaVence">
-          </div>
-        </div>
         <div class="preset-row">
           @for (p of presets; track p.dias) {
             <button type="button" class="preset-chip" (click)="aplicarPreset(p)">{{ p.etiqueta }}</button>
           }
+        </div>
+        <div class="form-row fechas-row">
+          <div class="form-field">
+            <label>Desde</label>
+            <input type="date" [(ngModel)]="form.fechaSeparacion">
+          </div>
+          <div class="form-field">
+            <label>Hasta</label>
+            <input type="date" [(ngModel)]="form.fechaVence">
+          </div>
         </div>
 
         <div class="form-row form-row-single">
