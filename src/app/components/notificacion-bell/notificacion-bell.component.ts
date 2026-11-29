@@ -44,6 +44,12 @@ export class NotificacionBellComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Refresca el contador/lista en cuanto hay un cambio (p. ej. nueva separación). */
+  @HostListener('window:app:data-changed')
+  onDataChanged(): void {
+    this.refrescar(false);
+  }
+
   cerrarPanel(): void {
     this.panelAbierto = false;
   }
@@ -51,10 +57,7 @@ export class NotificacionBellComponent implements OnInit, OnDestroy {
   togglePanel(): void {
     this.panelAbierto = !this.panelAbierto;
     if (this.panelAbierto) {
-      this.notificacionService.listar().subscribe({
-        next: (data) => (this.notificaciones = data),
-        error: () => undefined
-      });
+      this.refrescar(true);
     }
   }
 
