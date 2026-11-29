@@ -24,7 +24,7 @@ export class AnimationService {
       tl.from('.branding-top', { y: -10, autoAlpha: 0, duration: 0.5 })
         .from('.branding-hero h1', { y: 18, autoAlpha: 0, duration: 0.7 }, '-=0.25')
         .from('.branding-hero .lede', { y: 12, autoAlpha: 0, duration: 0.5 }, '-=0.45')
-        .from('.auth-card', { y: 16, autoAlpha: 0, duration: 0.55 }, '-=0.35');
+        .from('.auth-card', { autoAlpha: 0, duration: 0.55 }, '-=0.35');
     }, scope);
   }
 
