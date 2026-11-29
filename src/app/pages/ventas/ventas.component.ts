@@ -392,7 +392,8 @@ export class VentasComponent implements OnInit {
   }
 
   etiquetaLote(l: Lote): string {
-    return `Mz.${l.manzana} Lt.${l.numero}`;
+    const area = l.areaM2 != null ? ` · ${l.areaM2} m²` : '';
+    return `Mz.${l.manzana} Lt.${l.numero}${area}`;
   }
 
   etiquetaCliente(c: Cliente): string {

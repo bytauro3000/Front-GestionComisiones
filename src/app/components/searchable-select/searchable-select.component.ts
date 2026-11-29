@@ -92,7 +92,9 @@ export class SearchableSelectComponent implements ControlValueAccessor {
   abrir(): void {
     if (this.disabled) return;
     this.abierto = true;
-    this.filtro = this.seleccionado?.label || '';
+    // Al abrir se muestra TODO el catálogo, aunque ya haya una selección.
+    // El filtro se aplica recién cuando el usuario escribe.
+    this.filtro = '';
     setTimeout(() => {
       const input = this.host.nativeElement.querySelector('input') as HTMLInputElement | null;
       input?.select();

@@ -347,7 +347,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
       .filter(l => l.id != null)
       .map(l => ({
         id: l.id!,
-        label: `Mz.${l.manzana} Lt.${l.numero}`,
+        label: `Mz.${l.manzana} Lt.${l.numero}${l.areaM2 != null ? ` · ${l.areaM2} m²` : ''}`,
         badge: l.precio != null ? `${l.precio}` : undefined,
         // Permite buscar "B-6", "B 6", "B6", "Mz.B" o "Lt.6".
         keywords: `${l.manzana}-${l.numero} ${l.manzana} ${l.numero} ${l.manzana}${l.numero} Mz.${l.manzana} Lt.${l.numero}`
