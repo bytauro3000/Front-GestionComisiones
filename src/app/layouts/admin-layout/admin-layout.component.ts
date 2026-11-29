@@ -14,11 +14,12 @@ import { LogoutService } from '../../auth/logout.service';
 import { AnimationService } from '../../services/animation.service';
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle.component';
 import { RealtimeService } from '../../services/realtime.service';
+import { BiometricSettingsComponent } from '../../auth/biometric-settings/biometric-settings.component';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, ThemeToggleComponent],
+  imports: [CommonModule, RouterModule, ThemeToggleComponent, BiometricSettingsComponent],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
 })

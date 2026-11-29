@@ -1,4 +1,18 @@
 <div class="login-container">
+  @if (mostrarHuella) {
+    <button type="button" class="btn-huella" (click)="onLoginHuella()"
+            [disabled]="procesandoHuella || cargando">
+      @if (procesandoHuella) {
+        <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
+        <span>Verificando huella…</span>
+      } @else {
+        <i class="fas fa-fingerprint" aria-hidden="true"></i>
+        <span>Entrar con huella digital</span>
+      }
+    </button>
+    <div class="divisor-login"><span>o usa tu correo y contraseña</span></div>
+  }
+
   <form (ngSubmit)="onLogin()" class="login-form">
     <div class="field">
       <label for="correo">Correo electrónico</label>

@@ -16,11 +16,13 @@ import { ProformaUiService } from '../../services/proforma-ui.service';
 import { AnimationService } from '../../services/animation.service';
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle.component';
 import { RealtimeService } from '../../services/realtime.service';
+import { BiometricSettingsComponent } from '../../auth/biometric-settings/biometric-settings.component';
 
 @Component({
   selector: 'app-vendedor-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule, NotificacionBellComponent, ThemeToggleComponent],
+  imports: [CommonModule, RouterModule, NotificacionBellComponent, ThemeToggleComponent,
+    BiometricSettingsComponent],
   templateUrl: './vendedor-layout.component.html',
   styleUrl: './vendedor-layout.component.scss'
 })

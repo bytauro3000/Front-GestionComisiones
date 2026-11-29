@@ -8,6 +8,7 @@ import { TokenService } from '../token.service';
 import { TokenRefreshService } from '../token-refresh.service';
 import { AlertService } from '../../services/alert.service';
 import { Title } from '@angular/platform-browser';
+import { WebAuthnService } from '../webauthn.service';
 
 @Component({
   selector: 'app-login',
@@ -24,6 +25,8 @@ export class LoginComponent implements OnInit {
   recordar: boolean = false;
   verContrasena: boolean = false;
   cargando: boolean = false;
+  procesandoHuella: boolean = false;
+  mostrarHuella: boolean = false;
 
   constructor(
     private loginService: LoginService,
@@ -31,7 +34,8 @@ export class LoginComponent implements OnInit {
     private tokenService: TokenService,
     private alert: AlertService,
     private titleService: Title,
-    private tokenRefreshService: TokenRefreshService
+    private tokenRefreshService: TokenRefreshService,
+    private webAuthn: WebAuthnService
   ) {}
 
   ngOnInit(): void {
@@ -41,6 +45,9 @@ export class LoginComponent implements OnInit {
       this.loginRequest.correo = correoGuardado;
       this.recordar = true;
     }
+    this.mostrarHuella = this.webAuthn.esMovil()
+      && this.webAuthn.soportado()
+      && this.webAuthn.dispositivoRegistrado();
   }
 
   togglePassword(): void {
@@ -60,25 +67,7 @@ export class LoginComponent implements OnInit {
           localStorage.removeItem('remembered_email');
         }
 
-        const token = response.token;
-        this.tokenService.setToken(token);
-
-        // Iniciar refresh proactivo del JWT antes de que expire
-        this.tokenRefreshService.scheduleNext();
-
-        const decodedToken: any = jwtDecode(token);
-        const userRole = decodedToken.rol;
-
-        this.alert.toastSuccess('¡Bienvenido al sistema!', 'Acceso Exitoso');
-
-        // Cada rol entra a su propio menú
-        if (userRole === 'ROLE_ADMINISTRADOR') {
-          this.router.navigate(['/admin/inicio']);
-        } else if (userRole === 'ROLE_VENDEDOR' || userRole === 'ROLE_VENDEDOR_ASOCIADO') {
-          this.router.navigate(['/vendedor/inicio']);
-        } else {
-          this.router.navigate(['/']);
-        }
+        this.finalizarSesion(response);
         this.cargando = false;
       },
       error: (err) => {
@@ -92,5 +81,47 @@ export class LoginComponent implements OnInit {
         });
       }
     });
+  }
+
+  onLoginHuella(): void {
+    if (this.procesandoHuella || this.cargando) {
+      return;
+    }
+    this.procesandoHuella = true;
+    this.tokenService.removeToken();
+
+    this.webAuthn.loginConHuella().subscribe({
+      next: (response) => {
+        this.webAuthn.marcarDispositivo();
+        this.finalizarSesion(response);
+        this.procesandoHuella = false;
+      },
+      error: (err) => {
+        this.procesandoHuella = false;
+        this.alert.toastError(
+          err?.message || 'No se pudo verificar la huella',
+          'Acceso con huella',
+          { timeOut: 4200, progressBar: true, positionClass: 'toast-top-right' }
+        );
+      }
+    });
+  }
+
+  private finalizarSesion(response: any): void {
+    this.tokenService.setToken(response.token);
+    this.tokenRefreshService.scheduleNext();
+
+    const decodedToken: any = jwtDecode(response.token);
+    const userRole = decodedToken.rol;
+
+    this.alert.toastSuccess('¡Bienvenido al sistema!', 'Acceso Exitoso');
+
+    if (userRole === 'ROLE_ADMINISTRADOR') {
+      this.router.navigate(['/admin/inicio']);
+    } else if (userRole === 'ROLE_VENDEDOR' || userRole === 'ROLE_VENDEDOR_ASOCIADO') {
+      this.router.navigate(['/vendedor/inicio']);
+    } else {
+      this.router.navigate(['/']);
+    }
   }
 }

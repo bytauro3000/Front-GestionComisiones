@@ -30,6 +30,17 @@ export class TokenService {
     }
   }
 
+  getIdUsuario(): number | null {
+    const token = this.getToken();
+    if (!token) return null;
+    try {
+      const decoded: any = jwtDecode(token);
+      return decoded.id ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   esAsociado(): boolean {
     return this.getRole() === 'ROLE_VENDEDOR_ASOCIADO';
   }

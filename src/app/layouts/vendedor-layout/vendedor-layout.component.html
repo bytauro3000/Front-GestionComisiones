@@ -22,6 +22,10 @@
     </a>
     <app-theme-toggle />
     <app-notificacion-bell />
+    <button class="btn-biometrico" type="button" (click)="biometric.abrir()"
+            title="Acceso con huella" aria-label="Configurar acceso con huella">
+      <i class="fas fa-fingerprint" aria-hidden="true"></i>
+    </button>
     <button class="btn-logout btn-logout-top" (click)="logout()" title="Cerrar sesión">
       <i class="fas fa-sign-out-alt"></i>
     </button>
@@ -127,6 +131,8 @@
   </aside>
 
   <div class="nav-overlay" [class.open]="menuAbierto" (click)="cerrarMenu()" aria-hidden="true"></div>
+
+  <app-biometric-settings #biometric />
 
   <!-- Botón flotante global: solo en Inicio -->
   @if (mostrarFab) {

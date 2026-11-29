@@ -1,0 +1,92 @@
+@if (abierto) {
+  <div class="bio-overlay" (click)="cerrar()" aria-hidden="true"></div>
+
+  <section class="bio-modal" role="dialog" aria-modal="true"
+           aria-labelledby="bio-titulo">
+    <header class="bio-head">
+      <div class="bio-icon"><i class="fas fa-fingerprint" aria-hidden="true"></i></div>
+      <div>
+        <h2 id="bio-titulo">Acceso con huella</h2>
+        <p>Entra sin escribir tu correo ni contraseña.</p>
+      </div>
+      <button type="button" class="bio-close" (click)="cerrar()"
+              aria-label="Cerrar">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="bio-body">
+      @if (!soportado) {
+        <div class="bio-aviso">
+          <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+          <p>Este navegador no permite acceso con huella. Abre la web en Chrome/Safari
+            con HTTPS o instala la PWA en tu celular.</p>
+        </div>
+      } @else {
+        <p class="bio-nota">
+          <i class="fas fa-shield-halved" aria-hidden="true"></i>
+          Tu huella nunca se envía ni se guarda. Solo se registra una clave pública
+          protegida por el sistema de tu teléfono.
+        </p>
+
+        <label class="bio-label" for="bio-nombre">Nombre del dispositivo</label>
+        <input id="bio-nombre" class="bio-input" type="text" maxlength="80"
+               [(ngModel)]="nickname" placeholder="Ej. Mi celular" autocomplete="off">
+
+        <label class="bio-label bio-label-gap" for="bio-clave">Confirma tu contraseña</label>
+        <input id="bio-clave" class="bio-input" type="password"
+               [(ngModel)]="contrasena" placeholder="Tu contraseña actual"
+               autocomplete="current-password">
+
+        <button type="button" class="bio-primary" (click)="activar()"
+                [disabled]="activando">
+          @if (activando) {
+            <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
+            <span>Esperando la huella…</span>
+          } @else {
+            <i class="fas fa-fingerprint" aria-hidden="true"></i>
+            <span>Activar huella en este dispositivo</span>
+          }
+        </button>
+
+        @if (error) {
+          <p class="bio-error" role="alert">{{ error }}</p>
+        }
+
+        <div class="bio-lista">
+          <div class="bio-lista-head">
+            <h3>Dispositivos autorizados</h3>
+            <span>{{ credenciales.length }}</span>
+          </div>
+
+          @if (cargando) {
+            <p class="bio-vacio"><i class="fas fa-circle-notch fa-spin"></i> Cargando…</p>
+          } @else if (credenciales.length === 0) {
+            <p class="bio-vacio">Aún no hay dispositivos con huella activada.</p>
+          } @else {
+            @for (c of credenciales; track c.id) {
+              <article class="bio-item">
+                <div class="bio-item-icon"><i class="fas fa-mobile-screen-button"></i></div>
+                <div class="bio-item-info">
+                  <strong>{{ c.nickname || 'Dispositivo móvil' }}</strong>
+                  <small>
+                    Activado {{ c.createdAt | date:'shortDate' }}
+                    @if (c.lastUsedAt) { · Último uso {{ c.lastUsedAt | date:'shortDate' }} }
+                  </small>
+                </div>
+                <button type="button" class="bio-revoke" (click)="revocar(c)"
+                        [attr.aria-label]="'Revocar ' + (c.nickname || 'dispositivo')">
+                  <i class="fas fa-trash-can" aria-hidden="true"></i>
+                </button>
+              </article>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <footer class="bio-foot">
+      <button type="button" class="bio-secondary" (click)="cerrar()">Ahora no</button>
+    </footer>
+  </section>
+}
