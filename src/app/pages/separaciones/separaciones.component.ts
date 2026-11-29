@@ -191,7 +191,8 @@ export class SeparacionesComponent implements OnInit {
     return this.lotesDeFila(indice)
       .map(l => ({
         id: l.id!,
-        label: `Mz.${l.manzana} Lt.${l.numero}${l.areaM2 != null ? ` · ${l.areaM2} m²` : ''}`,
+        label: `Mz.${l.manzana} Lt.${l.numero}`,
+        sub: l.areaM2 != null ? `${l.areaM2} m²` : undefined,
         keywords: `${l.manzana}-${l.numero} ${l.manzana} ${l.numero} ${l.proyecto} ${this.empresaNombre(l.idEmpresa)}`
       }));
   }
