@@ -2,12 +2,10 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
-  EventEmitter,
   Input,
   NgZone,
   OnDestroy,
   OnInit,
-  Output,
   ViewChild,
   computed,
   effect,
@@ -42,13 +40,19 @@ export interface LoteEstado {
   numero: string | number;
   estado?: EstadoPlano | string;
   ventaActiva?: boolean;
+  areaM2?: number;
+  precio?: number;
+  inicial?: number;
+  numCuotas?: number;
+  saldo?: number;
 }
 
-interface Marca {
+interface Zona {
   id: string;
   loteId?: number;
+  lote: LoteEstado;
   estado: string;
-  color: { fill: string; stroke: string };
+  color?: { fill: string; stroke: string };
   centro: [number, number];
   puntos: string;
 }
@@ -93,9 +97,9 @@ const clamp = (v: number, min: number, max: number) =>
 export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) svgUrl!: string;
   @Input() jsonUrl = 'planos/villa-familia.json';
+  @Input() nombrePrograma = '';
   @Input() modoPunto = false;
   @Input() interactivo = true;
-  @Output() loteClick = new EventEmitter<number | string>();
 
   private readonly programaActual = signal('');
 
@@ -133,9 +137,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       .map(l => this.claveDe(l.manzana, l.numero, l.programa));
   });
 
-  readonly marcas = computed<Marca[]>(() => {
+  readonly zonas = computed<Zona[]>(() => {
     const geo = this.geo();
-    const salida: Marca[] = [];
+    const salida: Zona[] = [];
 
     for (const l of this._lotes()) {
       const raw = String(l.estado || '').toUpperCase();
@@ -144,9 +148,6 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         : raw === 'SEPARADO'
           ? 'RESERVADO'
           : raw;
-
-      const color = COLORES[estado];
-      if (!color) continue;
 
       const g = geo.get(this.claveDe(l.manzana, l.numero, l.programa));
       if (!g) continue;
@@ -159,8 +160,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       salida.push({
         id: g.id,
         loteId: l.id,
+        lote: l,
         estado,
-        color,
+        color: COLORES[estado],
         centro: g.centro,
         puntos: puntos.map(p => p.join(',')).join(' ')
       });
@@ -168,6 +170,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
     return salida;
   });
+
+  readonly loteInfo = signal<LoteEstado | null>(null);
+  readonly infoPos = signal({ x: 0, y: 0 });
 
   readonly aspecto = computed(() => {
     const v = this.vb();
@@ -469,13 +474,80 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   };
 
-  seleccionar(id: string, loteId?: number): void {
-    if (!this.interactivo) return;
+  seleccionar(event: Event, id: string, loteId?: number): void {
     if (this.suprimirClick) {
       this.suprimirClick = false;
       return;
     }
-    this.loteClick.emit(loteId ?? id);
+
+    const zona = this.zonas().find(z =>
+      z.id === id || (loteId != null && z.loteId === loteId));
+
+    if (!zona || !this.estaDisponible(zona)) {
+      this.cerrarInfo();
+      return;
+    }
+
+    this.mostrarInfo(zona, event);
+  }
+
+  cerrarInfo(): void {
+    this.loteInfo.set(null);
+  }
+
+  formatearMonto(valor?: number | null): string {
+    if (valor == null || !Number.isFinite(Number(valor))) return '—';
+    return '$ ' + new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(Number(valor));
+  }
+
+  formatearArea(valor?: number | null): string {
+    if (valor == null || !Number.isFinite(Number(valor))) return '—';
+    return new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(Number(valor)) + ' m²';
+  }
+
+  cuotaLetra(lote: LoteEstado): number | null {
+    const n = Number(lote.numCuotas ?? 0);
+    const saldo = Math.max(
+      0,
+      Number(lote.precio ?? 0) - Number(lote.inicial ?? 0)
+    );
+    if (n <= 0 || saldo <= 0) return null;
+    return Math.round((saldo / n) * 100) / 100;
+  }
+
+  private estaDisponible(zona: Zona): boolean {
+    return zona.estado === 'DISPONIBLE' && !zona.lote.ventaActiva;
+  }
+
+  private mostrarInfo(zona: Zona, event: Event): void {
+    this.loteInfo.set(zona.lote);
+    const rect = this.viewport?.nativeElement.getBoundingClientRect();
+    if (!rect) return;
+
+    const mouse = event as MouseEvent;
+    const ancho = 252;
+    const alto = 250;
+    const x = Number.isFinite(mouse.clientX)
+      ? mouse.clientX - rect.left
+      : rect.width / 2;
+    const y = Number.isFinite(mouse.clientY)
+      ? mouse.clientY - rect.top
+      : rect.height / 2;
+
+    const left = clamp(x - ancho / 2, 8, Math.max(8, rect.width - ancho - 8));
+    let top = y - alto - 14;
+    if (top < 8) {
+      top = y + 18;
+    }
+    top = clamp(top, 8, Math.max(8, rect.height - alto - 8));
+
+    this.infoPos.set({ x: left, y: top });
   }
 
   private claveDe(

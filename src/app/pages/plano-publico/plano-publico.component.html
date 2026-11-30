@@ -20,6 +20,7 @@
       <app-plano-lotes
         [svgUrl]="p.svg"
         [jsonUrl]="p.json"
+        [nombrePrograma]="proyecto"
         [programa]="programa"
         [lotes]="lotes"
         [interactivo]="false">
@@ -30,6 +31,6 @@
   <footer class="public-plan__footer">
     <span><i class="punto vendido"></i> Vendido</span>
     <span><i class="punto separado"></i> Separado</span>
-    <span class="public-plan__hint">Los lotes sin color están disponibles</span>
+    <span class="public-plan__hint">Toca un lote disponible para ver su información</span>
   </footer>
 </div>

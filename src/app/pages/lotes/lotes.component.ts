@@ -14,8 +14,7 @@ import {
 } from '../../components/searchable-select/searchable-select.component';
 import {
   PlanoLotesComponent,
-  LoteEstado,
-  claveLote
+  LoteEstado
 } from '../../components/plano-lotes/plano-lotes.component';
 import { PLANOS, normalizarProyecto } from '../../config/planos.config';
 
@@ -330,16 +329,6 @@ export class LotesComponent implements OnInit, OnDestroy {
     }
 
     this.abrirWhatsApp();
-  }
-
-  seleccionarLotePlano(id: number | string): void {
-    const lote = this.lotes.find(l => l.id === id)
-      ?? this.lotes.find(l => claveLote(l.manzana, l.numero) === String(id));
-
-    if (!lote) return;
-
-    this.planoAbierto = false;
-    this.abrirEditar(lote);
   }
 
   /**

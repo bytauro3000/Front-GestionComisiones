@@ -78,7 +78,11 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
       programa: l.programa,
       manzana: l.manzana,
       numero: l.numero,
-      estado: l.estado
+      estado: l.estado,
+      areaM2: l.areaM2 ?? undefined,
+      precio: l.precio ?? undefined,
+      inicial: l.inicial ?? undefined,
+      numCuotas: l.numCuotas ?? undefined
     }));
 
     if (!this.plan) {

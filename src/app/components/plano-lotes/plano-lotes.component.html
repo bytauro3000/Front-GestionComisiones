@@ -20,33 +20,66 @@
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label="Plano de lotes con estados">
-        @for (m of marcas(); track m.id) {
+        @for (z of zonas(); track z.id) {
           @if (modoPunto) {
             <circle
-              [attr.cx]="m.centro[0]"
-              [attr.cy]="m.centro[1]"
+              [attr.cx]="z.centro[0]"
+              [attr.cy]="z.centro[1]"
               r="7"
-              [attr.fill]="m.color.stroke"
-              [attr.stroke]="m.color.fill"
+              [attr.fill]="z.color?.stroke ?? 'transparent'"
+              [attr.stroke]="z.color?.fill ?? 'transparent'"
               stroke-width="2"
-              (click)="seleccionar(m.id, m.loteId)">
-              <title>Lote {{ m.id }} · {{ m.estado }}</title>
+              (click)="seleccionar($event, z.id, z.loteId)">
+              <title>Lote {{ z.id }} · {{ z.estado }}</title>
             </circle>
           } @else {
             <polygon
-              [attr.points]="m.puntos"
-              [attr.fill]="m.color.fill"
-              [attr.stroke]="m.color.stroke"
+              [attr.points]="z.puntos"
+              [attr.fill]="z.color?.fill ?? 'transparent'"
+              [attr.stroke]="z.color?.stroke ?? 'transparent'"
               stroke-width="1.5"
               vector-effect="non-scaling-stroke"
-              (click)="seleccionar(m.id, m.loteId)">
-              <title>Lote {{ m.id }} · {{ m.estado }}</title>
+              (click)="seleccionar($event, z.id, z.loteId)">
+              <title>Lote {{ z.id }} · {{ z.estado }}</title>
             </polygon>
           }
         }
       </svg>
     }
   </div>
+
+  @if (loteInfo(); as l) {
+    <section class="lote-info" [style.left.px]="infoPos().x" [style.top.px]="infoPos().y"
+             role="dialog" aria-label="Información del lote">
+      <button type="button" class="lote-info-close" (click)="cerrarInfo()"
+              aria-label="Cerrar información del lote">×</button>
+
+      <div class="lote-info-row">
+        <span>Programa:</span>
+        <strong>{{ nombrePrograma || l.programa || '—' }}</strong>
+      </div>
+      <div class="lote-info-row">
+        <span>Mz. / Lt.:</span>
+        <strong>Mz.{{ l.manzana }} Lt.{{ l.numero }}</strong>
+      </div>
+      <div class="lote-info-row">
+        <span>Área:</span>
+        <strong>{{ formatearArea(l.areaM2) }}</strong>
+      </div>
+      <div class="lote-info-row">
+        <span>Costo Total:</span>
+        <strong>{{ formatearMonto(l.precio) }}</strong>
+      </div>
+      <div class="lote-info-row">
+        <span>Inicial:</span>
+        <strong>{{ formatearMonto(l.inicial) }}</strong>
+      </div>
+      <div class="lote-info-row">
+        <span>{{ l.numCuotas ?? 0 }} Letras:</span>
+        <strong>{{ formatearMonto(cuotaLetra(l)) }}</strong>
+      </div>
+    </section>
+  }
 
   <div class="plano-controles" (pointerdown)="$event.stopPropagation()">
     <button type="button" (click)="zoomIn()" title="Acercar" aria-label="Acercar">
