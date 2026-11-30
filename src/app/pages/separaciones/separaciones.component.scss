@@ -108,6 +108,7 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   .filtros-mzlt {
     display: flex;
     gap: 8px;
+    min-width: 0;
   }
 
   .filtro-input {
@@ -121,6 +122,8 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     color: $gray-700;
     background: white;
     width: 84px;
+    min-width: 0;
+    box-sizing: border-box;
     text-transform: uppercase;
     transition: all 0.2s $ease;
 
