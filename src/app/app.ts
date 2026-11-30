@@ -1,6 +1,7 @@
 import { Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
 import { TokenRefreshService } from './auth/token-refresh.service';
 
 @Component({
@@ -12,6 +13,7 @@ import { TokenRefreshService } from './auth/token-refresh.service';
 export class App implements OnInit, OnDestroy {
 
   private readonly tokenRefreshService = inject(TokenRefreshService);
+  private readonly swUpdate = inject(SwUpdate);
   private readonly doc = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
   private readonly win = this.doc.defaultView;
@@ -21,11 +23,16 @@ export class App implements OnInit, OnDestroy {
   private shiftActual = 0;
   private timers: number[] = [];
   private alturaViewport = 0;
+  private updatePoll?: number;
+  private updateRetry?: number;
+  private updateReady = false;
+  private reloading = false;
 
   ngOnInit(): void {
     // Reanuda el refresco automático del token al cargar la app (tras un F5
     // el temporizador se perdía y el token se vencía a los 30 minutos).
     this.tokenRefreshService.scheduleNext();
+    this.iniciarActualizaciones();
 
     const win = this.win;
     if (!win) return;
@@ -46,6 +53,69 @@ export class App implements OnInit, OnDestroy {
     this.win?.visualViewport?.removeEventListener('resize', this.onViewportChange);
     this.win?.visualViewport?.removeEventListener('scroll', this.onViewportChange);
     this.win?.removeEventListener('resize', this.onWindowResize);
+    this.win?.removeEventListener('focus', this.onAppFocus);
+    this.doc.removeEventListener('visibilitychange', this.onVisibilityChange);
+    if (this.updatePoll) this.win?.clearInterval(this.updatePoll);
+    if (this.updateRetry) this.win?.clearTimeout(this.updateRetry);
+  }
+
+  private iniciarActualizaciones(): void {
+    if (!this.swUpdate.isEnabled || !this.win) return;
+
+    this.swUpdate.versionUpdates.subscribe(event => {
+      if (event.type === 'VERSION_READY') {
+        this.updateReady = true;
+        this.intentarRecargar();
+      }
+    });
+
+    this.win.setTimeout(() => this.buscarActualizacion(), 5000);
+    this.updatePoll = this.win.setInterval(() => this.buscarActualizacion(), 60_000);
+    this.win.addEventListener('focus', this.onAppFocus);
+    this.doc.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
+  private readonly onAppFocus = (): void => {
+    this.buscarActualizacion();
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (!this.doc.hidden) {
+      this.buscarActualizacion();
+    }
+  };
+
+  private buscarActualizacion(): void {
+    if (!this.swUpdate.isEnabled) return;
+    void this.swUpdate.checkForUpdate().catch(() => undefined);
+  }
+
+  private intentarRecargar(): void {
+    if (!this.updateReady || this.reloading) return;
+
+    if (this.doc.hidden || this.formularioEnUso()) {
+      if (this.updateRetry) this.win?.clearTimeout(this.updateRetry);
+      this.updateRetry = this.win?.setTimeout(() => this.intentarRecargar(), 5000);
+      return;
+    }
+
+    this.reloading = true;
+    void this.swUpdate.activateUpdate()
+      .then(() => this.doc.location.reload())
+      .catch(() => {
+        this.reloading = false;
+        this.updateRetry = this.win?.setTimeout(() => this.intentarRecargar(), 10_000);
+      });
+  }
+
+  private formularioEnUso(): boolean {
+    if (this.doc.querySelector('.modal-card, .swal2-container, .huella-sheet')) {
+      return true;
+    }
+    const activo = this.doc.activeElement as HTMLElement | null;
+    return !!activo?.closest(
+      'input, textarea, select, [contenteditable="true"]'
+    );
   }
 
   // Al enfocar un campo dentro de un modal, el teclado móvil se superpone al
