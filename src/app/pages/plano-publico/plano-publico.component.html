@@ -29,10 +29,21 @@
   </main>
 
   <footer class="public-plan__footer">
-    @let conteo = conteoPlano();
-    <span><i class="punto vendido"></i> Vendidos <strong>{{ conteo.vendidos }}</strong></span>
-    <span><i class="punto separado"></i> Separados <strong>{{ conteo.separados }}</strong></span>
-    <span><i class="punto libre"></i> Libres <strong>{{ conteo.libres }}</strong></span>
+    @let c = conteosPlano();
+    <div class="public-leyenda-grupos">
+      <div class="public-leyenda-fila">
+        <strong class="public-leyenda-titulo">Villa Familia</strong>
+        <span><i class="punto vendido"></i> Vendidos <strong>{{ c.vf.vendidos }}</strong></span>
+        <span><i class="punto separado"></i> Separados <strong>{{ c.vf.separados }}</strong></span>
+        <span><i class="punto libre"></i> Libres <strong>{{ c.vf.libres }}</strong></span>
+      </div>
+      <div class="public-leyenda-fila">
+        <strong class="public-leyenda-titulo">Prudencia V etp.</strong>
+        <span><i class="punto vendido"></i> Vendidos <strong>{{ c.pv.vendidos }}</strong></span>
+        <span><i class="punto separado"></i> Separados <strong>{{ c.pv.separados }}</strong></span>
+        <span><i class="punto libre"></i> Libres <strong>{{ c.pv.libres }}</strong></span>
+      </div>
+    </div>
     <span class="public-plan__hint">Toca un lote disponible para ver su información</span>
   </footer>
 </div>

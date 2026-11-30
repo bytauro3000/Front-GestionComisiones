@@ -97,12 +97,23 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
     this.cargando = false;
   }
 
-  /** Conteo de estados para la leyenda del plano (lotes del programa mostrado). */
-  conteoPlano(): { vendidos: number; separados: number; libres: number } {
-    const prog = (this.programa || '').trim().toUpperCase();
+  /** Conteos por programa para la leyenda (Villa Familia y Prudencia V). */
+  conteosPlano(): {
+    vf: { vendidos: number; separados: number; libres: number };
+    pv: { vendidos: number; separados: number; libres: number };
+  } {
+    return {
+      vf: this.contarPrograma('VF'),
+      pv: this.contarPrograma('PV')
+    };
+  }
+
+  private contarPrograma(programa: string):
+      { vendidos: number; separados: number; libres: number } {
+    const prog = programa.trim().toUpperCase();
     let vendidos = 0, separados = 0, libres = 0;
     for (const l of this.lotes) {
-      if (prog && (l.programa || '').trim().toUpperCase() !== prog) {
+      if ((l.programa || '').trim().toUpperCase() !== prog) {
         continue;
       }
       const estado = String(l.estado || '').toUpperCase();

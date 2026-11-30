@@ -109,6 +109,25 @@
   font-size: 0.7rem;
 }
 
+.public-leyenda-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.public-leyenda-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.public-leyenda-titulo {
+  min-width: 108px;
+  color: #0f172a;
+  font-weight: 700;
+}
+
 .public-plan__hint {
   margin-left: auto;
   overflow: hidden;
@@ -141,5 +160,13 @@
 
   .public-plan__hint {
     display: none;
+  }
+
+  .public-leyenda-fila {
+    gap: 10px;
+  }
+
+  .public-leyenda-titulo {
+    min-width: 84px;
   }
 }
