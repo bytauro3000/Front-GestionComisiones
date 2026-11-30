@@ -27,6 +27,8 @@ export interface Separacion {
   monto: number;
   nota?: string | null;
   ajena: boolean;
+  idVendedorAsociado?: number | null;
+  vendedorNombre?: string | null;
   estado: string;
   idVenta?: number | null;
   publicToken?: string | null;
@@ -49,7 +51,20 @@ export interface SeparacionCrear {
   monto: number;
   nota?: string | null;
   ajena: boolean;
+  idVendedorAsociado?: number | null;
   lotes: SeparacionLoteCrear[];
+}
+
+export interface SeparacionEditar {
+  fechaSeparacion?: string | null;
+  fechaVence: string;
+  clienteNombres?: string | null;
+  clienteDocumento?: string | null;
+  clienteTelefono?: string | null;
+  monto: number;
+  nota?: string | null;
+  ajena: boolean;
+  idVendedorAsociado?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -69,6 +84,10 @@ export class SeparacionService {
 
   crear(dto: SeparacionCrear): Observable<Separacion> {
     return this.http.post<Separacion>(this.URL, dto);
+  }
+
+  editar(id: number, dto: SeparacionEditar): Observable<Separacion> {
+    return this.http.put<Separacion>(`${this.URL}/${id}`, dto);
   }
 
   anular(id: number): Observable<void> {

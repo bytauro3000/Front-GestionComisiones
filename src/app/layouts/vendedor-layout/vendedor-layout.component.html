@@ -96,10 +96,10 @@
       <a routerLink="/vendedor/ventas" routerLinkActive="active" class="nav-item" (click)="cerrarMenu()">
         <i class="fas fa-handshake"></i><span>Ventas</span>
       </a>
+      <a routerLink="/vendedor/separaciones" routerLinkActive="active" class="nav-item" (click)="cerrarMenu()">
+        <i class="fas fa-hourglass-half"></i><span>Separaciones</span>
+      </a>
       @if (!esAsociado) {
-        <a routerLink="/vendedor/separaciones" routerLinkActive="active" class="nav-item" (click)="cerrarMenu()">
-          <i class="fas fa-hourglass-half"></i><span>Separaciones</span>
-        </a>
         <a routerLink="/vendedor/comprobantes" routerLinkActive="active" class="nav-item" (click)="cerrarMenu()">
           <i class="fas fa-file-invoice-dollar"></i><span>Facturación</span>
         </a>

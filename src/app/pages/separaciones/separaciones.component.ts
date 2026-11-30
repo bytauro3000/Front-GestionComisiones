@@ -8,7 +8,9 @@ import { ProyectoService, Proyecto } from '../../services/proyecto.service';
 import { DeclectaService } from '../../services/decolecta.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { AlertService } from '../../services/alert.service';
-import { Separacion, SeparacionService } from '../../services/separacion.service';
+import { Separacion, SeparacionEditar, SeparacionService } from '../../services/separacion.service';
+import { Asociado, AsociadoService } from '../../services/asociado.service';
+import { TokenService } from '../../auth/token.service';
 import {
   SearchableSelectComponent,
   SelectOption
@@ -34,6 +36,7 @@ interface SeparacionForm {
   monto: number | null;
   ajena: boolean;
   nota: string;
+  idVendedorAsociado: number | null;
   filas: FilaSep[];
 }
 
@@ -57,8 +60,12 @@ export class SeparacionesComponent implements OnInit {
   empresas: Empresa[] = [];
   proyectos: Proyecto[] = [];
   lotes: Lote[] = [];
+  asociados: Asociado[] = [];
 
+  readonly esAsociado: boolean;
   modalAbierto = false;
+  modoEdicion = false;
+  separacionEditando: Separacion | null = null;
   guardando = false;
   buscandoDni = false;
   form: SeparacionForm = this.formVacio();
@@ -76,8 +83,12 @@ export class SeparacionesComponent implements OnInit {
     private proyectoService: ProyectoService,
     private decolectaService: DeclectaService,
     private separacionService: SeparacionService,
+    private asociadoService: AsociadoService,
+    tokenService: TokenService,
     private alert: AlertService
-  ) { }
+  ) {
+    this.esAsociado = tokenService.esAsociado();
+  }
 
   ngOnInit(): void {
     this.cargar();
@@ -108,6 +119,12 @@ export class SeparacionesComponent implements OnInit {
     this.empresaService.listar().subscribe({ next: (d) => (this.empresas = d), error: () => undefined });
     this.proyectoService.listar().subscribe({ next: (d) => (this.proyectos = d), error: () => undefined });
     this.loteService.listar().subscribe({ next: (d) => (this.lotes = d), error: () => undefined });
+    if (!this.esAsociado) {
+      this.asociadoService.listar().subscribe({
+        next: (d) => (this.asociados = d.filter(a => a.estado === 'activo')),
+        error: () => undefined
+      });
+    }
   }
 
   get proyectosFiltro(): Proyecto[] {
@@ -168,14 +185,40 @@ export class SeparacionesComponent implements OnInit {
   // ── Nueva separación ──────────────────────────────────────────────────────
 
   abrirNueva(): void {
+    this.modoEdicion = false;
+    this.separacionEditando = null;
     this.form = this.formVacio();
     this.form.fechaSeparacion = this.hoy();
     this.aplicarPreset(this.presets[1]);
     this.modalAbierto = true;
   }
 
+  abrirEditar(s: Separacion): void {
+    this.modoEdicion = true;
+    this.separacionEditando = s;
+    this.form = {
+      fechaSeparacion: s.fechaSeparacion || this.hoy(),
+      fechaVence: s.fechaVence || '',
+      clienteNombres: this.nombresSinApellidos(s.clienteNombres),
+      clienteApellidos: '',
+      clienteDocumento: s.clienteDocumento || '',
+      clienteTelefono: s.clienteTelefono || '',
+      monto: s.monto,
+      ajena: s.ajena,
+      nota: s.nota || '',
+      idVendedorAsociado: s.idVendedorAsociado ?? null,
+      filas: [this.filaVacia()]
+    };
+    this.modalAbierto = true;
+  }
+
   cerrarModal(): void {
     this.modalAbierto = false;
+  }
+
+  /** El nombre del cliente viene completo; para editar dejamos el nombre tal cual. */
+  private nombresSinApellidos(nombre?: string | null): string {
+    return nombre || '';
   }
 
   empresaNombre(idEmpresa?: number): string {
@@ -321,11 +364,6 @@ export class SeparacionesComponent implements OnInit {
 
   confirmar(): void {
     if (this.guardando) return;
-    const filas = this.form.filas.filter(f => f.idLote != null);
-    if (!filas.length) {
-      this.alert.toastWarning('Seleccione al menos un lote');
-      return;
-    }
     if (!this.form.fechaVence) {
       this.alert.toastWarning('Indique la fecha de vencimiento');
       return;
@@ -335,17 +373,54 @@ export class SeparacionesComponent implements OnInit {
       return;
     }
 
+    const clienteNombres = [this.form.clienteNombres, this.form.clienteApellidos]
+      .filter(v => v && v.trim()).join(' ').trim() || undefined;
+
+    if (this.modoEdicion && this.separacionEditando) {
+      this.guardando = true;
+      this.separacionService.editar(this.separacionEditando.id, {
+        fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
+        fechaVence: this.form.fechaVence,
+        clienteNombres,
+        clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
+        clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
+        monto: Number(this.form.monto),
+        nota: this.form.nota?.trim() || undefined,
+        ajena: this.form.ajena,
+        idVendedorAsociado: this.esAsociado ? undefined : this.form.idVendedorAsociado
+      }).subscribe({
+        next: () => {
+          this.guardando = false;
+          this.modalAbierto = false;
+          this.alert.success('Separación actualizada');
+          this.cargar();
+          this.cargarCatalogos();
+        },
+        error: (err) => {
+          this.guardando = false;
+          this.alert.toastError(err?.error?.mensaje || 'No se pudo actualizar la separación', 'Error');
+        }
+      });
+      return;
+    }
+
+    const filas = this.form.filas.filter(f => f.idLote != null);
+    if (!filas.length) {
+      this.alert.toastWarning('Seleccione al menos un lote');
+      return;
+    }
+
     this.guardando = true;
     this.separacionService.crear({
       fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
       fechaVence: this.form.fechaVence,
-      clienteNombres: [this.form.clienteNombres, this.form.clienteApellidos]
-        .filter(v => v && v.trim()).join(' ').trim() || undefined,
+      clienteNombres,
       clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
       clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
       monto: Number(this.form.monto),
       nota: this.form.nota?.trim() || undefined,
       ajena: this.form.ajena,
+      idVendedorAsociado: this.esAsociado ? undefined : this.form.idVendedorAsociado,
       lotes: filas.map(f => ({
         idLote: f.idLote!,
         inicial: f.inicial != null ? Number(f.inicial) : undefined,
@@ -424,6 +499,13 @@ export class SeparacionesComponent implements OnInit {
     return (s.lotes || []).map(l => `Mz.${l.manzana} Lt.${l.numero}`).join(', ');
   }
 
+  etiquetaProgramas(s: Separacion): string {
+    const programas = [...new Set((s.lotes || [])
+      .map(l => (l.programa || '').trim())
+      .filter(Boolean))];
+    return programas.join(', ');
+  }
+
   formatearMoneda(v?: number | null): string {
     return '$ ' + new Intl.NumberFormat('en-US', {
       minimumFractionDigits: 2,
@@ -494,6 +576,7 @@ export class SeparacionesComponent implements OnInit {
       monto: null,
       ajena: false,
       nota: '',
+      idVendedorAsociado: null,
       filas: [this.filaVacia()]
     };
   }

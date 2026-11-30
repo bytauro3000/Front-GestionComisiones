@@ -56,7 +56,9 @@
         <tr>
           <th>Recibo</th>
           <th>Cliente</th>
+          <th>Vendedor</th>
           <th>Lotes</th>
+          <th>Programa</th>
           <th>Monto</th>
           <th>Separación</th>
           <th>Vence</th>
@@ -67,15 +69,17 @@
       </thead>
       <tbody>
         @if (cargando) {
-          <tr><td colspan="9" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
+          <tr><td colspan="11" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
         } @else if (xFiltradas.length === 0) {
-          <tr><td colspan="9" class="empty-cell">No hay separaciones registradas</td></tr>
+          <tr><td colspan="11" class="empty-cell">No hay separaciones registradas</td></tr>
         } @else {
           @for (s of xFiltradas; track s.id) {
             <tr [class.fila-alerta]="porVencer(s)">
               <td data-label="Recibo" class="celda-mzlt">{{ s.numero }}</td>
               <td data-label="Cliente">{{ s.clienteNombres || '' }}</td>
+              <td data-label="Vendedor">{{ s.vendedorNombre || '' }}</td>
               <td data-label="Lotes">{{ etiquetaLotes(s) }}</td>
+              <td data-label="Programa">{{ etiquetaProgramas(s) }}</td>
               <td data-label="Monto">{{ formatearMoneda(s.monto) }}</td>
               <td data-label="Separación">{{ formatearFecha(s.fechaSeparacion) }}</td>
               <td data-label="Vence">{{ formatearFecha(s.fechaVence) }}</td>
@@ -102,10 +106,15 @@
                 <button class="btn btn-outline btn-sm" (click)="compartirWhatsApp(s)" title="Enviar por WhatsApp">
                   <i class="fab fa-whatsapp"></i>
                 </button>
-                <button class="btn btn-danger btn-sm" (click)="anular(s)"
-                        [disabled]="procesandoId === s.id" title="Anular separación">
-                  <i class="fas fa-lock-open"></i>
-                </button>
+                @if (!esAsociado) {
+                  <button class="btn btn-outline btn-sm" (click)="abrirEditar(s)" title="Editar separación">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <button class="btn btn-danger btn-sm" (click)="anular(s)"
+                          [disabled]="procesandoId === s.id" title="Anular separación">
+                    <i class="fas fa-lock-open"></i>
+                  </button>
+                }
               </td>
             </tr>
           }
@@ -120,7 +129,7 @@
   <div class="modal-overlay">
     <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3><i class="fas fa-hourglass-half"></i> Nueva separación</h3>
+        <h3><i class="fas fa-hourglass-half"></i> {{ modoEdicion ? 'Editar separación' : 'Nueva separación' }}</h3>
         <button class="modal-close" (click)="cerrarModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -162,6 +171,20 @@
           </div>
         </div>
 
+        @if (!esAsociado) {
+          <div class="form-row form-row-single">
+            <div class="form-field">
+              <label>Vendedor</label>
+              <select [(ngModel)]="form.idVendedorAsociado">
+                <option [ngValue]="null">Yo (vendedor jefe)</option>
+                @for (a of asociados; track a.id) {
+                  <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        }
+
         <div class="preset-row">
           @for (p of presets; track p.dias) {
             <button type="button" class="preset-chip" (click)="aplicarPreset(p)">{{ p.etiqueta }}</button>
@@ -186,6 +209,7 @@
           </div>
         </div>
 
+        @if (!modoEdicion) {
         <div class="detalles-block">
           <div class="detalles-head">
             <label><i class="fas fa-map-pin"></i> Lotes de la separación *</label>
@@ -259,6 +283,18 @@
           <span>Inicial: <strong>{{ formatearMoneda(totalInicial) }}</strong></span>
           <span>Saldo: <strong>{{ formatearMoneda(totalSaldo) }}</strong></span>
         </div>
+        } @else {
+          <h4 class="seccion-titulo"><i class="fas fa-map-pin"></i> Lotes</h4>
+          <ul class="lotes-readonly">
+            @for (l of (separacionEditando?.lotes || []); track l.idLote) {
+              <li>
+                <strong>Mz.{{ l.manzana }} Lt.{{ l.numero }}</strong>
+                <span>{{ l.programa }}</span>
+              </li>
+            }
+          </ul>
+          <p class="nota-info">Los lotes no se editan. Para cambiarlos, anula esta separación y crea una nueva.</p>
+        }
 
         <div class="form-row">
           <div class="form-field">
@@ -279,7 +315,7 @@
           @if (guardando) {
             <i class="fas fa-spinner fa-spin"></i> Guardando...
           } @else {
-            <i class="fas fa-hourglass-half"></i> Separar
+            <i class="fas fa-hourglass-half"></i> {{ modoEdicion ? 'Guardar cambios' : 'Separar' }}
           }
         </button>
       </div>

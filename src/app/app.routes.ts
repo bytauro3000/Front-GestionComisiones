@@ -144,7 +144,7 @@ export const routes: Routes = [
       {
         path: 'separaciones',
         canActivate: [roleGuard],
-        data: { roles: ['ROLE_VENDEDOR'] },
+        data: { roles: ['ROLE_VENDEDOR', 'ROLE_VENDEDOR_ASOCIADO'] },
         loadComponent: () =>
           import('./pages/separaciones/separaciones.component').then(
             (m) => m.SeparacionesComponent
