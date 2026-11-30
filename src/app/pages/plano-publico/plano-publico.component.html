@@ -29,8 +29,10 @@
   </main>
 
   <footer class="public-plan__footer">
-    <span><i class="punto vendido"></i> Vendido</span>
-    <span><i class="punto separado"></i> Separado</span>
+    @let conteo = conteoPlano();
+    <span><i class="punto vendido"></i> Vendidos <strong>{{ conteo.vendidos }}</strong></span>
+    <span><i class="punto separado"></i> Separados <strong>{{ conteo.separados }}</strong></span>
+    <span><i class="punto libre"></i> Libres <strong>{{ conteo.libres }}</strong></span>
     <span class="public-plan__hint">Toca un lote disponible para ver su información</span>
   </footer>
 </div>

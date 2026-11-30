@@ -96,4 +96,20 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
     });
     this.cargando = false;
   }
+
+  /** Conteo de estados para la leyenda del plano (lotes del programa mostrado). */
+  conteoPlano(): { vendidos: number; separados: number; libres: number } {
+    const prog = (this.programa || '').trim().toUpperCase();
+    let vendidos = 0, separados = 0, libres = 0;
+    for (const l of this.lotes) {
+      if (prog && (l.programa || '').trim().toUpperCase() !== prog) {
+        continue;
+      }
+      const estado = String(l.estado || '').toUpperCase();
+      if (l.ventaActiva || estado === 'VENDIDO') vendidos++;
+      else if (estado === 'RESERVADO' || estado === 'SEPARADO') separados++;
+      else libres++;
+    }
+    return { vendidos, separados, libres };
+  }
 }

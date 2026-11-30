@@ -378,8 +378,10 @@
         </div>
 
         <div class="plano-leyenda">
-          <span><i class="punto vendido"></i> Vendido</span>
-          <span><i class="punto separado"></i> Separado</span>
+          @let conteo = conteoPlano(plan.programa);
+          <span><i class="punto vendido"></i> Vendidos <strong>{{ conteo.vendidos }}</strong></span>
+          <span><i class="punto separado"></i> Separados <strong>{{ conteo.separados }}</strong></span>
+          <span><i class="punto libre"></i> Libres <strong>{{ conteo.libres }}</strong></span>
           <span class="plano-hint">Toca un lote disponible para ver su información</span>
         </div>
       </div>

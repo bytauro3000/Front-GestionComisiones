@@ -97,6 +97,7 @@
 .public-plan__footer {
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   flex: 0 0 auto;
   align-items: center;
   gap: 14px;
@@ -124,6 +125,7 @@
 
   &.vendido { background: #dc2626; }
   &.separado { background: #f97316; }
+  &.libre { background: #16a34a; }
 }
 
 @media (max-width: 640px) {

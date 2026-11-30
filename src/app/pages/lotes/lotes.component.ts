@@ -236,6 +236,21 @@ export class LotesComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Conteo de estados para la leyenda del plano (solo lotes de ese programa). */
+  conteoPlano(programa: string): { vendidos: number; separados: number; libres: number } {
+    const prog = (programa || '').trim().toUpperCase();
+    const lotes = this.lotesParaPlano
+      .filter(l => (l.programa || '').trim().toUpperCase() === prog);
+    let vendidos = 0, separados = 0, libres = 0;
+    for (const l of lotes) {
+      const estado = String(l.estado || '').toUpperCase();
+      if (l.ventaActiva || estado === 'VENDIDO') vendidos++;
+      else if (estado === 'RESERVADO' || estado === 'SEPARADO') separados++;
+      else libres++;
+    }
+    return { vendidos, separados, libres };
+  }
+
   private programaDeProyecto(idProyecto?: number): string | null {
     if (idProyecto == null) return null;
 
