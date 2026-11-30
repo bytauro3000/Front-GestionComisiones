@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 
 export interface LotePublico {
   programa: 'VF' | 'PV' | string;
+  programaNombre?: string;
   manzana: string;
   numero: string;
   estado: string;
