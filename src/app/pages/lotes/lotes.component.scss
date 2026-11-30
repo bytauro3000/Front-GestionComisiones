@@ -690,6 +690,9 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     );
     pointer-events: none;
     font-size: 0.72rem;
+
+    .leyenda-fila { gap: 10px; }
+    .leyenda-titulo { min-width: 84px; }
   }
 }
 
@@ -767,6 +770,25 @@ app-plano-lotes {
     &.vendido { background: #dc2626; }
     &.separado { background: #f97316; }
     &.libre { background: #16a34a; }
+  }
+
+  .leyenda-grupos {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .leyenda-fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .leyenda-titulo {
+    min-width: 108px;
+    color: $dark;
+    font-weight: 700;
   }
 
   .plano-hint {

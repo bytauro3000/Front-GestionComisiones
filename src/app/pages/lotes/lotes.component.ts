@@ -236,13 +236,26 @@ export class LotesComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Conteo de estados para la leyenda del plano (solo lotes de ese programa). */
-  conteoPlano(programa: string): { vendidos: number; separados: number; libres: number } {
-    const prog = (programa || '').trim().toUpperCase();
-    const lotes = this.lotesParaPlano
-      .filter(l => (l.programa || '').trim().toUpperCase() === prog);
+  /** Conteos por programa para la leyenda del plano (Villa Familia y Prudencia V). */
+  conteosPlano(): {
+    vf: { vendidos: number; separados: number; libres: number };
+    pv: { vendidos: number; separados: number; libres: number };
+  } {
+    const lotes = this.lotesParaPlano;
+    return {
+      vf: this.contarPrograma(lotes, 'VF'),
+      pv: this.contarPrograma(lotes, 'PV')
+    };
+  }
+
+  private contarPrograma(lotes: LoteEstado[], programa: string):
+      { vendidos: number; separados: number; libres: number } {
+    const prog = programa.trim().toUpperCase();
     let vendidos = 0, separados = 0, libres = 0;
     for (const l of lotes) {
+      if ((l.programa || '').trim().toUpperCase() !== prog) {
+        continue;
+      }
       const estado = String(l.estado || '').toUpperCase();
       if (l.ventaActiva || estado === 'VENDIDO') vendidos++;
       else if (estado === 'RESERVADO' || estado === 'SEPARADO') separados++;
