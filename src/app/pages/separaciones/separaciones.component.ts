@@ -50,6 +50,9 @@ export class SeparacionesComponent implements OnInit {
   cargando = false;
   procesandoId: number | null = null;
   filtroTipo: '' | 'PROPIA' | 'AJENA' = '';
+  filtroProyecto: '' | number = '';
+  filtroMz = '';
+  filtroLt = '';
 
   empresas: Empresa[] = [];
   proyectos: Proyecto[] = [];
@@ -107,9 +110,38 @@ export class SeparacionesComponent implements OnInit {
     this.loteService.listar().subscribe({ next: (d) => (this.lotes = d), error: () => undefined });
   }
 
+  get proyectosFiltro(): Proyecto[] {
+    return [...this.proyectos].sort((a, b) =>
+      (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
+  }
+
   get xFiltradas(): Separacion[] {
-    if (!this.filtroTipo) return this.separaciones;
-    return this.separaciones.filter(s => this.filtroTipo === 'AJENA' ? s.ajena : !s.ajena);
+    let lista = this.separaciones;
+
+    if (this.filtroTipo) {
+      lista = lista.filter(s => this.filtroTipo === 'AJENA' ? s.ajena : !s.ajena);
+    }
+
+    if (this.filtroProyecto !== '' && this.filtroProyecto != null) {
+      const idProyecto = Number(this.filtroProyecto);
+      lista = lista.filter(s => (s.lotes || []).some(l => this.loteDe(l.idLote)?.idProyecto === idProyecto));
+    }
+
+    const mz = this.filtroMz.trim().toUpperCase();
+    if (mz) {
+      lista = lista.filter(s => (s.lotes || []).some(l => (l.manzana || '').trim().toUpperCase() === mz));
+    }
+
+    const lt = this.filtroLt.trim().toUpperCase();
+    if (lt) {
+      lista = lista.filter(s => (s.lotes || []).some(l => (l.numero || '').trim().toUpperCase() === lt));
+    }
+
+    return lista;
+  }
+
+  private loteDe(idLote: number): Lote | undefined {
+    return this.lotes.find(l => l.id === idLote);
   }
 
   diasRestantes(vence?: string | null): number {

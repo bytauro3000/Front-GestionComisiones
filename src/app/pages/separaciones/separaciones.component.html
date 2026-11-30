@@ -32,6 +32,21 @@
   }
 
   <div class="toolbar">
+    <div class="filtros-separacion">
+      <select class="filtro-select filtro-proyecto" [(ngModel)]="filtroProyecto"
+              aria-label="Filtrar por proyecto">
+        <option [ngValue]="''">Todos los proyectos</option>
+        @for (p of proyectosFiltro; track p.id) {
+          <option [ngValue]="p.id">{{ p.nombre }}</option>
+        }
+      </select>
+      <div class="filtros-mzlt">
+        <input class="filtro-input filtro-mz" [(ngModel)]="filtroMz"
+               placeholder="Mz" maxlength="10" aria-label="Manzana">
+        <input class="filtro-input filtro-lt" [(ngModel)]="filtroLt"
+               placeholder="Lt" maxlength="10" aria-label="Lote">
+      </div>
+    </div>
     <span class="contador">{{ xFiltradas.length }} separación(es)</span>
   </div>
 
