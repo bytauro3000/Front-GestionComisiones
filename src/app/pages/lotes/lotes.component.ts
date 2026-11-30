@@ -232,7 +232,7 @@ export class LotesComponent implements OnInit, OnDestroy {
   get lotesParaPlano(): LoteEstado[] {
     return this.lotes.flatMap(l => {
       const programa = this.programaDeProyecto(l.idProyecto);
-      return programa ? [{ ...l, programa }] : [];
+      return programa ? [{ ...l, programa, programaNombre: l.proyecto }] : [];
     });
   }
 

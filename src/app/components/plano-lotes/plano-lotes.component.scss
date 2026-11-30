@@ -69,7 +69,7 @@ circle {
   position: absolute;
   z-index: 12;
   width: 252px;
-  padding: 14px 16px 12px;
+  padding: 22px 16px 12px;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   background: #fff;
@@ -106,6 +106,10 @@ circle {
   gap: 12px;
   padding: 4px 0;
   border-bottom: 1px solid #f1f5f9;
+
+  &:first-child {
+    padding-right: 26px;
+  }
 
   &:last-child {
     border-bottom: 0;

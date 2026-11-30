@@ -36,6 +36,7 @@ type EstadoPlano = 'DISPONIBLE' | 'RESERVADO' | 'VENDIDO' | 'SEPARADO';
 export interface LoteEstado {
   id?: number;
   programa?: string;
+  programaNombre?: string;
   manzana: string;
   numero: string | number;
   estado?: EstadoPlano | string;

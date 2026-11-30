@@ -76,6 +76,7 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
     this.plan = PLANOS_POR_PROGRAMA[data.programa] ?? null;
     this.lotes = data.lotes.map((l: LotePublico) => ({
       programa: l.programa,
+      programaNombre: l.programaNombre,
       manzana: l.manzana,
       numero: l.numero,
       estado: l.estado,

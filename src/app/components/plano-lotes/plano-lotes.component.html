@@ -50,13 +50,14 @@
 
   @if (loteInfo(); as l) {
     <section class="lote-info" [style.left.px]="infoPos().x" [style.top.px]="infoPos().y"
-             role="dialog" aria-label="Información del lote">
+             role="dialog" aria-label="Información del lote"
+             (pointerdown)="$event.stopPropagation()">
       <button type="button" class="lote-info-close" (click)="cerrarInfo()"
               aria-label="Cerrar información del lote">×</button>
 
       <div class="lote-info-row">
         <span>Programa:</span>
-        <strong>{{ nombrePrograma || l.programa || '—' }}</strong>
+        <strong>{{ l.programaNombre || l.programa || nombrePrograma || '—' }}</strong>
       </div>
       <div class="lote-info-row">
         <span>Mz. / Lt.:</span>
