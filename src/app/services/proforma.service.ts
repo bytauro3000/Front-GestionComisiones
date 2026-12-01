@@ -23,6 +23,7 @@ export interface Proforma {
   /** Empresa referencial (opcional). */
   idEmpresa?: number | null;
   idCliente: number | null;
+  tipoCambio?: number | null;
   idVendedorAsociado?: number | null;
   /** Token no adivinable para el enlace público del PDF. */
   publicToken?: string | null;

@@ -62,6 +62,7 @@
           <th>Monto</th>
           <th>Separación</th>
           <th>Vence</th>
+          <th>Plazo</th>
           <th>Días</th>
           <th>Tipo</th>
           <th style="text-align: right;">Acciones</th>
@@ -69,20 +70,21 @@
       </thead>
       <tbody>
         @if (cargando) {
-          <tr><td colspan="11" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
+          <tr><td colspan="12" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
         } @else if (xFiltradas.length === 0) {
-          <tr><td colspan="11" class="empty-cell">No hay separaciones registradas</td></tr>
+          <tr><td colspan="12" class="empty-cell">No hay separaciones registradas</td></tr>
         } @else {
           @for (s of xFiltradas; track s.id) {
             <tr [class.fila-alerta]="porVencer(s)">
               <td data-label="Recibo" class="celda-mzlt">{{ s.numero }}</td>
               <td data-label="Cliente">{{ s.clienteNombres || '' }}</td>
-              <td data-label="Vendedor">{{ s.vendedorNombre || '' }}</td>
+              <td data-label="Vendedor">{{ vendedorLabel(s) }}</td>
               <td data-label="Lotes">{{ etiquetaLotes(s) }}</td>
               <td data-label="Programa">{{ etiquetaProgramas(s) }}</td>
-              <td data-label="Monto">{{ formatearMoneda(s.monto) }}</td>
+              <td data-label="Monto">{{ formatearMonto(s.monto, s.moneda) }}</td>
               <td data-label="Separación">{{ formatearFecha(s.fechaSeparacion) }}</td>
               <td data-label="Vence">{{ formatearFecha(s.fechaVence) }}</td>
+              <td data-label="Plazo">{{ plazoLabel(s) }}</td>
               <td data-label="Días">
                 @if (vencida(s)) {
                   <span class="badge badge-inactivo">VENCIDA</span>
@@ -176,7 +178,10 @@
             <div class="form-field">
               <label>Vendedor</label>
               <select [(ngModel)]="form.idVendedorAsociado">
-                <option [ngValue]="null">Yo (vendedor jefe)</option>
+                <option [ngValue]="null">Otro vendedor</option>
+                @if (idJefe != null) {
+                  <option [ngValue]="idJefe">Yo (jefe)</option>
+                }
                 @for (a of asociados; track a.id) {
                   <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }}</option>
                 }
@@ -187,25 +192,42 @@
 
         <div class="preset-row">
           @for (p of presets; track p.dias) {
-            <button type="button" class="preset-chip" (click)="aplicarPreset(p)">{{ p.etiqueta }}</button>
+            <button type="button" class="preset-chip" (click)="aplicarPreset(p)">
+              {{ p.etiqueta }} · {{ simboloMoneda() }}{{ p.monto }}
+            </button>
           }
+        </div>
+        <div class="form-row form-row-single">
+          <div class="form-field">
+            <label>Plazo (días)</label>
+            <input type="number" min="1" max="31" step="1"
+                   [(ngModel)]="form.plazoDias" (ngModelChange)="recalcularVence()">
+          </div>
         </div>
         <div class="form-row fechas-row">
           <div class="form-field">
             <label>Desde</label>
-            <input type="date" [(ngModel)]="form.fechaSeparacion">
+            <input type="date" [(ngModel)]="form.fechaSeparacion" (ngModelChange)="recalcularVence()">
           </div>
           <div class="form-field">
             <label>Hasta</label>
-            <input type="date" [(ngModel)]="form.fechaVence">
+            <input type="date" [(ngModel)]="form.fechaVence" (ngModelChange)="onVenceChange()">
           </div>
         </div>
 
-        <div class="form-row form-row-single">
+        <div class="form-row row-2">
+          <div class="form-field">
+            <label>Moneda</label>
+            <select [(ngModel)]="form.moneda">
+              <option value="USD">Dólares (US$)</option>
+              <option value="PEN">Soles (S/)</option>
+            </select>
+          </div>
           <div class="form-field">
             <label>Monto de separación</label>
-            <input type="text" appCurrencyFormatter currencySymbol="$ "
-              [(ngModel)]="form.monto" placeholder="$ 100.00">
+            <input type="text" appCurrencyFormatter
+              [currencySymbol]="simboloMoneda() + ' '"
+              [(ngModel)]="form.monto" placeholder="Monto">
           </div>
         </div>
 

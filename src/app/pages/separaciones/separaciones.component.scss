@@ -669,3 +669,15 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     span { color: $gray-500; }
   }
 }
+
+.form-row.row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: $bp-sm) {
+  .form-row.row-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}

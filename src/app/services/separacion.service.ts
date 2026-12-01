@@ -25,6 +25,8 @@ export interface Separacion {
   clienteDocumento?: string | null;
   clienteTelefono?: string | null;
   monto: number;
+  plazoDias?: number | null;
+  moneda?: string | null;
   nota?: string | null;
   ajena: boolean;
   idVendedorAsociado?: number | null;
@@ -49,6 +51,8 @@ export interface SeparacionCrear {
   clienteDocumento?: string | null;
   clienteTelefono?: string | null;
   monto: number;
+  plazoDias?: number | null;
+  moneda?: string | null;
   nota?: string | null;
   ajena: boolean;
   idVendedorAsociado?: number | null;
@@ -62,6 +66,8 @@ export interface SeparacionEditar {
   clienteDocumento?: string | null;
   clienteTelefono?: string | null;
   monto: number;
+  plazoDias?: number | null;
+  moneda?: string | null;
   nota?: string | null;
   ajena: boolean;
   idVendedorAsociado?: number | null;

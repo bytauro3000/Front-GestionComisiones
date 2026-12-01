@@ -34,6 +34,8 @@ interface SeparacionForm {
   clienteDocumento: string;
   clienteTelefono: string;
   monto: number | null;
+  plazoDias: number | null;
+  moneda: 'USD' | 'PEN';
   ajena: boolean;
   nota: string;
   idVendedorAsociado: number | null;
@@ -63,6 +65,7 @@ export class SeparacionesComponent implements OnInit {
   asociados: Asociado[] = [];
 
   readonly esAsociado: boolean;
+  readonly idJefe: number | null;
   modalAbierto = false;
   modoEdicion = false;
   separacionEditando: Separacion | null = null;
@@ -73,8 +76,8 @@ export class SeparacionesComponent implements OnInit {
   readonly diasAviso = 3;
 
   readonly presets = [
-    { dias: 15, monto: 50, etiqueta: '15 días · $50' },
-    { dias: 30, monto: 100, etiqueta: '1 mes · $100' }
+    { dias: 15, monto: 50, etiqueta: '15 días' },
+    { dias: 30, monto: 100, etiqueta: '1 mes' }
   ];
 
   constructor(
@@ -88,6 +91,7 @@ export class SeparacionesComponent implements OnInit {
     private alert: AlertService
   ) {
     this.esAsociado = tokenService.esAsociado();
+    this.idJefe = tokenService.esVendedorJefe() ? tokenService.getIdUsuario() : null;
   }
 
   ngOnInit(): void {
@@ -204,6 +208,8 @@ export class SeparacionesComponent implements OnInit {
       clienteDocumento: s.clienteDocumento || '',
       clienteTelefono: s.clienteTelefono || '',
       monto: s.monto,
+      plazoDias: s.plazoDias ?? this.diasEntre(s.fechaSeparacion, s.fechaVence),
+      moneda: (s.moneda === 'PEN' ? 'PEN' : 'USD'),
       ajena: s.ajena,
       nota: s.nota || '',
       idVendedorAsociado: s.idVendedorAsociado ?? null,
@@ -339,8 +345,29 @@ export class SeparacionesComponent implements OnInit {
   }
 
   aplicarPreset(p: { dias: number; monto: number }): void {
-    this.form.fechaVence = this.fechaDesde(p.dias);
+    this.form.plazoDias = p.dias;
     this.form.monto = p.monto;
+    this.recalcularVence();
+  }
+
+  /** Recalcula la fecha de vencimiento desde el plazo (días) y la fecha "Desde". */
+  recalcularVence(): void {
+    const dias = Number(this.form.plazoDias) || 0;
+    if (dias > 0 && this.form.fechaSeparacion) {
+      this.form.fechaVence = this.sumarDias(this.form.fechaSeparacion, dias);
+    }
+  }
+
+  /** Si se edita "Hasta", actualiza el plazo en días. */
+  onVenceChange(): void {
+    const dias = this.diasEntre(this.form.fechaSeparacion, this.form.fechaVence);
+    if (dias != null && dias > 0) {
+      this.form.plazoDias = dias;
+    }
+  }
+
+  simboloMoneda(): string {
+    return this.form.moneda === 'PEN' ? 'S/' : '$';
   }
 
   get totalPrecio(): number {
@@ -385,6 +412,8 @@ export class SeparacionesComponent implements OnInit {
         clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
         clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
         monto: Number(this.form.monto),
+        plazoDias: this.form.plazoDias,
+        moneda: this.form.moneda,
         nota: this.form.nota?.trim() || undefined,
         ajena: this.form.ajena,
         idVendedorAsociado: this.esAsociado ? undefined : this.form.idVendedorAsociado
@@ -418,6 +447,8 @@ export class SeparacionesComponent implements OnInit {
       clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
       clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
       monto: Number(this.form.monto),
+      plazoDias: this.form.plazoDias,
+      moneda: this.form.moneda,
       nota: this.form.nota?.trim() || undefined,
       ajena: this.form.ajena,
       idVendedorAsociado: this.esAsociado ? undefined : this.form.idVendedorAsociado,
@@ -486,7 +517,7 @@ export class SeparacionesComponent implements OnInit {
     const texto = `Recibo de separación ${s.numero}\n` +
       `Cliente: ${s.clienteNombres || ''}\n` +
       `Lotes: ${this.etiquetaLotes(s)}\n` +
-      `Monto: ${this.formatearMoneda(s.monto)}\n` +
+      `Monto: ${this.formatearMonto(s.monto, s.moneda)}\n` +
       `Vence: ${this.formatearFecha(s.fechaVence)}\n` +
       (url ? `Ver recibo: ${url}` : '');
     const destino = telefono ? `https://wa.me/${telefono}` : 'https://wa.me/';
@@ -511,6 +542,26 @@ export class SeparacionesComponent implements OnInit {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     }).format(v || 0);
+  }
+
+  simboloDe(moneda?: string | null): string {
+    return moneda === 'PEN' ? 'S/' : '$';
+  }
+
+  formatearMonto(v?: number | null, moneda?: string | null): string {
+    return this.simboloDe(moneda) + ' ' + new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(v || 0);
+  }
+
+  vendedorLabel(s: Separacion): string {
+    return s.vendedorNombre || 'Otro vendedor';
+  }
+
+  plazoLabel(s: Separacion): string {
+    const d = s.plazoDias ?? this.diasEntre(s.fechaSeparacion, s.fechaVence);
+    return d ? `${d} d` : '';
   }
 
   formatearFecha(iso?: string | null): string {
@@ -546,11 +597,23 @@ export class SeparacionesComponent implements OnInit {
   }
 
   private fechaDesde(dias: number): string {
-    const d = new Date();
+    return this.sumarDias(this.hoy(), dias);
+  }
+
+  private sumarDias(fecha: string, dias: number): string {
+    const d = new Date(fecha + 'T00:00:00');
     d.setDate(d.getDate() + dias);
     const mes = String(d.getMonth() + 1).padStart(2, '0');
     const dia = String(d.getDate()).padStart(2, '0');
     return `${d.getFullYear()}-${mes}-${dia}`;
+  }
+
+  private diasEntre(desde?: string | null, hasta?: string | null): number | null {
+    if (!desde || !hasta) return null;
+    const a = new Date(desde + 'T00:00:00');
+    const b = new Date(hasta + 'T00:00:00');
+    const dias = Math.round((b.getTime() - a.getTime()) / 86400000);
+    return dias > 0 ? dias : null;
   }
 
   private filaVacia(idProyecto: number | null = null): FilaSep {
@@ -574,6 +637,8 @@ export class SeparacionesComponent implements OnInit {
       clienteDocumento: '',
       clienteTelefono: '',
       monto: null,
+      plazoDias: null,
+      moneda: 'USD',
       ajena: false,
       nota: '',
       idVendedorAsociado: null,

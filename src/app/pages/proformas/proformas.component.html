@@ -280,11 +280,18 @@
                   <span>Área: <strong>{{ areaFila(fila) | number:'1.0-2' }} m²</strong></span>
                 }
                 <span>Saldo: <strong>{{ formatearMoneda(saldoFila(fila)) }}</strong></span>
+                @if (tipoCambio) {
+                  <span>Precio S/: <strong>{{ formatearSoles(fila.precioUnitario) }}</strong></span>
+                  <span>Saldo S/: <strong>{{ formatearSoles(saldoFila(fila)) }}</strong></span>
+                }
                 @if ((fila.numCuotas || 0) > 0) {
                   <span>
                     {{ fila.numCuotas }} letras · cuota aprox.
                     <strong>{{ formatearMoneda(cuotaFila(fila)) }}</strong>
                   </span>
+                  @if (tipoCambio) {
+                    <span>Cuota S/: <strong>{{ formatearSoles(cuotaFila(fila)) }}</strong></span>
+                  }
                 }
               </div>
             </div>
@@ -293,7 +300,23 @@
           <div class="total-linea">
             <span>Total de la proforma</span>
             <strong>{{ formatearMoneda(totalForm) }}</strong>
+            @if (tipoCambio) {
+              <small>Equivalente: {{ formatearSoles(totalForm) }}</small>
+            }
           </div>
+        </div>
+
+        <div class="form-field">
+          <label>Tipo de cambio (S/ por US$)</label>
+          <input type="number" min="0" step="0.0001" [(ngModel)]="tipoCambio"
+                 placeholder="Ej. 3.45">
+          <small class="field-hint">
+            @if (tipoCambioFuente) {
+              {{ tipoCambioFuente }}@if (tipoCambioFecha) { · {{ tipoCambioFecha }} }. Editable.
+            } @else {
+              Se usa el tipo de cambio de compra del BCRP. Editable.
+            }
+          </small>
         </div>
 
         <div class="form-field">
@@ -426,6 +449,30 @@
                 La última letra absorbe la diferencia: {{ formatearMoneda(ultimaCuotaDoc) }}.
               </small>
             }
+          </section>
+        }
+
+        @if (vp.tipoCambio) {
+          <section class="doc-pago">
+            <h4>Equivalente en soles (TC S/ {{ vp.tipoCambio }} por US$)</h4>
+            <div class="doc-pago-grid">
+              <div>
+                <span class="etiqueta">Total:</span>
+                <strong>{{ formatearSolesDoc(vp.total, vp) }}</strong>
+              </div>
+              <div>
+                <span class="etiqueta">Inicial:</span>
+                <strong>{{ formatearSolesDoc(inicialDoc, vp) }}</strong>
+              </div>
+              <div>
+                <span class="etiqueta">Saldo a financiar:</span>
+                <strong>{{ formatearSolesDoc(saldoDoc, vp) }}</strong>
+              </div>
+              <div>
+                <span class="etiqueta">Cuota aprox.:</span>
+                <strong>{{ formatearSolesDoc(cuotaDoc, vp) }}</strong>
+              </div>
+            </div>
           </section>
         }
 

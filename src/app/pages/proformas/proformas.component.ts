@@ -18,6 +18,7 @@ import { UsuarioService, Perfil } from '../../services/usuario.service';
 import { TokenService } from '../../auth/token.service';
 import { AlertService } from '../../services/alert.service';
 import { ProformaUiService } from '../../services/proforma-ui.service';
+import { TipoCambioService } from '../../services/tipo-cambio.service';
 import { environment } from '../../../environments/environment';
 import {
   SearchableSelectComponent,
@@ -80,6 +81,11 @@ export class ProformasComponent implements OnInit, OnDestroy {
   form: ProformaForm = this.formVacio();
   filas: FilaDetalle[] = [this.filaVacia()];
 
+  /** Tipo de cambio (S/ por US$) para mostrar el equivalente en soles. */
+  tipoCambio: number | null = null;
+  tipoCambioFecha = '';
+  tipoCambioFuente = '';
+
   vistaPrevia: Proforma | null = null;
 
   readonly estadosSeguimiento = ['NUEVO', 'CONTACTADO', 'INTERESADO', 'NO_INTERESADO', 'GANADO'];
@@ -96,7 +102,8 @@ export class ProformasComponent implements OnInit, OnDestroy {
     private usuarioService: UsuarioService,
     private tokenService: TokenService,
     private alert: AlertService,
-    private proformaUi: ProformaUiService
+    private proformaUi: ProformaUiService,
+    private tipoCambioService: TipoCambioService
   ) { }
 
   @HostListener('window:app:data-changed')
@@ -111,6 +118,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
     this.proyectoService.listar().subscribe({ next: (d) => this.proyectos = d, error: () => undefined });
     this.clienteService.listar().subscribe({ next: (d) => this.clientes = d, error: () => undefined });
     this.cargarLotes();
+    this.cargarTipoCambio();
     this.usuarioService.perfil().subscribe({ next: (d) => this.perfil = d, error: () => this.perfil = null });
 
     // Permite abrir el modal desde el botón flotante global del layout.
@@ -125,6 +133,20 @@ export class ProformasComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.nuevaSub?.unsubscribe();
+  }
+
+  /** Obtiene el tipo de cambio de compra del BCRP (S/ por US$). */
+  private cargarTipoCambio(): void {
+    this.tipoCambioService.obtener().subscribe({
+      next: (t) => {
+        if (t?.compra) {
+          this.tipoCambio = t.compra;
+          this.tipoCambioFecha = t.fecha || '';
+          this.tipoCambioFuente = t.fuente || '';
+        }
+      },
+      error: () => undefined
+    });
   }
 
   // ── Carga y filtros ───────────────────────────────────────────────────────
@@ -229,6 +251,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
     this.proformaEditando = null;
     this.form = this.formVacio();
     this.filas = [this.filaVacia()];
+    this.cargarTipoCambio();
     this.modalAbierto = true;
   }
 
@@ -236,6 +259,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
     const c = this.clienteDe(p.idCliente);
     this.modoEdicion = true;
     this.proformaEditando = p;
+    this.tipoCambio = p.tipoCambio ?? this.tipoCambio;
     this.form = {
       idCliente: p.idCliente,
       tipoDocumento: c?.tipoDocumento || 'DNI',
@@ -483,6 +507,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
       const idCliente = await this.resolverCliente();
       const dto: Proforma = {
         idCliente,
+        tipoCambio: this.tipoCambio ?? undefined,
         observaciones: this.form.observaciones.trim() ? this.form.observaciones.trim() : null,
         detalles: validas.map(f => ({
           idLote: f.idLote!,
@@ -670,6 +695,18 @@ export class ProformasComponent implements OnInit, OnDestroy {
   /** Formato de moneda usado en toda la vista ($ 1,234.00). */
   formatearMoneda(valor?: number | null): string {
     return '$ ' + this.moneda(valor);
+  }
+
+  /** Equivalente en soles usando el tipo de cambio del modal. */
+  formatearSoles(valorUsd?: number | null): string {
+    if (this.tipoCambio == null) return '';
+    return 'S/ ' + this.moneda((valorUsd || 0) * this.tipoCambio);
+  }
+
+  /** Equivalente en soles para una proforma guardada (usa su snapshot de TC). */
+  formatearSolesDoc(valorUsd: number | null | undefined, vp: Proforma): string {
+    const tc = vp?.tipoCambio ?? this.tipoCambio;
+    return tc ? 'S/ ' + this.moneda((valorUsd || 0) * tc) : '';
   }
 
   private guardarBlob(blob: Blob, nombre: string): void {
