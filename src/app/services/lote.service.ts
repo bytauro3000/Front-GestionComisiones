@@ -23,6 +23,9 @@ export interface Lote {
   motivoEstado?: string;
   /** true = el lote tiene una venta propia ACTIVA (solo la anulación lo libera). */
   ventaActiva?: boolean;
+  /** Vendedor asociado responsable (separación vigente o venta activa). */
+  idVendedorAsociadoActual?: number | null;
+  vendedorAsociadoNombre?: string | null;
   /** Fecha de vencimiento de la separación (RESERVADO). */
   fechaVinceSeparacion?: string;
   /** Monto pagado por la separación (15 días = $50, 1 mes = $100). */

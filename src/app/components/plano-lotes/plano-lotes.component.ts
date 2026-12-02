@@ -42,6 +42,8 @@ export interface LoteEstado {
   numero: string | number;
   estado?: EstadoPlano | string;
   ventaActiva?: boolean;
+  /** Vendedor asociado responsable (solo plano interno). */
+  vendedorAsociadoNombre?: string | null;
   areaM2?: number;
   precioM2?: number;
   precio?: number;
@@ -586,6 +588,31 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     );
     if (n <= 0 || saldo <= 0) return null;
     return Math.floor(saldo / n);
+  }
+
+  /** Tamaño de la inicial del vendedor, proporcional al viewBox del plano. */
+  readonly tamanoInicial = computed(() => {
+    const v = this.vb();
+    const alto = v ? v[3] : 1000;
+    return Math.max(18, Math.min(48, alto * 0.028));
+  });
+
+  inicialVendedor(lote: LoteEstado): string {
+    const nombre = (lote.vendedorAsociadoNombre || '').trim();
+    return nombre ? nombre.charAt(0).toUpperCase() : '';
+  }
+
+  /** Color por vendedor: Jeny (J) rosa, Ivan (I) verde, resto paleta. */
+  colorVendedor(lote: LoteEstado): string {
+    const nombre = (lote.vendedorAsociadoNombre || '').trim().toUpperCase();
+    if (nombre.startsWith('J')) return '#ec4899';
+    if (nombre.startsWith('I')) return '#16a34a';
+    const paleta = ['#2563eb', '#d97706', '#7c3aed', '#0891b2', '#dc2626'];
+    let hash = 0;
+    for (let i = 0; i < nombre.length; i++) {
+      hash = (hash * 31 + nombre.charCodeAt(i)) >>> 0;
+    }
+    return paleta[hash % paleta.length];
   }
 
   private estaDisponible(zona: Zona): boolean {
