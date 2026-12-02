@@ -79,6 +79,72 @@ circle {
   animation: loteInfoIn 0.16s ease-out;
 }
 
+.lote-info-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lote-info-input {
+  width: 74px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #172033;
+  font: inherit;
+  font-size: 11px;
+  text-align: right;
+
+  &:focus {
+    outline: none;
+    border-color: #4338ca;
+    box-shadow: 0 0 0 2px rgba(67, 56, 202, 0.12);
+  }
+}
+
+.lote-edit-action {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.68rem;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #e0e7ff;
+  }
+
+  &.cancel {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.lote-info-sub {
+  color: #64748b;
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+
+.lote-info-error {
+  margin: 6px 0 0;
+  color: #b42318;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  text-align: center;
+}
 .lote-info-close {
   position: absolute;
   top: 4px;

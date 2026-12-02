@@ -73,12 +73,62 @@
       </div>
       <div class="lote-info-row">
         <span>Inicial:</span>
-        <strong>{{ formatearMonto(l.inicial) }}</strong>
+        <span class="lote-info-edit">
+          @if (editandoInicial) {
+            <input class="lote-info-input" type="number" min="0" step="0.01"
+                   [(ngModel)]="valorInicial" [disabled]="guardandoFinanciamiento">
+            <button type="button" class="lote-edit-action" (click)="guardarFinanciamiento(l)"
+                    [disabled]="guardandoFinanciamiento" title="Guardar">
+              <i class="fas fa-check"></i>
+            </button>
+            <button type="button" class="lote-edit-action cancel" (click)="cancelarEdicion()"
+                    [disabled]="guardandoFinanciamiento" title="Cancelar">
+              <i class="fas fa-xmark"></i>
+            </button>
+          } @else {
+            <strong>{{ formatearMonto(l.inicial) }}</strong>
+            @if (editable) {
+              <button type="button" class="lote-edit-action" (click)="editarInicial(l)"
+                      title="Editar inicial" aria-label="Editar inicial">
+                <i class="fas fa-pen"></i>
+              </button>
+            }
+          }
+        </span>
       </div>
       <div class="lote-info-row">
-        <span>{{ l.numCuotas ?? 0 }} Letras:</span>
-        <strong>{{ formatearMonto(cuotaLetra(l)) }}</strong>
+        <span>N° Letras:</span>
+        <span class="lote-info-edit">
+          @if (editandoLetras) {
+            <input class="lote-info-input" type="number" min="1" max="170" step="1"
+                   [(ngModel)]="valorLetras" [disabled]="guardandoFinanciamiento">
+            <button type="button" class="lote-edit-action" (click)="guardarFinanciamiento(l)"
+                    [disabled]="guardandoFinanciamiento" title="Guardar">
+              <i class="fas fa-check"></i>
+            </button>
+            <button type="button" class="lote-edit-action cancel" (click)="cancelarEdicion()"
+                    [disabled]="guardandoFinanciamiento" title="Cancelar">
+              <i class="fas fa-xmark"></i>
+            </button>
+          } @else {
+            <strong>{{ l.numCuotas ?? 0 }}</strong>
+            <small class="lote-info-sub">letras</small>
+            @if (editable) {
+              <button type="button" class="lote-edit-action" (click)="editarLetras(l)"
+                      title="Editar letras" aria-label="Editar cantidad de letras">
+                <i class="fas fa-pen"></i>
+              </button>
+            }
+          }
+        </span>
       </div>
+      <div class="lote-info-row">
+        <span>Monto Letra:</span>
+        <strong>{{ formatearMonto(cuotaLetra(l), true) }}</strong>
+      </div>
+      @if (errorFinanciamiento) {
+        <p class="lote-info-error" role="alert">{{ errorFinanciamiento }}</p>
+      }
     </section>
   }
 

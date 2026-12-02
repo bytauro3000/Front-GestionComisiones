@@ -12,6 +12,7 @@ import {
   signal
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 
 interface LotePoligono {
   id: string;
@@ -92,6 +93,7 @@ const clamp = (v: number, min: number, max: number) =>
 @Component({
   selector: 'app-plano-lotes',
   standalone: true,
+  imports: [FormsModule],
   templateUrl: './plano-lotes.component.html',
   styleUrl: './plano-lotes.component.scss'
 })
@@ -101,6 +103,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() nombrePrograma = '';
   @Input() modoPunto = false;
   @Input() interactivo = true;
+  @Input() editable = false;
 
   private readonly programaActual = signal('');
 
@@ -174,6 +177,12 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly loteInfo = signal<LoteEstado | null>(null);
   readonly infoPos = signal({ x: 0, y: 0 });
+  editandoInicial = false;
+  editandoLetras = false;
+  valorInicial = 0;
+  valorLetras = 0;
+  guardandoFinanciamiento = false;
+  errorFinanciamiento = '';
 
   readonly aspecto = computed(() => {
     const v = this.vb();
@@ -494,13 +503,69 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   cerrarInfo(): void {
     this.loteInfo.set(null);
+    this.cancelarEdicion();
   }
 
-  formatearMonto(valor?: number | null): string {
+  editarInicial(lote: LoteEstado): void {
+    if (!this.editable) return;
+    this.editandoInicial = true;
+    this.editandoLetras = false;
+    this.valorInicial = Number(lote.inicial ?? 0);
+    this.valorLetras = Number(lote.numCuotas ?? 0);
+    this.errorFinanciamiento = '';
+  }
+
+  editarLetras(lote: LoteEstado): void {
+    if (!this.editable) return;
+    this.editandoLetras = true;
+    this.editandoInicial = false;
+    this.valorInicial = Number(lote.inicial ?? 0);
+    this.valorLetras = Number(lote.numCuotas ?? 0);
+    this.errorFinanciamiento = '';
+  }
+
+  cancelarEdicion(): void {
+    this.editandoInicial = false;
+    this.editandoLetras = false;
+    this.guardandoFinanciamiento = false;
+    this.errorFinanciamiento = '';
+  }
+
+  guardarFinanciamiento(lote: LoteEstado): void {
+    if (!this.editable || this.guardandoFinanciamiento || !lote.id) return;
+
+    const inicial = Number(this.valorInicial);
+    const letras = Number(this.valorLetras);
+
+    if (!Number.isFinite(inicial) || inicial < 0) {
+      this.errorFinanciamiento = 'Ingrese una inicial válida';
+      return;
+    }
+    if (!Number.isInteger(letras) || letras < 1 || letras > 170) {
+      this.errorFinanciamiento = 'La cantidad de letras debe estar entre 1 y 170';
+      return;
+    }
+    if (lote.precio != null && inicial > Number(lote.precio)) {
+      this.errorFinanciamiento = 'La inicial no puede superar el costo total';
+      return;
+    }
+
+    const saldo = Math.max(0, Number(lote.precio ?? 0) - inicial);
+    const nuevo: LoteEstado = {
+      ...lote,
+      inicial,
+      numCuotas: letras,
+      saldo
+    };
+    this.loteInfo.set(nuevo);
+    this.guardandoFinanciamiento = false;
+    this.cancelarEdicion();
+  }
+  formatearMonto(valor?: number | null, sinDecimales = false): string {
     if (valor == null || !Number.isFinite(Number(valor))) return '—';
     return '$ ' + new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
+      minimumFractionDigits: sinDecimales ? 0 : 2,
+      maximumFractionDigits: sinDecimales ? 0 : 2
     }).format(Number(valor));
   }
 
@@ -519,7 +584,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       Number(lote.precio ?? 0) - Number(lote.inicial ?? 0)
     );
     if (n <= 0 || saldo <= 0) return null;
-    return Math.round((saldo / n) * 100) / 100;
+    return Math.floor(saldo / n);
   }
 
   private estaDisponible(zona: Zona): boolean {
@@ -527,13 +592,14 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private mostrarInfo(zona: Zona, event: Event): void {
+    this.cancelarEdicion();
     this.loteInfo.set(zona.lote);
     const rect = this.viewport?.nativeElement.getBoundingClientRect();
     if (!rect) return;
 
     const mouse = event as MouseEvent;
     const ancho = 252;
-    const alto = 250;
+    const alto = 320;
     const x = Number.isFinite(mouse.clientX)
       ? mouse.clientX - rect.left
       : rect.width / 2;
