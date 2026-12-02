@@ -44,6 +44,7 @@ export interface VentaListado {
   precioVenta: number;
   montoInicial?: number;
   loteEtiqueta: string;
+  programas?: string;
   clienteNombre: string;
   idEmpresa: number;
   empresaNombre: string;

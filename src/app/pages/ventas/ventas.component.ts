@@ -21,6 +21,8 @@ import { AlertService } from '../../services/alert.service';
 import { Asociado, AsociadoService } from '../../services/asociado.service';
 import { TokenService } from '../../auth/token.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
+import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
+import { PLANOS, normalizarProyecto, PlanoConfig } from '../../config/planos.config';
 
 interface VentaForm {
   idEmpresa: number | null;
@@ -56,7 +58,7 @@ interface RepartoForm {
 @Component({
   selector: 'app-ventas',
   standalone: true,
-  imports: [CommonModule, FormsModule, CurrencyFormatterDirective],
+  imports: [CommonModule, FormsModule, CurrencyFormatterDirective, PlanoLotesComponent],
   templateUrl: './ventas.component.html',
   styleUrl: './ventas.component.scss'
 })
@@ -64,6 +66,10 @@ export class VentasComponent implements OnInit {
 
   ventas: VentaListado[] = [];
   cargando = false;
+  filtroPrograma: '' | number = '';
+  filtroMz = '';
+  filtroLt = '';
+  lotesPlano: Lote[] = [];
 
   // Catálogos del modal de nueva venta
   empresas: Empresa[] = [];
@@ -144,9 +150,16 @@ export class VentasComponent implements OnInit {
   ngOnInit(): void {
     this.esAsociado = this.tokenService.esAsociado();
     this.cargar();
+    this.cargarDatosPlano();
     if (!this.esAsociado) {
       this.cargarAsociados();
     }
+  }
+
+  /** Proyectos y lotes para mostrar el plano debajo de los filtros. */
+  private cargarDatosPlano(): void {
+    this.proyectoService.listar().subscribe({ next: (d) => (this.proyectos = d), error: () => undefined });
+    this.loteService.listar().subscribe({ next: (d) => (this.lotesPlano = d), error: () => undefined });
   }
 
   private cargarAsociados(): void {
@@ -159,6 +172,7 @@ export class VentasComponent implements OnInit {
   @HostListener('window:app:data-changed')
   onRealtimeChange(): void {
     this.cargar();
+    this.cargarDatosPlano();
     if (!this.esAsociado) {
       this.cargarAsociados();
     }
@@ -176,6 +190,59 @@ export class VentasComponent implements OnInit {
         this.alert.toastError('Error al cargar las ventas', 'Error');
       }
     });
+  }
+
+  // ── Filtros + plano ───────────────────────────────────────────────────────
+
+  get proyectosFiltro(): Proyecto[] {
+    return [...this.proyectos].sort((a, b) =>
+      (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
+  }
+
+  get proyectoFiltro(): Proyecto | undefined {
+    if (this.filtroPrograma === '' || this.filtroPrograma == null) return undefined;
+    return this.proyectos.find(p => p.id === this.filtroPrograma);
+  }
+
+  get planActual(): PlanoConfig | null {
+    const p = this.proyectoFiltro;
+    return p ? (PLANOS[normalizarProyecto(p.nombre)] ?? null) : null;
+  }
+
+  get lotesParaPlano(): LoteEstado[] {
+    return this.lotesPlano.flatMap(l => {
+      const programa = this.programaDeProyecto(l.idProyecto);
+      return programa ? [{ ...l, programa, programaNombre: l.proyecto }] : [];
+    });
+  }
+
+  private programaDeProyecto(idProyecto?: number): string | null {
+    if (idProyecto == null) return null;
+    const proyecto = this.proyectos.find(p => p.id === idProyecto);
+    if (!proyecto) return null;
+    return PLANOS[normalizarProyecto(proyecto.nombre)]?.programa ?? null;
+  }
+
+  get ventasFiltradas(): VentaListado[] {
+    let lista = this.ventas;
+
+    const proyecto = this.proyectoFiltro;
+    if (proyecto) {
+      const objetivo = normalizarProyecto(proyecto.nombre);
+      lista = lista.filter(v => normalizarProyecto(v.programas || '').includes(objetivo));
+    }
+
+    const mz = this.filtroMz.trim().toUpperCase();
+    if (mz) {
+      lista = lista.filter(v => (v.loteEtiqueta || '').toUpperCase().includes(`MZ.${mz}`));
+    }
+
+    const lt = this.filtroLt.trim().toUpperCase();
+    if (lt) {
+      lista = lista.filter(v => (v.loteEtiqueta || '').toUpperCase().includes(`LT.${lt}`));
+    }
+
+    return lista;
   }
 
   // ── Nueva venta ───────────────────────────────────────────────────────────

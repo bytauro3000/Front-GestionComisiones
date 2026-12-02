@@ -15,6 +15,8 @@ import {
   SearchableSelectComponent,
   SelectOption
 } from '../../components/searchable-select/searchable-select.component';
+import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
+import { PLANOS, normalizarProyecto, PlanoConfig } from '../../config/planos.config';
 
 interface FilaSep {
   idProyecto: number | null;
@@ -45,7 +47,7 @@ interface SeparacionForm {
 @Component({
   selector: 'app-separaciones',
   standalone: true,
-  imports: [CommonModule, FormsModule, CurrencyFormatterDirective, SearchableSelectComponent],
+  imports: [CommonModule, FormsModule, CurrencyFormatterDirective, SearchableSelectComponent, PlanoLotesComponent],
   templateUrl: './separaciones.component.html',
   styleUrl: './separaciones.component.scss'
 })
@@ -134,6 +136,30 @@ export class SeparacionesComponent implements OnInit {
   get proyectosFiltro(): Proyecto[] {
     return [...this.proyectos].sort((a, b) =>
       (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
+  }
+
+  get proyectoFiltro(): Proyecto | undefined {
+    if (this.filtroProyecto === '' || this.filtroProyecto == null) return undefined;
+    return this.proyectos.find(p => p.id === this.filtroProyecto);
+  }
+
+  get planActual(): PlanoConfig | null {
+    const p = this.proyectoFiltro;
+    return p ? (PLANOS[normalizarProyecto(p.nombre)] ?? null) : null;
+  }
+
+  get lotesParaPlano(): LoteEstado[] {
+    return this.lotes.flatMap(l => {
+      const programa = this.programaDeProyecto(l.idProyecto);
+      return programa ? [{ ...l, programa, programaNombre: l.proyecto }] : [];
+    });
+  }
+
+  private programaDeProyecto(idProyecto?: number): string | null {
+    if (idProyecto == null) return null;
+    const proyecto = this.proyectos.find(p => p.id === idProyecto);
+    if (!proyecto) return null;
+    return PLANOS[normalizarProyecto(proyecto.nombre)]?.programa ?? null;
   }
 
   get xFiltradas(): Separacion[] {

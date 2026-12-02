@@ -85,11 +85,36 @@ export class NotificacionBellComponent implements OnInit, OnDestroy {
     Notification.requestPermission().then((p) => {
       this.permiso = p;
       if (p === 'granted') {
-        new Notification('Avisos activados', {
-          body: 'Te avisaremos de las separaciones por vencer mientras uses la app.'
-        });
+        this.mostrarNotificacion('Avisos activados',
+          'Te avisaremos de nuevas separaciones, ventas y liberaciones de lotes.');
       }
     });
+  }
+
+  /**
+   * Muestra una notificación del sistema. En celular se usa el Service Worker
+   * (navigator.serviceWorker.showNotification), que es el camino soportado en
+   * Android; en escritorio hay respaldo con la API Notification.
+   */
+  private mostrarNotificacion(titulo: string, cuerpo: string): void {
+    if (typeof Notification === 'undefined') {
+      return;
+    }
+    const opciones: NotificationOptions = {
+      body: cuerpo,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-72.png'
+    };
+    const sw = navigator.serviceWorker;
+    if (sw && sw.ready) {
+      sw.ready
+        .then((reg) => reg.showNotification(titulo, opciones))
+        .catch(() => {
+          try { new Notification(titulo, opciones); } catch { /* noop */ }
+        });
+    } else {
+      try { new Notification(titulo, opciones); } catch { /* noop */ }
+    }
   }
 
   private refrescar(primeraVez: boolean): void {
@@ -116,7 +141,7 @@ export class NotificacionBellComponent implements OnInit, OnDestroy {
       next: (lista) => {
         const n = lista[0];
         if (n) {
-          new Notification(n.titulo, { body: n.mensaje });
+          this.mostrarNotificacion(n.titulo, n.mensaje);
         }
       },
       error: () => undefined

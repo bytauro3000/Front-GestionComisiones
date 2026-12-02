@@ -50,6 +50,22 @@
     <span class="contador">{{ xFiltradas.length }} separación(es)</span>
   </div>
 
+  @if (planActual; as plan) {
+    <div class="plano-inline">
+      <app-plano-lotes
+        [svgUrl]="plan.svg"
+        [jsonUrl]="plan.json"
+        [nombrePrograma]="proyectoFiltro?.nombre || plan.programa"
+        [programa]="plan.programa"
+        [lotes]="lotesParaPlano"
+        [editable]="false"
+        [interactivo]="true">
+      </app-plano-lotes>
+    </div>
+  } @else if (filtroProyecto !== '' && filtroProyecto != null) {
+    <p class="nota-info">El plano no está disponible para este programa.</p>
+  }
+
   <div class="table-wrap">
     <table class="data-table tabla-cards">
       <thead>

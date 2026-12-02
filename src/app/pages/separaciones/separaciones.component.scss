@@ -681,3 +681,18 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.plano-inline {
+  height: 420px;
+  margin-bottom: 16px;
+  border: 1px solid $gray-200;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+}
+
+@media (max-width: $bp-sm) {
+  .plano-inline {
+    height: 340px;
+  }
+}
