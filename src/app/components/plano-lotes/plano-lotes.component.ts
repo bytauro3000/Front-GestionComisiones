@@ -129,6 +129,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly vb = signal<[number, number, number, number] | null>(null);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
+  readonly descargandoPdf = signal(false);
 
   readonly escala = signal(1);
   readonly rotado = signal(
@@ -613,6 +614,105 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       hash = (hash * 31 + nombre.charCodeAt(i)) >>> 0;
     }
     return paleta[hash % paleta.length];
+  }
+
+  /** Genera un PDF vectorial del plano con los lotes separados/vendidos. */
+  async descargarPdf(): Promise<void> {
+    if (this.descargandoPdf()) return;
+    const v = this.vb();
+    if (!v) return;
+
+    this.descargandoPdf.set(true);
+    let holder: HTMLDivElement | null = null;
+
+    try {
+      const svgText = await this.cargarSvgTexto(this.svgUrl);
+      const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+      const bg = doc.documentElement as unknown as SVGSVGElement;
+      if (!bg || bg.nodeName.toLowerCase() !== 'svg') {
+        throw new Error('SVG inválido');
+      }
+
+      const NS = 'http://www.w3.org/2000/svg';
+      const anchoVb = v[2] || 1162.3;
+      const altoVb = v[3] || 1559.1;
+      bg.setAttribute('viewBox', v.join(' '));
+      bg.setAttribute('width', String(anchoVb));
+      bg.setAttribute('height', String(altoVb));
+
+      const capa = doc.createElementNS(NS, 'g');
+      for (const z of this.zonas()) {
+        if (!z.color) continue;
+
+        const poly = doc.createElementNS(NS, 'polygon');
+        poly.setAttribute('points', z.puntos);
+        poly.setAttribute('fill', z.color.fill);
+        poly.setAttribute('stroke', z.color.stroke);
+        poly.setAttribute('stroke-width', '1.5');
+        capa.appendChild(poly);
+
+        const inicial = this.inicialVendedor(z.lote);
+        if (inicial) {
+          const text = doc.createElementNS(NS, 'text');
+          text.setAttribute('x', String(z.centro[0]));
+          text.setAttribute('y', String(z.centro[1]));
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('dominant-baseline', 'central');
+          text.setAttribute('fill', this.colorVendedor(z.lote));
+          text.setAttribute('font-size', String(this.tamanoInicial()));
+          text.setAttribute('font-weight', '800');
+          text.setAttribute('font-family', 'Arial, sans-serif');
+          text.setAttribute('stroke', 'rgba(255,255,255,0.85)');
+          text.setAttribute('stroke-width', '3');
+          text.setAttribute('paint-order', 'stroke');
+          text.textContent = inicial;
+          capa.appendChild(text);
+        }
+      }
+      bg.appendChild(capa);
+
+      holder = document.createElement('div');
+      holder.className = 'plano-pdf-holder';
+      holder.style.position = 'fixed';
+      holder.style.left = '-100000px';
+      holder.style.top = '0';
+      holder.style.width = `${anchoVb}px`;
+      holder.style.height = `${altoVb}px`;
+      holder.style.overflow = 'hidden';
+      document.body.appendChild(holder);
+      holder.appendChild(bg);
+
+      const { jsPDF } = await import('jspdf');
+      const { svg2pdf } = await import('svg2pdf.js');
+
+      const anchoPt = 595;
+      const altoPt = anchoPt * (altoVb / anchoVb);
+      const pdf = new jsPDF({
+        orientation: altoPt >= anchoPt ? 'portrait' : 'landscape',
+        unit: 'pt',
+        format: [anchoPt, altoPt],
+        compress: true
+      });
+      await svg2pdf(bg, pdf, { x: 0, y: 0, width: anchoPt, height: altoPt });
+
+      const nombre = (this.nombrePrograma || this.programaActual() || 'plano')
+        .replace(/[^\w\-áéíóúñ ]/gi, '')
+        .trim()
+        .replace(/\s+/g, '-');
+      pdf.save(`Plano-${nombre || 'lotes'}.pdf`);
+    } catch (e) {
+      console.error('No se pudo generar el PDF del plano', e);
+      alert('No se pudo generar el PDF del plano. Intente nuevamente.');
+    } finally {
+      holder?.remove();
+      this.descargandoPdf.set(false);
+    }
+  }
+
+  private async cargarSvgTexto(url: string): Promise<string> {
+    const resp = await fetch(url, { mode: 'cors' });
+    if (!resp.ok) throw new Error('No se pudo cargar el plano');
+    return resp.text();
   }
 
   private estaDisponible(zona: Zona): boolean {
