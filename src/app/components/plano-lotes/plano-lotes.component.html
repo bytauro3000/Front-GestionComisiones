@@ -45,6 +45,14 @@
           }
 
           @if (z.lote.vendedorAsociadoNombre) {
+            <circle
+              [attr.cx]="z.centro[0]"
+              [attr.cy]="z.centro[1]"
+              [attr.r]="radioInicial()"
+              fill="#ffffff"
+              [attr.stroke]="colorVendedor(z.lote)"
+              stroke-width="1.2"
+              pointer-events="none" />
             <text
               [attr.x]="z.centro[0]"
               [attr.y]="z.centro[1]"
@@ -54,10 +62,7 @@
               [attr.font-size]="tamanoInicial()"
               font-weight="800"
               font-family="Arial, sans-serif"
-              pointer-events="none"
-              stroke="rgba(255,255,255,0.85)"
-              stroke-width="3"
-              paint-order="stroke">
+              pointer-events="none">
               {{ inicialVendedor(z.lote) }}
             </text>
           }

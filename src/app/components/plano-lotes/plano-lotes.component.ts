@@ -595,8 +595,10 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly tamanoInicial = computed(() => {
     const v = this.vb();
     const alto = v ? v[3] : 1000;
-    return Math.max(9, Math.min(14, alto * 0.009));
+    return Math.max(8, Math.min(11, alto * 0.007));
   });
+
+  readonly radioInicial = computed(() => this.tamanoInicial() * 0.95);
 
   inicialVendedor(lote: LoteEstado): string {
     const nombre = (lote.vendedorAsociadoNombre || '').trim();
@@ -653,6 +655,15 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
         const inicial = this.inicialVendedor(z.lote);
         if (inicial) {
+          const circle = doc.createElementNS(NS, 'circle');
+          circle.setAttribute('cx', String(z.centro[0]));
+          circle.setAttribute('cy', String(z.centro[1]));
+          circle.setAttribute('r', String(this.radioInicial()));
+          circle.setAttribute('fill', '#ffffff');
+          circle.setAttribute('stroke', this.colorVendedor(z.lote));
+          circle.setAttribute('stroke-width', '1.2');
+          capa.appendChild(circle);
+
           const text = doc.createElementNS(NS, 'text');
           text.setAttribute('x', String(z.centro[0]));
           text.setAttribute('y', String(z.centro[1]));
@@ -662,9 +673,6 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
           text.setAttribute('font-size', String(this.tamanoInicial()));
           text.setAttribute('font-weight', '800');
           text.setAttribute('font-family', 'Arial, sans-serif');
-          text.setAttribute('stroke', 'rgba(255,255,255,0.85)');
-          text.setAttribute('stroke-width', '3');
-          text.setAttribute('paint-order', 'stroke');
           text.textContent = inicial;
           capa.appendChild(text);
         }
