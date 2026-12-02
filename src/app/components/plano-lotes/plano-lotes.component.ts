@@ -660,6 +660,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
           circle.setAttribute('cy', String(z.centro[1]));
           circle.setAttribute('r', String(this.radioInicial()));
           circle.setAttribute('fill', '#ffffff');
+          circle.setAttribute('fill-opacity', '0.5');
           circle.setAttribute('stroke', this.colorVendedor(z.lote));
           circle.setAttribute('stroke-width', '1.2');
           capa.appendChild(circle);

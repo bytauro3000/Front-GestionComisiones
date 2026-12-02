@@ -50,6 +50,7 @@
               [attr.cy]="z.centro[1]"
               [attr.r]="radioInicial()"
               fill="#ffffff"
+              fill-opacity="0.5"
               [attr.stroke]="colorVendedor(z.lote)"
               stroke-width="1.2"
               pointer-events="none" />
@@ -182,16 +183,6 @@
     </button>
   </div>
 
-  <button type="button" class="plano-pdf-btn" (click)="descargarPdf()"
-          [disabled]="descargandoPdf()" title="Descargar PDF del plano"
-          aria-label="Descargar PDF del plano">
-    @if (descargandoPdf()) {
-      <i class="fas fa-spinner fa-spin"></i>
-    } @else {
-      <i class="fas fa-file-pdf"></i>
-    }
-    <span>PDF</span>
-  </button>
 
   @if (!cargando() && faltantes().length) {
     <div class="plano-msg plano-warn">
