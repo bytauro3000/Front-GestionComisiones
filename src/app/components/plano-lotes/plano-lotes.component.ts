@@ -43,6 +43,7 @@ export interface LoteEstado {
   estado?: EstadoPlano | string;
   ventaActiva?: boolean;
   areaM2?: number;
+  precioM2?: number;
   precio?: number;
   inicial?: number;
   numCuotas?: number;
@@ -532,7 +533,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   guardarFinanciamiento(lote: LoteEstado): void {
-    if (!this.editable || this.guardandoFinanciamiento || !lote.id) return;
+    if (!this.editable || this.guardandoFinanciamiento) return;
 
     const inicial = Number(this.valorInicial);
     const letras = Number(this.valorLetras);

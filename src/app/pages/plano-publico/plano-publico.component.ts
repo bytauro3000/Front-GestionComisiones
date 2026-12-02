@@ -81,6 +81,7 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
       numero: l.numero,
       estado: l.estado,
       areaM2: l.areaM2 ?? undefined,
+      precioM2: l.precioM2 ?? undefined,
       precio: l.precio ?? undefined,
       inicial: l.inicial ?? undefined,
       numCuotas: l.numCuotas ?? undefined
