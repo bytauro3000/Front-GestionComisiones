@@ -595,7 +595,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly tamanoInicial = computed(() => {
     const v = this.vb();
     const alto = v ? v[3] : 1000;
-    return Math.max(18, Math.min(48, alto * 0.028));
+    return Math.max(9, Math.min(14, alto * 0.009));
   });
 
   inicialVendedor(lote: LoteEstado): string {
