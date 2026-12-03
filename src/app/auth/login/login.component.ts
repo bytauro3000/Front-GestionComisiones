@@ -46,9 +46,18 @@ export class LoginComponent implements OnInit {
       this.loginRequest.correo = correoGuardado;
       this.recordar = true;
     }
-    this.mostrarHuella = this.webAuthn.esMovil()
-      && this.webAuthn.soportado()
-      && this.webAuthn.dispositivoRegistrado();
+    // Mostrar la huella si el dispositivo está marcado como registrado o si
+    // dispone de un autenticador biométrico (aunque se haya perdido la marca
+    // local, p. ej. por limpieza del navegador o cambio de origen).
+    const soportado = this.webAuthn.soportado();
+    this.mostrarHuella = soportado && this.webAuthn.dispositivoRegistrado();
+    if (soportado) {
+      this.webAuthn.plataformaDisponible().then((disponible) => {
+        if (disponible) {
+          this.mostrarHuella = true;
+        }
+      });
+    }
   }
 
   togglePassword(): void {
