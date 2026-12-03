@@ -708,7 +708,39 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         .replace(/[^\w\-áéíóúñ ]/gi, '')
         .trim()
         .replace(/\s+/g, '-');
-      pdf.save(`Plano-${nombre || 'lotes'}.pdf`);
+      const archivo = `Plano-${nombre || 'lotes'}.pdf`;
+      const blob = pdf.output('blob') as Blob;
+
+      const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      // iOS no permite descargar directamente: se muestra la hoja de compartir
+      // para que el usuario elija "Guardar en Archivos" o compartir el PDF.
+      if (esIOS && typeof navigator.share === 'function') {
+        try {
+          const file = new File([blob], archivo, { type: 'application/pdf' });
+          const puedeCompartir = (navigator as any).canShare;
+          if (!puedeCompartir || puedeCompartir.call(navigator, { files: [file] })) {
+            await navigator.share({ files: [file], title: archivo, text: 'Plano de lotes' });
+            return;
+          }
+        } catch (e) {
+          if ((e as any)?.name === 'AbortError') {
+            return;
+          }
+          // Si el compartir no está disponible, se intenta la descarga normal.
+        }
+      }
+
+      // Android / escritorio: descarga directa.
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = archivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch (e) {
       console.error('No se pudo generar el PDF del plano', e);
       alert('No se pudo generar el PDF del plano. Intente nuevamente.');
