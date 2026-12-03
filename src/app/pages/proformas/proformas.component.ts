@@ -15,6 +15,7 @@ import { ProyectoService, Proyecto } from '../../services/proyecto.service';
 import { LoteService, Lote } from '../../services/lote.service';
 import { DeclectaService } from '../../services/decolecta.service';
 import { UsuarioService, Perfil } from '../../services/usuario.service';
+import { Asociado, AsociadoService } from '../../services/asociado.service';
 import { TokenService } from '../../auth/token.service';
 import { AlertService } from '../../services/alert.service';
 import { ProformaUiService } from '../../services/proforma-ui.service';
@@ -61,6 +62,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
   clientes: Cliente[] = [];
   lotes: Lote[] = [];
   perfil: Perfil | null = null;
+  asociados: Asociado[] = [];
 
   cargando = false;
   cargandoSeguimiento = false;
@@ -100,6 +102,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
     private loteService: LoteService,
     private decolectaService: DeclectaService,
     private usuarioService: UsuarioService,
+    private asociadoService: AsociadoService,
     private tokenService: TokenService,
     private alert: AlertService,
     private proformaUi: ProformaUiService,
@@ -120,6 +123,10 @@ export class ProformasComponent implements OnInit, OnDestroy {
     this.cargarLotes();
     this.cargarTipoCambio();
     this.usuarioService.perfil().subscribe({ next: (d) => this.perfil = d, error: () => this.perfil = null });
+    this.asociadoService.listar().subscribe({
+      next: (d) => (this.asociados = d),
+      error: () => (this.asociados = [])
+    });
 
     // Permite abrir el modal desde el botón flotante global del layout.
     this.nuevaSub = this.proformaUi.onNueva().subscribe(() => {
@@ -838,7 +845,18 @@ export class ProformasComponent implements OnInit, OnDestroy {
 
   // ── Datos del vendedor ────────────────────────────────────────────────────
 
+  /** Vendedor asociado de la proforma que se está viendo (si aplica). */
+  private get asesorVistaPrevia(): Asociado | null {
+    const idAsoc = this.vistaPrevia?.idVendedorAsociado;
+    if (idAsoc == null) return null;
+    return this.asociados.find(a => a.id === idAsoc) ?? null;
+  }
+
   get vendedorNombre(): string {
+    const asesor = this.asesorVistaPrevia;
+    if (asesor) {
+      return `${asesor.nombres || ''} ${asesor.apellidos || ''}`.trim();
+    }
     if (this.perfil) {
       return `${this.perfil.nombres || ''} ${this.perfil.apellidos || ''}`.trim();
     }
@@ -846,14 +864,18 @@ export class ProformasComponent implements OnInit, OnDestroy {
   }
 
   get vendedorTelefono(): string {
-    return this.perfil?.telefono || '';
+    return this.asesorVistaPrevia?.telefono || this.perfil?.telefono || '';
   }
 
   get vendedorCorreo(): string {
-    return this.perfil?.correo || '';
+    return this.asesorVistaPrevia?.correo || this.perfil?.correo || '';
   }
 
   get vendedorDni(): string {
+    const asesor = this.asesorVistaPrevia;
+    if (asesor) {
+      return asesor.numDocumento || asesor.dni || '';
+    }
     return this.perfil?.dni || '';
   }
 
