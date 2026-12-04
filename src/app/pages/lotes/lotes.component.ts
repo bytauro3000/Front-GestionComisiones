@@ -16,7 +16,7 @@ import {
   PlanoLotesComponent,
   LoteEstado
 } from '../../components/plano-lotes/plano-lotes.component';
-import { PLANOS, normalizarProyecto } from '../../config/planos.config';
+import { PlanoConfig, planoParaProyecto } from '../../config/planos.config';
 
 @Component({
   selector: 'app-lotes',
@@ -218,10 +218,10 @@ export class LotesComponent implements OnInit, OnDestroy {
       : this.proyectos.find(p => p.id === this.filtroProyecto);
   }
 
-  get planActual(): { svg: string; json: string; programa: string } | null {
+  get planActual(): PlanoConfig | null {
     const proyecto = this.proyectoFiltro;
     if (!proyecto) return null;
-    return PLANOS[normalizarProyecto(proyecto.nombre)] ?? null;
+    return planoParaProyecto(proyecto.nombre);
   }
 
   get lotesDelProyecto(): Lote[] {
@@ -230,7 +230,16 @@ export class LotesComponent implements OnInit, OnDestroy {
   }
 
   get lotesParaPlano(): LoteEstado[] {
+    const plan = this.planActual;
     return this.lotes.flatMap(l => {
+      const planLote = planoParaProyecto(l.proyecto);
+
+      if (plan?.proyecto) {
+        if (planLote !== plan) return [];
+      } else if (planLote?.proyecto) {
+        return [];
+      }
+
       const programa = this.programaDeProyecto(l.idProyecto);
       return programa ? [{ ...l, programa, programaNombre: l.proyecto }] : [];
     });
@@ -270,7 +279,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     const proyecto = this.proyectos.find(p => p.id === idProyecto);
     if (!proyecto) return null;
 
-    return PLANOS[normalizarProyecto(proyecto.nombre)]?.programa ?? null;
+    return planoParaProyecto(proyecto.nombre)?.programa ?? null;
   }
 
   abrirPlano(): void {

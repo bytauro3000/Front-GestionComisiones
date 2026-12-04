@@ -6,7 +6,7 @@ import { Subscription } from 'rxjs';
 import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
 import { LotePublico, PlanoPublico, PlanoPublicoService } from '../../services/plano-publico.service';
 import { RealtimeService } from '../../services/realtime.service';
-import { PLANOS_POR_PROGRAMA, PlanoConfig } from '../../config/planos.config';
+import { PLANOS_POR_PROGRAMA, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
 
 @Component({
   selector: 'app-plano-publico',
@@ -73,8 +73,15 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
   private aplicar(data: PlanoPublico): void {
     this.proyecto = data.proyecto;
     this.programa = data.programa;
-    this.plan = PLANOS_POR_PROGRAMA[data.programa] ?? null;
-    this.lotes = data.lotes.map((l: LotePublico) => ({
+    this.plan = planoParaProyecto(data.proyecto)
+      ?? PLANOS_POR_PROGRAMA[data.programa]
+      ?? null;
+
+    const lotes = this.plan?.proyecto
+      ? data.lotes.filter(l => planoParaProyecto(l.programaNombre ?? '') === this.plan)
+      : data.lotes.filter(l => !planoParaProyecto(l.programaNombre ?? '')?.proyecto);
+
+    this.lotes = lotes.map((l: LotePublico) => ({
       programa: l.programa,
       programaNombre: l.programaNombre,
       manzana: l.manzana,

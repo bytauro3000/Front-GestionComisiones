@@ -32,14 +32,16 @@
   <footer class="public-plan__footer">
     @let c = conteosPlano();
     <div class="public-leyenda-grupos">
+      @if (!plan?.proyecto) {
+        <div class="public-leyenda-fila">
+          <strong class="public-leyenda-titulo">Villa Familia</strong>
+          <span><i class="punto vendido"></i> Vendidos <strong>{{ c.vf.vendidos }}</strong></span>
+          <span><i class="punto separado"></i> Separados <strong>{{ c.vf.separados }}</strong></span>
+          <span><i class="punto libre"></i> Libres <strong>{{ c.vf.libres }}</strong></span>
+        </div>
+      }
       <div class="public-leyenda-fila">
-        <strong class="public-leyenda-titulo">Villa Familia</strong>
-        <span><i class="punto vendido"></i> Vendidos <strong>{{ c.vf.vendidos }}</strong></span>
-        <span><i class="punto separado"></i> Separados <strong>{{ c.vf.separados }}</strong></span>
-        <span><i class="punto libre"></i> Libres <strong>{{ c.vf.libres }}</strong></span>
-      </div>
-      <div class="public-leyenda-fila">
-        <strong class="public-leyenda-titulo">Prudencia V etp.</strong>
+        <strong class="public-leyenda-titulo">{{ plan?.proyecto ? (proyecto || 'Prudencia IV') : 'Prudencia V etp.' }}</strong>
         <span><i class="punto vendido"></i> Vendidos <strong>{{ c.pv.vendidos }}</strong></span>
         <span><i class="punto separado"></i> Separados <strong>{{ c.pv.separados }}</strong></span>
         <span><i class="punto libre"></i> Libres <strong>{{ c.pv.libres }}</strong></span>
