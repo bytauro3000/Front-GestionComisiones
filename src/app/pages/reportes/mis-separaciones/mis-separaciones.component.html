@@ -1,0 +1,245 @@
+<div class="report-page">
+  <header class="report-header">
+    <div>
+      <span class="eyebrow"><i class="fas fa-hourglass-half"></i> Reportes</span>
+      <h1>Mis separaciones</h1>
+      <p>
+        Separaciones agrupadas por programa y ordenadas por manzana y lote.
+        @if (esAsociado) {
+          <span class="header-hint">Solo se muestran tus separaciones.</span>
+        } @else {
+          <span class="header-hint">Puedes filtrar por uno de tus vendedores socios.</span>
+        }
+      </p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="descargarPdf()"
+            [disabled]="descargando || cargando">
+      @if (descargando) {
+        <i class="fas fa-spinner fa-spin"></i> Generando PDF...
+      } @else {
+        <i class="fas fa-file-pdf"></i> Descargar PDF
+      }
+    </button>
+  </header>
+
+  <section class="filters-card">
+    <div class="filters-row">
+      <label class="filter-field">
+        <span>Desde</span>
+        <input type="date" [(ngModel)]="filtros.desde" />
+      </label>
+      <label class="filter-field">
+        <span>Hasta</span>
+        <input type="date" [(ngModel)]="filtros.hasta" />
+      </label>
+      <label class="filter-field filter-program">
+        <span>Programa</span>
+        <select [(ngModel)]="filtros.idProyecto">
+          <option [ngValue]="null">Todos los programas</option>
+          @for (p of proyectos; track p.id) {
+            <option [ngValue]="p.id">{{ p.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      @if (!esAsociado) {
+        <label class="filter-field filter-program">
+          <span>Socio</span>
+          <select [(ngModel)]="filtros.idVendedorAsociado">
+            <option [ngValue]="null">Todos mis socios</option>
+            @for (a of asociados; track a.id) {
+              <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <label class="filter-check">
+        <input type="checkbox" [(ngModel)]="filtros.incluirAnuladas" />
+        <span>Incluir anuladas</span>
+      </label>
+    </div>
+
+    <div class="filters-actions">
+      <button type="button" class="btn btn-outline" (click)="limpiar()">
+        <i class="fas fa-rotate-left"></i> Restablecer
+      </button>
+      <button type="button" class="btn btn-primary" (click)="cargar()" [disabled]="cargando">
+        @if (cargando) {
+          <i class="fas fa-spinner fa-spin"></i> Actualizando...
+        } @else {
+          <i class="fas fa-magnifying-glass"></i> Aplicar filtros
+        }
+      </button>
+    </div>
+  </section>
+
+  @if (reporte; as r) {
+    <section class="summary-grid">
+      <article class="summary-card">
+        <span class="summary-icon icon-lots"><i class="fas fa-file-contract"></i></span>
+        <small>Separaciones</small>
+        <strong>{{ r.resumen.separaciones }}</strong>
+        <span>{{ r.resumen.lotes }} lote(s)</span>
+      </article>
+      <article class="summary-card summary-danger">
+        <span class="summary-icon icon-danger"><i class="fas fa-triangle-exclamation"></i></span>
+        <small>Vencidas</small>
+        <strong>{{ r.resumen.vencidas }}</strong>
+        <span>Requieren atención</span>
+      </article>
+      <article class="summary-card summary-warning">
+        <span class="summary-icon icon-warning"><i class="fas fa-clock"></i></span>
+        <small>Por vencer</small>
+        <strong>{{ r.resumen.porVencer }}</strong>
+        <span>En los próximos 3 días</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon icon-money"><i class="fas fa-dollar-sign"></i></span>
+        <small>Monto USD</small>
+        <strong>{{ dinero(monto(r.resumen, 'USD'), 'USD') }}</strong>
+        <span>Separaciones en dólares</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon icon-money-pen"><i class="fas fa-coins"></i></span>
+        <small>Monto PEN</small>
+        <strong>{{ dinero(monto(r.resumen, 'PEN'), 'PEN') }}</strong>
+        <span>Separaciones en soles</span>
+      </article>
+    </section>
+
+    <div class="report-meta">
+      <span><i class="fas fa-user-tie"></i> {{ r.vendedor }}</span>
+      <span><i class="fas fa-user-group"></i> {{ r.socioFiltro || 'Todos los socios' }}</span>
+      <span><i class="fas fa-calendar-days"></i> {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}</span>
+    </div>
+
+    @if (r.programas.length === 0) {
+      <section class="empty-report">
+        <i class="fas fa-hourglass-half"></i>
+        <h2>Sin separaciones en este periodo</h2>
+        <p>Prueba cambiando las fechas, el programa o el socio seleccionado.</p>
+      </section>
+    } @else {
+      @for (p of r.programas; track p.programa) {
+        <section class="program-block">
+          <header class="program-header">
+            <div>
+              <h2>{{ p.programa }}</h2>
+              <span>{{ p.lotes }} lote(s) · {{ p.separaciones }} recibo(s)</span>
+            </div>
+            <div class="program-totals">
+              <span>Vencidas <strong>{{ p.vencidas }}</strong></span>
+              <span>Por vencer <strong>{{ p.porVencer }}</strong></span>
+              <span>USD <strong>{{ dinero(montoPrograma(p, 'USD'), 'USD') }}</strong></span>
+              @if (p.montoPen > 0) {
+                <span>PEN <strong>{{ dinero(montoPrograma(p, 'PEN'), 'PEN') }}</strong></span>
+              }
+            </div>
+          </header>
+
+          <div class="table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Recibo</th>
+                  <th>Fecha separación</th>
+                  <th>Vence</th>
+                  <th>Días restantes</th>
+                  <th>Lote</th>
+                  <th>Cliente / celular</th>
+                  <th class="num">Monto</th>
+                  <th>Estado</th>
+                  <th>Vendedor</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of p.filas; track f.idSeparacion + '-' + f.manzana + '-' + f.numeroLote) {
+                  <tr [class.row-annulled]="f.estado === 'ANULADA'"
+                      [class.row-sale-start]="f.primeraFilaSeparacion">
+                    <td>
+                      <strong>{{ f.numero }}</strong>
+                      @if (f.idVenta) {
+                        <small>Venta #{{ f.idVenta }}</small>
+                      }
+                    </td>
+                    <td>
+                      {{ fecha(f.fechaSeparacion) }}
+                      @if (f.plazoDias) {
+                        <small>Plazo {{ f.plazoDias }} d</small>
+                      }
+                    </td>
+                    <td>{{ fecha(f.fechaVence) }}</td>
+                    <td>
+                      <span class="days-badge" [ngClass]="diasClase(f.diasRestantes)">
+                        {{ diasTexto(f.diasRestantes) }}
+                      </span>
+                    </td>
+                    <td><strong>Mz. {{ f.manzana }} Lt. {{ f.numeroLote }}</strong></td>
+                    <td>
+                      <span class="client-name">{{ f.cliente || '—' }}</span>
+                      @if (f.documento) {
+                        <small>Doc: {{ f.documento }}</small>
+                      }
+                      @if (f.telefono) {
+                        <a class="phone-link" [href]="'tel:' + f.telefono">
+                          <i class="fas fa-phone"></i> {{ f.telefono }}
+                        </a>
+                      }
+                      @if (f.nota) {
+                        <small class="note" [title]="f.nota">{{ f.nota }}</small>
+                      }
+                    </td>
+                    <td class="num">
+                      {{ montoFila(f) }}
+                      @if (f.moneda) {
+                        <small>{{ f.moneda }}</small>
+                      }
+                    </td>
+                    <td>
+                      <span class="status-badge" [ngClass]="claseEstado(f.estado)">
+                        {{ f.estado }}
+                      </span>
+                    </td>
+                    <td>{{ f.vendedor || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="6">Subtotal {{ p.programa }}</td>
+                  <td class="num">
+                    {{ dinero(montoPrograma(p, 'USD'), 'USD') }}
+                    @if (p.montoPen > 0) {
+                      <span class="subtotal-pen">/ {{ dinero(montoPrograma(p, 'PEN'), 'PEN') }}</span>
+                    }
+                  </td>
+                  <td colspan="2">{{ p.lotes }} lote(s) · {{ p.separaciones }} recibo(s)</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      }
+
+      <section class="grand-total">
+        <div>
+          <span class="eyebrow">Total general</span>
+          <strong>{{ r.resumen.separaciones }} recibo(s) · {{ r.resumen.lotes }} lote(s)</strong>
+        </div>
+        <div>
+          <span>Vencidas <strong>{{ r.resumen.vencidas }}</strong></span>
+          <span>Por vencer <strong>{{ r.resumen.porVencer }}</strong></span>
+          <span>USD <strong>{{ dinero(monto(r.resumen, 'USD'), 'USD') }}</strong></span>
+          <span>PEN <strong>{{ dinero(monto(r.resumen, 'PEN'), 'PEN') }}</strong></span>
+        </div>
+      </section>
+    }
+  } @else if (!cargando) {
+    <section class="empty-report">
+      <i class="fas fa-hourglass-half"></i>
+      <h2>No se pudo cargar el reporte</h2>
+      <p>Vuelve a intentarlo con otros filtros.</p>
+    </section>
+  }
+</div>

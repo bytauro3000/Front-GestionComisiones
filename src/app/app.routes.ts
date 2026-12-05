@@ -151,6 +151,28 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'reportes',
+        canActivate: [roleGuard],
+        data: { roles: ['ROLE_VENDEDOR', 'ROLE_VENDEDOR_ASOCIADO'] },
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'mis-ventas' },
+          {
+            path: 'mis-ventas',
+            loadComponent: () =>
+              import('./pages/reportes/mis-ventas/mis-ventas.component').then(
+                (m) => m.MisVentasComponent
+              )
+          },
+          {
+            path: 'mis-separaciones',
+            loadComponent: () =>
+              import('./pages/reportes/mis-separaciones/mis-separaciones.component').then(
+                (m) => m.MisSeparacionesComponent
+              )
+          }
+        ]
+      },
+      {
         path: 'comisiones',
         canActivate: [roleGuard],
         data: { roles: ['ROLE_VENDEDOR', 'ROLE_VENDEDOR_ASOCIADO'] },

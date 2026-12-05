@@ -47,6 +47,9 @@ export class VendedorLayoutComponent implements AfterViewInit, OnDestroy {
   /** El botón flotante de proforma solo se muestra en Inicio. */
   mostrarFab = false;
 
+  /** Submenú Reportes: se abre al entrar a una ruta de reportes. */
+  reportesAbierto = false;
+
   constructor(
     private tokenService: TokenService,
     private logoutService: LogoutService,
@@ -60,11 +63,14 @@ export class VendedorLayoutComponent implements AfterViewInit, OnDestroy {
     this.esAsociado = this.tokenService.esAsociado();
     this.esJefe = this.tokenService.esVendedorJefe();
     this.actualizarFab(this.router.url);
+    this.reportesAbierto = this.router.url.includes('/vendedor/reportes');
     this.realtime.connectInternal();
     this.routerSub = this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
       .subscribe((e) => {
-        this.actualizarFab((e as NavigationEnd).urlAfterRedirects);
+        const url = (e as NavigationEnd).urlAfterRedirects;
+        this.actualizarFab(url);
+        this.reportesAbierto = url.includes('/vendedor/reportes');
         this.animations.pageEnter(this.contenido?.nativeElement);
       });
   }
@@ -75,6 +81,10 @@ export class VendedorLayoutComponent implements AfterViewInit, OnDestroy {
 
   private actualizarFab(url: string): void {
     this.mostrarFab = url.startsWith('/vendedor/inicio');
+  }
+
+  toggleReportes(): void {
+    this.reportesAbierto = !this.reportesAbierto;
   }
 
   /** Abre el modal de nueva proforma desde cualquier página. */

@@ -1,0 +1,219 @@
+<div class="report-page">
+  <header class="report-header">
+    <div>
+      <span class="eyebrow"><i class="fas fa-chart-column"></i> Reportes</span>
+      <h1>Mis ventas</h1>
+      <p>
+        Ventas agrupadas por programa y ordenadas por manzana y lote.
+        @if (esAsociado) {
+          <span class="header-hint">Solo se muestran tus ventas.</span>
+        } @else {
+          <span class="header-hint">Puedes filtrar por uno de tus vendedores socios.</span>
+        }
+      </p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="descargarPdf()"
+            [disabled]="descargando || cargando">
+      @if (descargando) {
+        <i class="fas fa-spinner fa-spin"></i> Generando PDF...
+      } @else {
+        <i class="fas fa-file-pdf"></i> Descargar PDF
+      }
+    </button>
+  </header>
+
+  <section class="filters-card">
+    <div class="filters-row">
+      <label class="filter-field">
+        <span>Desde</span>
+        <input type="date" [(ngModel)]="filtros.desde" />
+      </label>
+      <label class="filter-field">
+        <span>Hasta</span>
+        <input type="date" [(ngModel)]="filtros.hasta" />
+      </label>
+      <label class="filter-field filter-program">
+        <span>Programa</span>
+        <select [(ngModel)]="filtros.idProyecto">
+          <option [ngValue]="null">Todos los programas</option>
+          @for (p of proyectos; track p.id) {
+            <option [ngValue]="p.id">{{ p.nombre }}</option>
+          }
+        </select>
+      </label>
+
+      @if (!esAsociado) {
+        <label class="filter-field filter-program">
+          <span>Socio</span>
+          <select [(ngModel)]="filtros.idVendedorAsociado">
+            <option [ngValue]="null">Todos mis socios</option>
+            @for (a of asociados; track a.id) {
+              <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }}</option>
+            }
+          </select>
+        </label>
+      }
+
+      <label class="filter-check">
+        <input type="checkbox" [(ngModel)]="filtros.incluirAnuladas" />
+        <span>Incluir anuladas/rechazadas</span>
+      </label>
+    </div>
+
+    <div class="filters-actions">
+      <button type="button" class="btn btn-outline" (click)="limpiar()">
+        <i class="fas fa-rotate-left"></i> Restablecer
+      </button>
+      <button type="button" class="btn btn-primary" (click)="cargar()" [disabled]="cargando">
+        @if (cargando) {
+          <i class="fas fa-spinner fa-spin"></i> Actualizando...
+        } @else {
+          <i class="fas fa-magnifying-glass"></i> Aplicar filtros
+        }
+      </button>
+    </div>
+  </section>
+
+  @if (reporte; as r) {
+    <section class="summary-grid">
+      <article class="summary-card">
+        <span class="summary-icon icon-lots"><i class="fas fa-map-pin"></i></span>
+        <small>Lotes vendidos</small>
+        <strong>{{ r.resumen.lotes }}</strong>
+        <span>{{ r.resumen.ventas }} venta(s)</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon icon-sales"><i class="fas fa-handshake"></i></span>
+        <small>Total vendido</small>
+        <strong>{{ dinero(r.resumen.precioVenta) }}</strong>
+        <span>Inicial: {{ dinero(r.resumen.inicial) }}</span>
+      </article>
+      <article class="summary-card summary-highlight">
+        <span class="summary-icon icon-commission"><i class="fas fa-coins"></i></span>
+        <small>{{ esAsociado ? 'Mi comisión' : 'Comisión total' }}</small>
+        <strong>{{ dinero(comisionResumen(r.resumen)) }}</strong>
+        <span>Pagado: {{ dinero(pagadoResumen(r.resumen)) }}</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon icon-pending"><i class="fas fa-clock"></i></span>
+        <small>{{ esAsociado ? 'Mi saldo' : 'Comisión pendiente' }}</small>
+        <strong>{{ dinero(pendienteResumen(r.resumen)) }}</strong>
+        <span>Por cobrar</span>
+      </article>
+    </section>
+
+    <div class="report-meta">
+      <span><i class="fas fa-user-tie"></i> {{ r.vendedor }}</span>
+      <span><i class="fas fa-user-group"></i> {{ r.socioFiltro || 'Todos los socios' }}</span>
+      <span><i class="fas fa-calendar-days"></i> {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}</span>
+    </div>
+
+    @if (r.programas.length === 0) {
+      <section class="empty-report">
+        <i class="fas fa-chart-simple"></i>
+        <h2>Sin ventas en este periodo</h2>
+        <p>Prueba cambiando las fechas, el programa o el socio seleccionado.</p>
+      </section>
+    } @else {
+      @for (p of r.programas; track p.programa) {
+        <section class="program-block">
+          <header class="program-header">
+            <div>
+              <h2>{{ p.programa }}</h2>
+              <span>{{ p.lotes }} lote(s) · {{ p.ventas }} venta(s)</span>
+            </div>
+            <div class="program-totals">
+              <span>Vendido <strong>{{ dinero(p.precioVenta) }}</strong></span>
+              <span>{{ esAsociado ? 'Mi comisión' : 'Comisión' }} <strong>{{ dinero(comisionPrograma(p)) }}</strong></span>
+              <span>Pagado <strong>{{ dinero(pagadoPrograma(p)) }}</strong></span>
+            </div>
+          </header>
+
+          <div class="table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Lote</th>
+                  <th>Cliente</th>
+                  <th>Vendedor</th>
+                  <th class="num">Precio</th>
+                  <th class="num">Inicial</th>
+                  <th class="num">{{ esAsociado ? 'Mi comisión' : 'Comisión' }}</th>
+                  <th class="num">Pagado</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of p.filas; track f.idVenta + '-' + f.manzana + '-' + f.numero) {
+                  <tr [class.row-annulled]="esVentaAnulada(f)" [class.row-sale-start]="f.primeraFilaVenta">
+                    <td>{{ fecha(f.fechaVenta) }}</td>
+                    <td><strong>Mz. {{ f.manzana }} Lt. {{ f.numero }}</strong></td>
+                    <td>
+                      <span class="client-name">{{ f.cliente || '—' }}</span>
+                      @if (f.documento) {
+                        <small>{{ f.documento }}</small>
+                      }
+                    </td>
+                    <td>{{ f.vendedor || '—' }}</td>
+                    <td class="num">{{ dinero(f.precio) }}</td>
+                    <td class="num">{{ dinero(f.inicial) }}</td>
+                    <td class="num commission-cell">
+                      @if (f.primeraFilaVenta) {
+                        <strong>{{ dinero(comisionFila(f)) }}</strong>
+                        <small>{{ porcentaje(f) }}</small>
+                      } @else {
+                        <span class="shared-row">Incluida en la venta</span>
+                      }
+                    </td>
+                    <td class="num">
+                      @if (f.primeraFilaVenta) {
+                        {{ dinero(pagadoFila(f)) }}
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td>
+                      <span class="status-badge" [ngClass]="claseEstado(f.estado)">
+                        {{ f.estado }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="4">Subtotal {{ p.programa }}</td>
+                  <td class="num">{{ dinero(p.precioVenta) }}</td>
+                  <td class="num">{{ dinero(p.inicial) }}</td>
+                  <td class="num">{{ dinero(comisionPrograma(p)) }}</td>
+                  <td class="num">{{ dinero(pagadoPrograma(p)) }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      }
+
+      <section class="grand-total">
+        <div>
+          <span class="eyebrow">Total general</span>
+          <strong>{{ r.resumen.lotes }} lote(s) · {{ r.resumen.ventas }} venta(s)</strong>
+        </div>
+        <div>
+          <span>Vendido <strong>{{ dinero(r.resumen.precioVenta) }}</strong></span>
+          <span>{{ esAsociado ? 'Mi comisión' : 'Comisión' }} <strong>{{ dinero(comisionResumen(r.resumen)) }}</strong></span>
+          <span>Pagado <strong>{{ dinero(pagadoResumen(r.resumen)) }}</strong></span>
+          <span>Pendiente <strong>{{ dinero(pendienteResumen(r.resumen)) }}</strong></span>
+        </div>
+      </section>
+    }
+  } @else if (!cargando) {
+    <section class="empty-report">
+      <i class="fas fa-chart-simple"></i>
+      <h2>No se pudo cargar el reporte</h2>
+      <p>Vuelve a intentarlo con otros filtros.</p>
+    </section>
+  }
+</div>

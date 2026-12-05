@@ -104,6 +104,34 @@
           <i class="fas fa-file-invoice-dollar"></i><span>Facturación</span>
         </a>
       }
+      <div class="nav-group" [class.open]="reportesAbierto">
+        <button type="button" class="nav-item nav-group-toggle"
+                [class.active]="reportesAbierto"
+                [attr.aria-expanded]="reportesAbierto"
+                (click)="toggleReportes()">
+          <i class="fas fa-chart-column"></i>
+          <span>Reportes</span>
+          <i class="fas fa-chevron-down nav-chevron"></i>
+        </button>
+        @if (reportesAbierto) {
+          <div class="nav-submenu">
+            <a routerLink="/vendedor/reportes/mis-ventas"
+               routerLinkActive="active"
+               class="nav-subitem"
+               (click)="cerrarMenu()">
+              <i class="fas fa-chart-line"></i>
+              <span>Mis Ventas</span>
+            </a>
+            <a routerLink="/vendedor/reportes/mis-separaciones"
+               routerLinkActive="active"
+               class="nav-subitem"
+               (click)="cerrarMenu()">
+              <i class="fas fa-hourglass-half"></i>
+              <span>Mis Separaciones</span>
+            </a>
+          </div>
+        }
+      </div>
       <a routerLink="/vendedor/comisiones" routerLinkActive="active" class="nav-item" (click)="cerrarMenu()">
         <i class="fas fa-coins"></i><span>Comisiones</span>
       </a>
