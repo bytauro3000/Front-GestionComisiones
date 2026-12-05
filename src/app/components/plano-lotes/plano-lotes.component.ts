@@ -77,8 +77,16 @@ export const normManzana = (m: string) =>
     .trim();
 
 export const normNumero = (n: string | number) => {
-  const digitos = String(n ?? '').replace(/\D/g, '');
-  return digitos ? String(parseInt(digitos, 10)) : '';
+  const raw = String(n ?? '').trim().toUpperCase();
+  if (!raw) return '';
+
+  const compacto = raw.replace(/[^A-Z0-9]/g, '');
+  const partes = compacto.match(/^0*(\d+)([A-Z].*)?$/);
+  if (!partes) return compacto;
+
+  const base = String(parseInt(partes[1], 10));
+  const sufijo = (partes[2] || '').replace(/[^A-Z0-9]/g, '');
+  return base + sufijo;
 };
 
 export const claveLote = (manzana: string, numero: string | number) =>
