@@ -218,6 +218,11 @@ export class LotesComponent implements OnInit, OnDestroy {
       : this.proyectos.find(p => p.id === this.filtroProyecto);
   }
 
+  get maxCuotasPermitidas(): number {
+    const proyecto = this.proyectos.find(p => p.id === this.form.idProyecto);
+    return planoParaProyecto(proyecto?.nombre ?? '')?.proyecto ? 170 : 160;
+  }
+
   get planActual(): PlanoConfig | null {
     const proyecto = this.proyectoFiltro;
     if (!proyecto) return null;
@@ -591,8 +596,9 @@ export class LotesComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.form.numCuotas != null &&
-        (this.form.numCuotas < 0 || this.form.numCuotas > 160)) {
-      this.alert.toastWarning('El número de cuotas debe estar entre 0 y 160');
+        (this.form.numCuotas < 0 || this.form.numCuotas > this.maxCuotasPermitidas)) {
+      this.alert.toastWarning(
+        `El número de cuotas debe estar entre 0 y ${this.maxCuotasPermitidas}`);
       return;
     }
 

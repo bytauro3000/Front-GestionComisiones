@@ -22,7 +22,7 @@ import { Asociado, AsociadoService } from '../../services/asociado.service';
 import { TokenService } from '../../auth/token.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
-import { PLANOS, normalizarProyecto, PlanoConfig } from '../../config/planos.config';
+import { PLANOS, normalizarProyecto, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
 
 interface VentaForm {
   idEmpresa: number | null;
@@ -202,6 +202,11 @@ export class VentasComponent implements OnInit {
   get proyectoFiltro(): Proyecto | undefined {
     if (this.filtroPrograma === '' || this.filtroPrograma == null) return undefined;
     return this.proyectos.find(p => p.id === this.filtroPrograma);
+  }
+
+  get maxCuotasVenta(): number {
+    const proyecto = this.proyectos.find(p => p.id === this.form.idProyecto);
+    return planoParaProyecto(proyecto?.nombre ?? '')?.proyecto ? 170 : 160;
   }
 
   get planActual(): PlanoConfig | null {
@@ -745,8 +750,9 @@ export class VentasComponent implements OnInit {
         return;
       }
       if (this.form.numCuotas != null &&
-          (this.form.numCuotas < 0 || this.form.numCuotas > 160)) {
-        this.alert.toastWarning('El número de cuotas debe estar entre 0 y 160');
+          (this.form.numCuotas < 0 || this.form.numCuotas > this.maxCuotasVenta)) {
+        this.alert.toastWarning(
+          `El número de cuotas debe estar entre 0 y ${this.maxCuotasVenta}`);
         return;
       }
       dto.montoInicial = inicial;

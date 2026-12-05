@@ -246,8 +246,8 @@
         <div class="form-row">
           <div class="form-field">
             <label>N° de cuotas</label>
-            <input type="number" [(ngModel)]="form.numCuotas" placeholder="150" min="0" max="160">
-            <small class="field-hint">Usual 150 · máximo 160.</small>
+            <input type="number" [(ngModel)]="form.numCuotas" placeholder="150" min="0" [max]="maxCuotasPermitidas">
+            <small class="field-hint">Usual 150 · máximo {{ maxCuotasPermitidas }}.</small>
           </div>
           <div class="form-field">
             <label>Cuota mensual estimada</label>
