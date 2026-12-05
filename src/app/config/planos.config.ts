@@ -45,14 +45,15 @@ const VILLA_FAMILIA: PlanoConfig = {
   svg: VILLA_FAMILIA_VISTAS_SVG,
   json: VILLA_FAMILIA_VISTAS_JSON,
   programa: 'VF',
-  proyecto: 'VILLA FAMILIA',
+  incluirTodos: true,
   capas: VILLA_FAMILIA_CAPAS
 };
 const PRUDENCIA: PlanoConfig = {
-  svg: SVG,
-  json: JSON_URL,
+  svg: VILLA_FAMILIA_VISTAS_SVG,
+  json: VILLA_FAMILIA_VISTAS_JSON,
   programa: 'PV',
-  incluirTodos: true
+  incluirTodos: true,
+  capas: VILLA_FAMILIA_CAPAS
 };
 const PRUDENCIA_IV: PlanoConfig = {
   svg: PRUDENCIA_IV_SVG,
