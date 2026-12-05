@@ -240,7 +240,9 @@ export class LotesComponent implements OnInit, OnDestroy {
       const planLote = planoParaProyecto(l.proyecto);
 
       if (plan?.incluirTodos) {
-        // El plano combinado muestra lotes de Villa Familia y Prudencia V.
+        // El plano combinado incluye VF + PV, pero nunca proyectos con
+        // plano propio como Prudencia IV (misma numeración de lotes).
+        if (planLote?.proyecto) return [];
       } else if (plan?.proyecto) {
         if (planLote !== plan) return [];
       } else if (planLote?.proyecto) {

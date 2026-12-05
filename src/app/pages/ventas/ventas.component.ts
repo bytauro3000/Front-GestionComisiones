@@ -218,7 +218,9 @@ export class VentasComponent implements OnInit {
     const plan = this.planActual;
     return this.lotesPlano.flatMap(l => {
       const planLote = planoParaProyecto(l.proyecto);
-      if (!plan?.incluirTodos) {
+      if (plan?.incluirTodos) {
+        if (planLote?.proyecto) return [];
+      } else {
         if (plan?.proyecto && planLote !== plan) return [];
         if (!plan?.proyecto && planLote?.proyecto) return [];
       }
