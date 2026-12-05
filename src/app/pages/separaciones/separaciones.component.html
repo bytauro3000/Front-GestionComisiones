@@ -211,7 +211,7 @@
         <div class="preset-row">
           @for (p of presets; track p.etiqueta) {
             <button type="button" class="preset-chip"
-                    [class.active]="presetSeleccionado === (p.meses ? 'mes' : p.dias)"
+                    [class.active]="presetSeleccionado === presetKey(p)"
                     (click)="aplicarPreset(p)">
               {{ p.etiqueta }} · {{ simboloMoneda() }}{{ p.monto }}
             </button>

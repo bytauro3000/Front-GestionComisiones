@@ -386,8 +386,12 @@ export class SeparacionesComponent implements OnInit {
     this.form.ajena = !this.esAsociado && this.form.idVendedorAsociado == null;
   }
 
+  presetKey(p: { dias?: number; meses?: number }): string {
+    return p.meses ? 'mes' : String(p.dias);
+  }
+
   aplicarPreset(p: { dias?: number; meses?: number; monto: number }): void {
-    this.presetSeleccionado = p.meses ? 'mes' : String(p.dias);
+    this.presetSeleccionado = this.presetKey(p);
     this.plazoEnMeses = p.meses ?? 0;
     this.form.plazoDias = p.dias ?? (p.meses ? 30 : null);
     this.form.monto = p.monto;
