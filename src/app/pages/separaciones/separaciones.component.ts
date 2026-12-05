@@ -79,8 +79,11 @@ export class SeparacionesComponent implements OnInit {
 
   readonly presets = [
     { dias: 15, monto: 50, etiqueta: '15 días' },
-    { dias: 30, monto: 100, etiqueta: '1 mes' }
+    { meses: 1, monto: 100, etiqueta: '1 mes' }
   ];
+
+  /** Si el plazo se eligió por mes calendario, se conserva esa unidad al recalcular. */
+  private plazoEnMeses = 0;
 
   constructor(
     private loteService: LoteService,
@@ -370,22 +373,38 @@ export class SeparacionesComponent implements OnInit {
     }
   }
 
-  aplicarPreset(p: { dias: number; monto: number }): void {
-    this.form.plazoDias = p.dias;
+  aplicarPreset(p: { dias?: number; meses?: number; monto: number }): void {
+    this.plazoEnMeses = p.meses ?? 0;
+    this.form.plazoDias = p.dias ?? (p.meses ? 30 : null);
     this.form.monto = p.monto;
     this.recalcularVence();
   }
 
-  /** Recalcula la fecha de vencimiento desde el plazo (días) y la fecha "Desde". */
+  onPlazoChange(): void {
+    this.plazoEnMeses = 0;
+    this.recalcularVence();
+  }
+
+  /** Recalcula la fecha de vencimiento desde el plazo y la fecha "Desde". */
   recalcularVence(): void {
+    const base = this.form.fechaSeparacion;
+    if (!base) return;
+
+    if (this.plazoEnMeses > 0) {
+      this.form.fechaVence = this.sumarMeses(base, this.plazoEnMeses);
+      return;
+    }
+
     const dias = Number(this.form.plazoDias) || 0;
-    if (dias > 0 && this.form.fechaSeparacion) {
-      this.form.fechaVence = this.sumarDias(this.form.fechaSeparacion, dias);
+    if (dias > 0) {
+      // El día de la separación no se cuenta; empieza al día siguiente.
+      this.form.fechaVence = this.sumarDias(base, dias + 1);
     }
   }
 
   /** Si se edita "Hasta", actualiza el plazo en días. */
   onVenceChange(): void {
+    this.plazoEnMeses = 0;
     const dias = this.diasEntre(this.form.fechaSeparacion, this.form.fechaVence);
     if (dias != null && dias > 0) {
       this.form.plazoDias = dias;
@@ -634,6 +653,18 @@ export class SeparacionesComponent implements OnInit {
 
   private fechaDesde(dias: number): string {
     return this.sumarDias(this.hoy(), dias);
+  }
+
+  private sumarMeses(fecha: string, meses: number): string {
+    const d = new Date(fecha + 'T00:00:00');
+    const diaOriginal = d.getDate();
+    d.setMonth(d.getMonth() + meses);
+    if (d.getDate() < diaOriginal) {
+      d.setDate(0);
+    }
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${mes}-${dia}`;
   }
 
   private sumarDias(fecha: string, dias: number): string {

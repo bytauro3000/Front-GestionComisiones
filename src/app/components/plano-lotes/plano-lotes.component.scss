@@ -61,6 +61,7 @@
 }
 
 .plano-canvas > svg {
+  z-index: 3;
   pointer-events: none;
 }
 

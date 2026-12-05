@@ -217,7 +217,7 @@
           <div class="form-field">
             <label>Plazo (días)</label>
             <input type="number" min="1" max="46" step="1"
-                   [(ngModel)]="form.plazoDias" (ngModelChange)="recalcularVence()">
+                   [(ngModel)]="form.plazoDias" (ngModelChange)="onPlazoChange()">
             <small class="field-hint">Máximo 46 días: 1 mes + 15 días de margen.</small>
           </div>
         </div>
