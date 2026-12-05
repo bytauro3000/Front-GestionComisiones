@@ -728,28 +728,29 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       const archivo = `Plano-${nombre || 'lotes'}.pdf`;
       const blob = pdf.output('blob') as Blob;
 
-      const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent)
-        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-      // iOS no permite descargar directamente: se muestra la hoja de compartir
-      // para que el usuario elija "Guardar en Archivos" o compartir el PDF.
-      if (esIOS && typeof navigator.share === 'function') {
+      // En móvil se abre directamente la hoja de compartir (WhatsApp, etc.).
+      // En escritorio o navegadores sin Web Share se mantiene la descarga.
+      if (typeof navigator.share === 'function') {
         try {
           const file = new File([blob], archivo, { type: 'application/pdf' });
           const puedeCompartir = (navigator as any).canShare;
           if (!puedeCompartir || puedeCompartir.call(navigator, { files: [file] })) {
-            await navigator.share({ files: [file], title: archivo, text: 'Plano de lotes' });
+            await navigator.share({
+              files: [file],
+              title: archivo,
+              text: 'Plano de lotes'
+            });
             return;
           }
         } catch (e) {
           if ((e as any)?.name === 'AbortError') {
             return;
           }
-          // Si el compartir no está disponible, se intenta la descarga normal.
+          // Si el compartir falla, se intenta la descarga normal.
         }
       }
 
-      // Android / escritorio: descarga directa.
+      // Respaldo: descarga directa.
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

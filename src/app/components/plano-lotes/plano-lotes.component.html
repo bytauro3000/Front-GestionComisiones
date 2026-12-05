@@ -199,8 +199,8 @@
     <button type="button" (click)="rotar()" title="Girar plano" aria-label="Girar plano">
       <i class="fas fa-rotate"></i>
     </button>
-    <button type="button" (click)="descargarPdf()" title="Descargar PDF del plano"
-            aria-label="Descargar PDF del plano" [disabled]="descargandoPdf()">
+    <button type="button" (click)="descargarPdf()" title="Compartir o descargar PDF del plano"
+            aria-label="Compartir PDF del plano" [disabled]="descargandoPdf()">
       @if (descargandoPdf()) {
         <i class="fas fa-spinner fa-spin"></i>
       } @else {
