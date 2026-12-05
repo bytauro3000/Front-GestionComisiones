@@ -634,7 +634,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly tamanoInicial = computed(() => {
     const v = this.vb();
     const alto = v ? v[3] : 1000;
-    return Math.max(8, Math.min(11, alto * 0.007));
+    // En el plano de vistas el viewBox es más pequeño: el mínimo anterior (8)
+    // hacía que el círculo del vendedor tocara las áreas verdes.
+    return Math.max(3.5, Math.min(11, alto * 0.007));
   });
 
   readonly radioInicial = computed(() => this.tamanoInicial() * 0.95);

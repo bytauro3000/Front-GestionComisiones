@@ -77,9 +77,11 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
       ?? PLANOS_POR_PROGRAMA[data.programa]
       ?? null;
 
-    const lotes = this.plan?.proyecto
-      ? data.lotes.filter(l => planoParaProyecto(l.programaNombre ?? '') === this.plan)
-      : data.lotes.filter(l => !planoParaProyecto(l.programaNombre ?? '')?.proyecto);
+    const lotes = this.plan?.incluirTodos
+      ? data.lotes
+      : this.plan?.proyecto
+        ? data.lotes.filter(l => planoParaProyecto(l.programaNombre ?? '') === this.plan)
+        : data.lotes.filter(l => !planoParaProyecto(l.programaNombre ?? '')?.proyecto);
 
     this.lotes = lotes.map((l: LotePublico) => ({
       programa: l.programa,

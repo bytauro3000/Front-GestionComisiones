@@ -13,12 +13,14 @@ export interface PlanoConfig {
   proyecto?: string;
   /** Capas visuales alternativas; la primera es la que se muestra por defecto. */
   capas?: PlanoCapa[];
+  /** Permite mostrar lotes de otros programas sobre este plano combinado. */
+  incluirTodos?: boolean;
 }
 
 const SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/q_auto/v1795744435/planovfypv.svg';
 const JSON_URL = '/planos/villa-familia-prudencia-v.json';
 
-const VILLA_FAMILIA_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796474913/planoprudvyvf3d.svg';
+const VILLA_FAMILIA_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796476946/planoprudvyvf3d.svg';
 const VILLA_FAMILIA_VISTAS_JSON = '/planos/villa-familia-vistas.json';
 
 const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796428788/planoprudvi.svg';
@@ -46,7 +48,12 @@ const VILLA_FAMILIA: PlanoConfig = {
   proyecto: 'VILLA FAMILIA',
   capas: VILLA_FAMILIA_CAPAS
 };
-const PRUDENCIA: PlanoConfig = { svg: SVG, json: JSON_URL, programa: 'PV' };
+const PRUDENCIA: PlanoConfig = {
+  svg: SVG,
+  json: JSON_URL,
+  programa: 'PV',
+  incluirTodos: true
+};
 const PRUDENCIA_IV: PlanoConfig = {
   svg: PRUDENCIA_IV_SVG,
   json: PRUDENCIA_IV_JSON,

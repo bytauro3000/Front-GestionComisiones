@@ -239,7 +239,9 @@ export class LotesComponent implements OnInit, OnDestroy {
     return this.lotes.flatMap(l => {
       const planLote = planoParaProyecto(l.proyecto);
 
-      if (plan?.proyecto) {
+      if (plan?.incluirTodos) {
+        // El plano combinado muestra lotes de Villa Familia y Prudencia V.
+      } else if (plan?.proyecto) {
         if (planLote !== plan) return [];
       } else if (planLote?.proyecto) {
         return [];

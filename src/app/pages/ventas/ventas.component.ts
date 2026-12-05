@@ -215,7 +215,13 @@ export class VentasComponent implements OnInit {
   }
 
   get lotesParaPlano(): LoteEstado[] {
+    const plan = this.planActual;
     return this.lotesPlano.flatMap(l => {
+      const planLote = planoParaProyecto(l.proyecto);
+      if (!plan?.incluirTodos) {
+        if (plan?.proyecto && planLote !== plan) return [];
+        if (!plan?.proyecto && planLote?.proyecto) return [];
+      }
       const programa = this.programaDeProyecto(l.idProyecto);
       return programa ? [{ ...l, programa, programaNombre: l.proyecto }] : [];
     });
