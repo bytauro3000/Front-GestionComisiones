@@ -426,6 +426,16 @@ export class SeparacionesComponent implements OnInit {
       return;
     }
 
+    const fechaBase = this.form.fechaSeparacion || this.hoy();
+    if (this.form.fechaVence < fechaBase) {
+      this.alert.toastWarning('La fecha de vencimiento no puede ser anterior a la separación');
+      return;
+    }
+    if (this.form.fechaVence > this.sumarDias(fechaBase, 46)) {
+      this.alert.toastWarning('La separación no puede superar 1 mes y 15 días');
+      return;
+    }
+
     const clienteNombres = [this.form.clienteNombres, this.form.clienteApellidos]
       .filter(v => v && v.trim()).join(' ').trim() || undefined;
 
