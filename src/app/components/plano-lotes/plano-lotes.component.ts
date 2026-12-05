@@ -954,7 +954,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         punto.setAttribute('fill', fila.hollow ? '#ffffff' : fila.color);
         if (fila.hollow) {
           punto.setAttribute('stroke', fila.color);
-          punto.setAttribute('stroke-width', '1.5');
+          punto.setAttribute('stroke-width', '0.8');
         }
         g.appendChild(punto);
 
@@ -1170,8 +1170,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     const lotes = this.seleccionadosProforma();
     if (!lotes.length) return;
     this.nuevaProforma.emit(lotes.map(x => ({ ...x })));
-    this.limpiarSeleccionProforma();
   }
+
   private estaDisponible(zona: Zona): boolean {
     return zona.estado === 'DISPONIBLE' && !zona.lote.ventaActiva;
   }

@@ -391,6 +391,126 @@
   }
 }
 
+@if (proformaAbierta) {
+  <div class="modal-overlay modal-overlay-proforma-rapida">
+    <div class="modal-card modal-proforma-rapida">
+      <div class="modal-header">
+        <h3>Emitir proforma</h3>
+        <button class="modal-close" (click)="cerrarProformaDirecta()"
+                [disabled]="proformaGuardando">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="proforma-rapida-nota">
+          Lotes seleccionados desde el plano. Puedes ajustar la inicial y el número
+          de letras antes de emitir.
+        </p>
+
+        <div class="proforma-lote-lista">
+          @for (l of proformaSeleccion; track l.idLote; let i = $index) {
+            <div class="proforma-lote-item">
+              <div class="proforma-lote-nombre">
+                <strong>Mz. {{ l.manzana }} Lt. {{ l.numero }}</strong>
+                <small>{{ formatearMoneda(l.precio || 0) }}</small>
+              </div>
+              <label>
+                <span>Inicial</span>
+                <input type="number" min="0" step="0.01" [(ngModel)]="l.inicial">
+              </label>
+              <label>
+                <span>Letras</span>
+                <input type="number" min="1" max="170" step="1" [(ngModel)]="l.numCuotas">
+              </label>
+              <div class="proforma-lote-resumen">
+                <span>Saldo: <strong>{{ formatearMoneda(saldoProformaDirecta(l)) }}</strong></span>
+                <span>Cuota: <strong>{{ formatearMoneda(cuotaProformaDirecta(l)) }}</strong></span>
+              </div>
+              <button type="button" class="btn-quitar-fila" title="Quitar lote"
+                      (click)="quitarLoteProformaDirecta(i)">&times;</button>
+            </div>
+          } @empty {
+            <p class="proforma-vacia">No hay lotes seleccionados.</p>
+          }
+        </div>
+
+        <div class="proforma-total">
+          <span>Total de la proforma</span>
+          <strong>{{ formatearMoneda(totalProformaDirecta) }}</strong>
+        </div>
+
+        <div class="form-row form-row-single">
+          <div class="form-field">
+            <label>DNI (opcional)</label>
+            <div class="input-accion">
+              <input type="text" [(ngModel)]="proformaForm.numDocumento"
+                     (input)="onDocumentoProformaInput()" maxlength="8"
+                     placeholder="8 dígitos" autocomplete="off">
+              <button type="button" class="btn-buscar-doc" (click)="buscarDniProforma()"
+                      [disabled]="buscandoDniProforma" title="Buscar en RENIEC"
+                      aria-label="Buscar en RENIEC">
+                @if (buscandoDniProforma) {
+                  <i class="fas fa-spinner fa-spin"></i>
+                } @else {
+                  <i class="fas fa-search"></i>
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>Nombres</label>
+            <input type="text" [(ngModel)]="proformaForm.nombres" placeholder="Nombres">
+          </div>
+          <div class="form-field">
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="proformaForm.apellidos" placeholder="Apellidos">
+          </div>
+        </div>
+
+        <div class="form-row form-row-single">
+          <div class="form-field">
+            <label>Celular (WhatsApp)</label>
+            <input type="tel" [(ngModel)]="proformaForm.telefono"
+                   maxlength="20" placeholder="Ej. 987654321">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Tipo de cambio (S/ por US$)</label>
+          <input type="number" min="0" step="0.0001"
+                 [(ngModel)]="proformaTipoCambio" placeholder="Ej. 3.45">
+          <small class="field-hint">
+            @if (proformaTipoCambioFuente) {
+              {{ proformaTipoCambioFuente }}@if (proformaTipoCambioFecha) { · {{ proformaTipoCambioFecha }} }.
+            } @else {
+              Se usa el tipo de cambio de compra del BCRP.
+            }
+            Editable.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label>Observaciones</label>
+          <textarea [(ngModel)]="proformaForm.observaciones" rows="3" maxlength="500"
+                    placeholder="Condiciones, forma de pago, vigencia... (opcional)"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cerrarProformaDirecta()"
+                [disabled]="proformaGuardando">Cancelar</button>
+        <button class="btn btn-primary" (click)="emitirProformaDirecta()"
+                [disabled]="proformaGuardando || !proformaSeleccion.length">
+          @if (proformaGuardando) {
+            <i class="fas fa-spinner fa-spin"></i> Emitiendo...
+          } @else {
+            <i class="fas fa-file-invoice"></i> Emitir proforma
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
 @if (compartirAbierto) {
   <div class="modal-overlay modal-overlay-compartir">
     <div class="modal-card modal-compartir">

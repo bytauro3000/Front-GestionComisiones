@@ -1,8 +1,8 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, OnInit, OnDestroy, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
 import { LoteService, Lote, LoteSeparacion } from '../../services/lote.service';
 import { EmpresaService, Empresa } from '../../services/empresa.service';
@@ -18,10 +18,20 @@ import {
   LoteEstado
 } from '../../components/plano-lotes/plano-lotes.component';
 import { PlanoConfig, planoParaProyecto } from '../../config/planos.config';
-import {
-  LoteProformaSeleccion,
-  ProformaUiService
-} from '../../services/proforma-ui.service';
+import type { LoteProformaSeleccion } from '../../services/proforma-ui.service';
+import { ProformaService, Proforma } from '../../services/proforma.service';
+import { ClienteService } from '../../services/cliente.service';
+import { DeclectaService } from '../../services/decolecta.service';
+import { TipoCambioService } from '../../services/tipo-cambio.service';
+
+interface ProformaRapidaForm {
+  idCliente: number | null;
+  numDocumento: string;
+  nombres: string;
+  apellidos: string;
+  telefono: string;
+  observaciones: string;
+}
 
 @Component({
   selector: 'app-lotes',
@@ -75,14 +85,28 @@ export class LotesComponent implements OnInit, OnDestroy {
   nombreProyectoRapido = '';
   creandoProyectoRapido = false;
 
+  // Emisión directa de proforma desde el plano
+  proformaAbierta = false;
+  proformaSeleccion: LoteProformaSeleccion[] = [];
+  proformaForm: ProformaRapidaForm = this.proformaFormVacio();
+  proformaTipoCambio: number | null = null;
+  proformaTipoCambioFecha = '';
+  proformaTipoCambioFuente = '';
+  proformaGuardando = false;
+  buscandoDniProforma = false;
+
+  @ViewChild(PlanoLotesComponent) private planoLotes?: PlanoLotesComponent;
+
   constructor(
     private loteService: LoteService,
     private empresaService: EmpresaService,
     private proyectoService: ProyectoService,
     private alert: AlertService,
     private tokenService: TokenService,
-    private proformaUi: ProformaUiService,
-    private router: Router
+    private proformaService: ProformaService,
+    private clienteService: ClienteService,
+    private decolectaService: DeclectaService,
+    private tipoCambioService: TipoCambioService
   ) {
     this.esAsociado = this.tokenService.esAsociado();
   }
@@ -312,9 +336,154 @@ export class LotesComponent implements OnInit, OnDestroy {
 
   abrirProformaConLotes(lotes: LoteProformaSeleccion[]): void {
     if (!lotes.length) return;
-    this.proformaUi.solicitarNuevaConLotes(lotes);
-    this.planoAbierto = false;
-    this.router.navigate(['/vendedor/proformas']);
+    this.proformaSeleccion = lotes.map(l => ({ ...l }));
+    this.proformaForm = this.proformaFormVacio();
+    this.proformaAbierta = true;
+    this.cargarTipoCambioProforma();
+  }
+
+  cerrarProformaDirecta(): void {
+    if (this.proformaGuardando) return;
+    this.proformaAbierta = false;
+  }
+
+  quitarLoteProformaDirecta(indice: number): void {
+    this.proformaSeleccion.splice(indice, 1);
+  }
+
+  private cargarTipoCambioProforma(): void {
+    this.tipoCambioService.obtener().subscribe({
+      next: (t) => {
+        if (t?.compra) {
+          this.proformaTipoCambio = t.compra;
+          this.proformaTipoCambioFecha = t.fecha || '';
+          this.proformaTipoCambioFuente = t.fuente || '';
+        }
+      },
+      error: () => undefined
+    });
+  }
+
+  get totalProformaDirecta(): number {
+    return this.proformaSeleccion.reduce(
+      (s, l) => s + (Number(l.precio) || 0), 0);
+  }
+
+  saldoProformaDirecta(lote: LoteProformaSeleccion): number {
+    return Math.max(0,
+      (Number(lote.precio) || 0) - (Number(lote.inicial) || 0));
+  }
+
+  cuotaProformaDirecta(lote: LoteProformaSeleccion): number {
+    const n = Number(lote.numCuotas) || 0;
+    return n > 0 ? Math.floor(this.saldoProformaDirecta(lote) / n) : 0;
+  }
+
+  onDocumentoProformaInput(): void {
+    this.proformaForm.idCliente = null;
+  }
+
+  buscarDniProforma(): void {
+    const doc = (this.proformaForm.numDocumento || '').trim();
+    if (!/^\d{8}$/.test(doc)) {
+      this.alert.toastWarning('El DNI debe tener 8 dígitos');
+      return;
+    }
+    this.buscandoDniProforma = true;
+    this.decolectaService.dni(doc).subscribe({
+      next: (data) => {
+        this.buscandoDniProforma = false;
+        if (data.first_name) this.proformaForm.nombres = data.first_name;
+        if (data.first_last_name) {
+          this.proformaForm.apellidos = data.second_last_name
+            ? `${data.first_last_name} ${data.second_last_name}`
+            : data.first_last_name;
+        }
+        this.buscarClienteExistenteProforma(doc);
+      },
+      error: () => {
+        this.buscandoDniProforma = false;
+        this.buscarClienteExistenteProforma(doc);
+      }
+    });
+  }
+
+  private buscarClienteExistenteProforma(doc: string): void {
+    this.clienteService.buscarPorDocumento(doc).subscribe({
+      next: (c) => {
+        this.proformaForm.idCliente = c.id ?? null;
+        this.proformaForm.nombres = c.nombres || this.proformaForm.nombres;
+        this.proformaForm.apellidos = c.apellidos || this.proformaForm.apellidos;
+        this.proformaForm.telefono = c.telefono || this.proformaForm.telefono;
+        this.alert.toastInfo('Cliente existente encontrado');
+      },
+      error: () => undefined
+    });
+  }
+
+  async emitirProformaDirecta(): Promise<void> {
+    if (this.proformaGuardando) return;
+
+    const validas = this.proformaSeleccion.filter(
+      l => l.idLote && Number(l.precio) > 0);
+    if (!validas.length || validas.length !== this.proformaSeleccion.length) {
+      this.alert.toastWarning('Cada lote debe tener un precio mayor a 0');
+      return;
+    }
+
+    this.proformaGuardando = true;
+    try {
+      const idCliente = await this.resolverClienteProforma();
+      const dto: Proforma = {
+        idCliente,
+        tipoCambio: this.proformaTipoCambio ?? undefined,
+        observaciones: this.proformaForm.observaciones.trim()
+          ? this.proformaForm.observaciones.trim()
+          : null,
+        detalles: validas.map(l => ({
+          idLote: l.idLote,
+          precioUnitario: Number(l.precio),
+          inicial: l.inicial != null ? Number(l.inicial) : undefined,
+          numCuotas: l.numCuotas != null ? Number(l.numCuotas) : undefined
+        }))
+      };
+      const guardada = await firstValueFrom(this.proformaService.crear(dto));
+      this.proformaGuardando = false;
+      this.proformaAbierta = false;
+      this.planoLotes?.limpiarSeleccionProforma();
+      this.alert.success('Proforma emitida: ' + (guardada.numero || ''));
+    } catch (err: any) {
+      this.proformaGuardando = false;
+      this.alert.toastError(
+        err?.error?.mensaje || 'No se pudo emitir la proforma', 'Error');
+    }
+  }
+
+  private async resolverClienteProforma(): Promise<number | null> {
+    if (this.proformaForm.idCliente) return this.proformaForm.idCliente;
+
+    const doc = (this.proformaForm.numDocumento || '').trim();
+    const nombres = (this.proformaForm.nombres || '').trim();
+    if (!doc || !nombres) return null;
+
+    try {
+      const existente = await firstValueFrom(
+        this.clienteService.buscarPorDocumento(doc));
+      if (existente.id) return existente.id;
+    } catch {
+      // No existe: se crea como prospecto.
+    }
+
+    const creado = await firstValueFrom(this.clienteService.crear({
+      tipoDocumento: 'DNI',
+      numDocumento: doc,
+      nombres,
+      apellidos: this.proformaForm.apellidos.trim() || undefined,
+      telefono: this.proformaForm.telefono.trim() || undefined,
+      prospecto: true,
+      estadoSeguimiento: 'NUEVO'
+    }));
+    return creado.id ?? null;
   }
 
   compartirPlano(): void {
@@ -866,6 +1035,17 @@ export class LotesComponent implements OnInit, OnDestroy {
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
+
+  private proformaFormVacio(): ProformaRapidaForm {
+    return {
+      idCliente: null,
+      numDocumento: '',
+      nombres: '',
+      apellidos: '',
+      telefono: '',
+      observaciones: ''
+    };
+  }
 
   private formVacio(): Lote {
     return {
