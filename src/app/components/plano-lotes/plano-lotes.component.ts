@@ -761,15 +761,30 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       const { jsPDF } = await import('jspdf');
       const { svg2pdf } = await import('svg2pdf.js');
 
-      const anchoPt = 595;
-      const altoPt = anchoPt * (altoVb / anchoVb);
+      // A4 estándar: ayuda a que WhatsApp/Android genere la miniatura.
+      const anchoPt = 595.28;
+      const altoPt = 841.89;
+      const escala = Math.min(anchoPt / anchoVb, altoPt / altoVb);
+      const dibujoAncho = anchoVb * escala;
+      const dibujoAlto = altoVb * escala;
+      const x = (anchoPt - dibujoAncho) / 2;
+      const y = (altoPt - dibujoAlto) / 2;
+
       const pdf = new jsPDF({
-        orientation: altoPt >= anchoPt ? 'portrait' : 'landscape',
+        orientation: 'portrait',
         unit: 'pt',
-        format: [anchoPt, altoPt],
+        format: 'a4',
         compress: true
       });
-      await svg2pdf(bg, pdf, { x: 0, y: 0, width: anchoPt, height: altoPt });
+      pdf.setProperties({
+        title: 'Plano de lotes',
+        subject: 'Plano de lotes',
+        author: 'Closure',
+        creator: 'Closure'
+      });
+      await svg2pdf(bg, pdf, {
+        x, y, width: dibujoAncho, height: dibujoAlto
+      });
 
       const nombre = (this.nombrePrograma || this.programaActual() || 'plano')
         .replace(/[^\w\-áéíóúñ ]/gi, '')
