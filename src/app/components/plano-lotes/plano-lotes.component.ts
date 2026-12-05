@@ -2,8 +2,10 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   NgZone,
+  Output,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -117,6 +119,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() modoPunto = false;
   @Input() interactivo = true;
   @Input() editable = false;
+  @Input() enlaceCompartir: string | null = null;
+  @Output() solicitarEnlace = new EventEmitter<void>();
 
   private readonly programaActual = signal('');
 
@@ -981,6 +985,34 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       alert('No se pudo generar la imagen del plano. Intente nuevamente.');
     } finally {
       this.descargandoImagen.set(false);
+    }
+  }
+  /** Comparte el enlace público del plano (se abre en el navegador, con zoom vectorial). */
+  async compartirEnlace(): Promise<void> {
+    if (!this.enlaceCompartir) {
+      this.solicitarEnlace.emit();
+      return;
+    }
+
+    const url = this.enlaceCompartir;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Plano de lotes',
+          text: 'Te comparto el plano actualizado de lotes.',
+          url
+        });
+        return;
+      } catch (e) {
+        if ((e as any)?.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      alert('Enlace del plano copiado al portapapeles.');
+    } catch {
+      window.prompt('Copia el enlace del plano:', url);
     }
   }
   /** Comparte el plano como SVG vectorial: no pierde calidad al hacer zoom. */

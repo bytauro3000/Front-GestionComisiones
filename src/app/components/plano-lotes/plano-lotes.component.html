@@ -215,13 +215,9 @@
         <i class="fas fa-image"></i>
       }
     </button>
-    <button type="button" (click)="compartirSvg()" title="Compartir plano vectorial SVG (zoom sin pérdida)"
-            aria-label="Compartir plano vectorial SVG" [disabled]="descargandoSvg()">
-      @if (descargandoSvg()) {
-        <i class="fas fa-spinner fa-spin"></i>
-      } @else {
-        <i class="fas fa-bezier-curve"></i>
-      }
+    <button type="button" (click)="compartirEnlace()" title="Compartir enlace interactivo del plano"
+            aria-label="Compartir enlace interactivo del plano">
+      <i class="fas fa-link"></i>
     </button>
   </div>
 

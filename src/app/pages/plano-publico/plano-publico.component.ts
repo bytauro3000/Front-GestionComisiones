@@ -18,6 +18,7 @@ import { PLANOS_POR_PROGRAMA, PlanoConfig, planoParaProyecto } from '../../confi
 })
 export class PlanoPublicoComponent implements OnInit, OnDestroy {
   readonly token: string;
+  readonly enlacePublico = typeof window !== 'undefined' ? window.location.href : '';
   proyecto = '';
   programa = '';
   plan: PlanoConfig | null = null;
