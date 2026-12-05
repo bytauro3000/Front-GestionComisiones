@@ -9,7 +9,7 @@ export interface PlanoConfig {
 const SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/q_auto/v1795744435/planovfypv.svg';
 const JSON_URL = '/planos/villa-familia-prudencia-v.json';
 
-const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_auto,q_auto:eco,w_1559/v1796427414/planoprudvi.svg';
+const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796428788/planoprudvi.svg';
 const PRUDENCIA_IV_JSON = '/planos/prudencia-iv.json';
 
 const VILLA_FAMILIA: PlanoConfig = { svg: SVG, json: JSON_URL, programa: 'VF' };
