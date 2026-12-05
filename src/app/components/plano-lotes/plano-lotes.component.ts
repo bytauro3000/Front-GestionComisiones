@@ -792,9 +792,11 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     programa = this.programaActual()
   ): string {
     const prog = (programa || '').trim().toUpperCase();
-    return prog
-      ? claveLotePrograma(prog, manzana, numero)
-      : claveLote(manzana, numero);
+    if (prog) {
+      const clavePrograma = claveLotePrograma(prog, manzana, numero);
+      if (this.geo().has(clavePrograma)) return clavePrograma;
+    }
+    return claveLote(manzana, numero);
   }
 
   private aplicarZoom(factor: number): void {
