@@ -38,7 +38,10 @@
     #canvas
     [style.width.px]="contenido().w"
     [style.height.px]="contenido().h">
-    <img [src]="svgActual() || svgUrl" alt="Plano de lotes" draggable="false" decoding="async" />
+    <img class="plano-img-actual" [src]="svgActual() || svgUrl" alt="Plano de lotes" draggable="false" decoding="async" />
+    @if (svgAnterior()) {
+      <img class="plano-img-anterior" [src]="svgAnterior()" alt="" draggable="false" decoding="async" />
+    }
 
     @if (vb(); as v) {
       <svg
@@ -207,8 +210,8 @@
         <i class="fas fa-file-pdf"></i>
       }
     </button>
-    <button type="button" (click)="compartirImagen()" title="Compartir imagen PNG (puede comprimirse en WhatsApp)"
-            aria-label="Compartir imagen PNG del plano" [disabled]="descargandoImagen()">
+    <button type="button" (click)="descargarImagenHd()" title="Descargar imagen HD para enviar por WhatsApp en HD"
+            aria-label="Descargar imagen HD del plano" [disabled]="descargandoImagen()">
       @if (descargandoImagen()) {
         <i class="fas fa-spinner fa-spin"></i>
       } @else {

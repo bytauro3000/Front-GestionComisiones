@@ -123,9 +123,12 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Output() solicitarEnlace = new EventEmitter<void>();
 
   private readonly programaActual = signal('');
+  private capaRequest = 0;
 
   readonly capaActual = signal<PlanoCapa | null>(null);
   readonly svgActual = signal('');
+  readonly svgAnterior = signal('');
+  readonly capaTransicionando = signal(false);
 
   @Input()
   set programa(v: string | undefined) {
@@ -308,10 +311,53 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   cambiarCapa(capa: PlanoCapa): void {
     if (this.capaActual()?.id === capa.id) return;
     this.cerrarInfo();
-    this.capaActual.set(capa);
-    this.svgActual.set(capa.svg);
-    this.resetZoom();
-    this.cargarGeometria(capa.json);
+
+    const peticion = ++this.capaRequest;
+    const svgAnterior = this.svgActual();
+    const imagen = new Image();
+    const imagenLista = new Promise<boolean>((resolve) => {
+      imagen.onload = () => resolve(true);
+      imagen.onerror = () => resolve(false);
+      imagen.src = capa.svg;
+    });
+
+    this.http.get<PlanoJson>(capa.json).subscribe({
+      next: (j) => {
+        if (peticion !== this.capaRequest) return;
+        if (!j.viewBox || j.viewBox.length !== 4) {
+          this.error.set('El JSON del plano no tiene un viewBox válido.');
+          return;
+        }
+
+        void imagenLista.then(() => {
+          if (peticion !== this.capaRequest) return;
+          this.resetZoom();
+          this.svgAnterior.set(svgAnterior);
+          this.capaActual.set(capa);
+          this.svgActual.set(capa.svg);
+          this.vb.set(j.viewBox);
+          this.geo.set(
+            new Map(j.lotes.map(x => [
+              x.programa
+                ? claveLotePrograma(x.programa, x.manzana, x.lote)
+                : claveLote(x.manzana, x.lote),
+              x
+            ]))
+          );
+          this.capaTransicionando.set(true);
+          setTimeout(() => {
+            if (peticion !== this.capaRequest) return;
+            this.capaTransicionando.set(false);
+            this.svgAnterior.set('');
+          }, 340);
+        });
+      },
+      error: (e) => {
+        if (peticion !== this.capaRequest) return;
+        console.error(e);
+        this.error.set('No se pudo cargar la geometría del plano.');
+      }
+    });
   }
 
   private cargarGeometria(jsonUrl: string): void {
@@ -839,9 +885,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.mostrarLeyenda()) return;
 
     const NS = 'http://www.w3.org/2000/svg';
-    const margen = 20;
-    const ancho = Math.min(205, Math.max(150, v[2] * 0.23));
-    const alto = 82;
+    const margen = 24;
+    const ancho = Math.min(285, Math.max(220, v[2] * 0.27));
+    const alto = 104;
     const c = this.conteosLeyenda();
 
     const dibujar = (x: number, y: number, titulo: string,
@@ -854,7 +900,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       fondo.setAttribute('y', String(y));
       fondo.setAttribute('width', String(ancho));
       fondo.setAttribute('height', String(alto));
-      fondo.setAttribute('rx', '7');
+      fondo.setAttribute('rx', '9');
       fondo.setAttribute('fill', '#ffffff');
       fondo.setAttribute('fill-opacity', '0.94');
       fondo.setAttribute('stroke', borde);
@@ -862,9 +908,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       g.appendChild(fondo);
 
       const tituloNodo = doc.createElementNS(NS, 'text');
-      tituloNodo.setAttribute('x', String(x + 10));
-      tituloNodo.setAttribute('y', String(y + 18));
-      tituloNodo.setAttribute('font-size', '11');
+      tituloNodo.setAttribute('x', String(x + 14));
+      tituloNodo.setAttribute('y', String(y + 25));
+      tituloNodo.setAttribute('font-size', '14');
       tituloNodo.setAttribute('font-weight', '700');
       tituloNodo.setAttribute('fill', '#172033');
       tituloNodo.textContent = titulo;
@@ -876,27 +922,27 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         { label: 'Libres', value: datos.libres, color: '#16a34a' }
       ];
       filas.forEach((fila, i) => {
-        const yy = y + 37 + i * 14;
+        const yy = y + 51 + i * 18;
         const punto = doc.createElementNS(NS, 'circle');
-        punto.setAttribute('cx', String(x + 13));
+        punto.setAttribute('cx', String(x + 17));
         punto.setAttribute('cy', String(yy));
-        punto.setAttribute('r', '3');
+        punto.setAttribute('r', '4');
         punto.setAttribute('fill', fila.color);
         g.appendChild(punto);
 
         const label = doc.createElementNS(NS, 'text');
-        label.setAttribute('x', String(x + 21));
-        label.setAttribute('y', String(yy + 3));
-        label.setAttribute('font-size', '9');
+        label.setAttribute('x', String(x + 27));
+        label.setAttribute('y', String(yy + 4));
+        label.setAttribute('font-size', '11');
         label.setAttribute('fill', '#475569');
         label.textContent = fila.label;
         g.appendChild(label);
 
         const valor = doc.createElementNS(NS, 'text');
-        valor.setAttribute('x', String(x + ancho - 10));
-        valor.setAttribute('y', String(yy + 3));
+        valor.setAttribute('x', String(x + ancho - 14));
+        valor.setAttribute('y', String(yy + 4));
         valor.setAttribute('text-anchor', 'end');
-        valor.setAttribute('font-size', '9');
+        valor.setAttribute('font-size', '11');
         valor.setAttribute('font-weight', '700');
         valor.setAttribute('fill', '#172033');
         valor.textContent = String(fila.value);
@@ -912,7 +958,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Genera una imagen PNG de alta resolución para compartir por WhatsApp. */
-  async compartirImagen(): Promise<void> {
+  async descargarImagenHd(): Promise<void> {
     if (this.descargandoImagen()) return;
     this.descargandoImagen.set(true);
 
@@ -953,25 +999,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         .replace(/[^\w\-áéíóúñ ]/gi, '')
         .trim()
         .replace(/\s+/g, '-');
-      const archivo = `Plano-${nombre || 'lotes'}.png`;
-      const file = new File([blob], archivo, { type: 'image/png' });
-
-      if (typeof navigator.share === 'function') {
-        const puedeCompartir = (navigator as any).canShare;
-        if (!puedeCompartir || puedeCompartir.call(navigator, { files: [file] })) {
-          try {
-            await navigator.share({
-              files: [file],
-              title: archivo,
-              text: 'Plano de lotes'
-            });
-            return;
-          } catch (e) {
-            if ((e as any)?.name === 'AbortError') return;
-          }
-        }
-      }
-
+      const archivo = `Plano-${nombre || 'lotes'}-HD.png`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

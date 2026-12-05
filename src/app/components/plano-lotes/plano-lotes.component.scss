@@ -46,6 +46,20 @@
   pointer-events: none;
 }
 
+.plano-img-actual {
+  z-index: 1;
+}
+
+.plano-img-anterior {
+  z-index: 2;
+  animation: capaFadeOut 0.34s ease forwards;
+}
+
+@keyframes capaFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
 .plano-canvas > svg {
   pointer-events: none;
 }
