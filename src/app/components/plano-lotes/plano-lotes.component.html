@@ -207,12 +207,20 @@
         <i class="fas fa-file-pdf"></i>
       }
     </button>
-    <button type="button" (click)="compartirImagen()" title="Compartir imagen del plano"
-            aria-label="Compartir imagen del plano" [disabled]="descargandoImagen()">
+    <button type="button" (click)="compartirImagen()" title="Compartir imagen PNG (puede comprimirse en WhatsApp)"
+            aria-label="Compartir imagen PNG del plano" [disabled]="descargandoImagen()">
       @if (descargandoImagen()) {
         <i class="fas fa-spinner fa-spin"></i>
       } @else {
         <i class="fas fa-image"></i>
+      }
+    </button>
+    <button type="button" (click)="compartirSvg()" title="Compartir plano vectorial SVG (zoom sin pérdida)"
+            aria-label="Compartir plano vectorial SVG" [disabled]="descargandoSvg()">
+      @if (descargandoSvg()) {
+        <i class="fas fa-spinner fa-spin"></i>
+      } @else {
+        <i class="fas fa-bezier-curve"></i>
       }
     </button>
   </div>

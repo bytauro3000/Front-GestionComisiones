@@ -144,6 +144,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly error = signal<string | null>(null);
   readonly descargandoPdf = signal(false);
   readonly descargandoImagen = signal(false);
+  readonly descargandoSvg = signal(false);
 
   readonly escala = signal(1);
   readonly rotado = signal(
@@ -979,6 +980,53 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       alert('No se pudo generar la imagen del plano. Intente nuevamente.');
     } finally {
       this.descargandoImagen.set(false);
+    }
+  }
+  /** Comparte el plano como SVG vectorial: no pierde calidad al hacer zoom. */
+  async compartirSvg(): Promise<void> {
+    if (this.descargandoSvg()) return;
+    this.descargandoSvg.set(true);
+
+    try {
+      const { bg } = await this.prepararSvgConEstados();
+      const svg = new XMLSerializer().serializeToString(bg);
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const nombre = (this.nombrePrograma || this.programaActual() || 'plano')
+        .replace(/[^\w\-áéíóúñ ]/gi, '')
+        .trim()
+        .replace(/\s+/g, '-');
+      const archivo = `Plano-${nombre || 'lotes'}.svg`;
+      const file = new File([blob], archivo, { type: 'image/svg+xml' });
+
+      if (typeof navigator.share === 'function') {
+        const puedeCompartir = (navigator as any).canShare;
+        if (!puedeCompartir || puedeCompartir.call(navigator, { files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: archivo,
+              text: 'Plano de lotes'
+            });
+            return;
+          } catch (e) {
+            if ((e as any)?.name === 'AbortError') return;
+          }
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = archivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      console.error('No se pudo generar el SVG del plano', e);
+      alert('No se pudo generar el plano vectorial. Intente nuevamente.');
+    } finally {
+      this.descargandoSvg.set(false);
     }
   }
   private async cargarSvgTexto(url: string): Promise<string> {

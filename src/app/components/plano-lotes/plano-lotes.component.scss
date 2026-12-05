@@ -346,3 +346,14 @@ circle {
   z-index: 7;
 }
 
+
+@media (max-width: 600px) {
+  .leyenda-vf {
+    top: 52px;
+  }
+
+  .plano-leyenda-interna {
+    width: 145px;
+    font-size: 0.62rem;
+  }
+}
