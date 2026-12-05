@@ -1,18 +1,51 @@
+export interface PlanoCapa {
+  id: string;
+  nombre: string;
+  svg: string;
+  json: string;
+}
+
 export interface PlanoConfig {
   svg: string;
   json: string;
   programa: 'VF' | 'PV';
   /** Si se define, el plano solo muestra los lotes de ese proyecto. */
   proyecto?: string;
+  /** Capas visuales alternativas; la primera es la que se muestra por defecto. */
+  capas?: PlanoCapa[];
 }
 
 const SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/q_auto/v1795744435/planovfypv.svg';
 const JSON_URL = '/planos/villa-familia-prudencia-v.json';
 
+const VILLA_FAMILIA_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796474913/planoprudvyvf3d.svg';
+const VILLA_FAMILIA_VISTAS_JSON = '/planos/villa-familia-vistas.json';
+
 const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796428788/planoprudvi.svg';
 const PRUDENCIA_IV_JSON = '/planos/prudencia-iv.json';
 
-const VILLA_FAMILIA: PlanoConfig = { svg: SVG, json: JSON_URL, programa: 'VF' };
+const VILLA_FAMILIA_CAPAS: PlanoCapa[] = [
+  {
+    id: 'vistas',
+    nombre: 'Vistas',
+    svg: VILLA_FAMILIA_VISTAS_SVG,
+    json: VILLA_FAMILIA_VISTAS_JSON
+  },
+  {
+    id: 'clasico',
+    nombre: 'Clásico',
+    svg: SVG,
+    json: JSON_URL
+  }
+];
+
+const VILLA_FAMILIA: PlanoConfig = {
+  svg: VILLA_FAMILIA_VISTAS_SVG,
+  json: VILLA_FAMILIA_VISTAS_JSON,
+  programa: 'VF',
+  proyecto: 'VILLA FAMILIA',
+  capas: VILLA_FAMILIA_CAPAS
+};
 const PRUDENCIA: PlanoConfig = { svg: SVG, json: JSON_URL, programa: 'PV' };
 const PRUDENCIA_IV: PlanoConfig = {
   svg: PRUDENCIA_IV_SVG,

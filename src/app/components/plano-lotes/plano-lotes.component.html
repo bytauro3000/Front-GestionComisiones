@@ -7,12 +7,23 @@
     <div class="plano-msg plano-error">{{ error() }}</div>
   }
 
+  @if (capas.length > 1) {
+    <div class="plano-capas" (pointerdown)="$event.stopPropagation()">
+      @for (capa of capas; track capa.id) {
+        <button type="button" [class.active]="capaActual()?.id === capa.id"
+                (click)="cambiarCapa(capa)">
+          {{ capa.nombre }}
+        </button>
+      }
+    </div>
+  }
+
   <div
     class="plano-canvas"
     #canvas
     [style.width.px]="contenido().w"
     [style.height.px]="contenido().h">
-    <img [src]="svgUrl" alt="Plano de lotes" draggable="false" decoding="async" />
+    <img [src]="svgActual() || svgUrl" alt="Plano de lotes" draggable="false" decoding="async" />
 
     @if (vb(); as v) {
       <svg

@@ -33,6 +33,7 @@
       <app-plano-lotes
         [svgUrl]="plan.svg"
         [jsonUrl]="plan.json"
+            [capas]="plan.capas || []"
         [nombrePrograma]="proyectoFiltro?.nombre || plan.programa"
         [programa]="plan.programa"
         [lotes]="lotesParaPlano"

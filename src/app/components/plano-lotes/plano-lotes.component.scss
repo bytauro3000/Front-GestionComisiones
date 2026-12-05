@@ -199,6 +199,42 @@ circle {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.plano-capas {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
+  gap: 2px;
+
+  button {
+    padding: 6px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #64748b;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover {
+      color: #4338ca;
+      background: #eef2ff;
+    }
+
+    &.active {
+      background: #4338ca;
+      color: #fff;
+    }
+  }
+}
+
 .plano-controles {
   position: absolute;
   top: 10px;

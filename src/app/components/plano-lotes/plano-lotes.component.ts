@@ -12,6 +12,7 @@ import {
   signal
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import type { PlanoCapa } from '../../config/planos.config';
 import { FormsModule } from '@angular/forms';
 
 interface LotePoligono {
@@ -111,12 +112,16 @@ const clamp = (v: number, min: number, max: number) =>
 export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) svgUrl!: string;
   @Input() jsonUrl = 'planos/villa-familia.json';
+  @Input() capas: PlanoCapa[] = [];
   @Input() nombrePrograma = '';
   @Input() modoPunto = false;
   @Input() interactivo = true;
   @Input() editable = false;
 
   private readonly programaActual = signal('');
+
+  readonly capaActual = signal<PlanoCapa | null>(null);
+  readonly svgActual = signal('');
 
   @Input()
   set programa(v: string | undefined) {
@@ -259,7 +264,33 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.http.get<PlanoJson>(this.jsonUrl).subscribe({
+    const inicial = this.capas[0];
+    if (inicial) {
+      this.capaActual.set(inicial);
+      this.svgActual.set(inicial.svg);
+      this.cargarGeometria(inicial.json);
+      return;
+    }
+    this.svgActual.set(this.svgUrl);
+    this.cargarGeometria(this.jsonUrl);
+  }
+
+  cambiarCapa(capa: PlanoCapa): void {
+    if (this.capaActual()?.id === capa.id) return;
+    this.cerrarInfo();
+    this.capaActual.set(capa);
+    this.svgActual.set(capa.svg);
+    this.resetZoom();
+    this.cargarGeometria(capa.json);
+  }
+
+  private cargarGeometria(jsonUrl: string): void {
+    this.cargando.set(true);
+    this.error.set(null);
+    this.geo.set(new Map());
+    this.vb.set(null);
+
+    this.http.get<PlanoJson>(jsonUrl).subscribe({
       next: (j) => {
         if (!j.viewBox || j.viewBox.length !== 4) {
           this.error.set('El JSON del plano no tiene un viewBox válido.');
@@ -636,7 +667,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     let holder: HTMLDivElement | null = null;
 
     try {
-      const svgText = await this.cargarSvgTexto(this.svgUrl);
+      const svgText = await this.cargarSvgTexto(this.svgActual() || this.svgUrl);
       const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
       const bg = doc.documentElement as unknown as SVGSVGElement;
       if (!bg || bg.nodeName.toLowerCase() !== 'svg') {
