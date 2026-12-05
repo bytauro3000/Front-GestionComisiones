@@ -20,7 +20,7 @@ import { TokenService } from '../../auth/token.service';
 import { AlertService } from '../../services/alert.service';
 import { LoteProformaSeleccion, ProformaUiService } from '../../services/proforma-ui.service';
 import { TipoCambioService } from '../../services/tipo-cambio.service';
-import { environment } from '../../../environments/environment';
+import { ProformaShareService } from '../../services/proforma-share.service';
 import {
   SearchableSelectComponent,
   SelectOption
@@ -106,7 +106,8 @@ export class ProformasComponent implements OnInit, OnDestroy {
     private tokenService: TokenService,
     private alert: AlertService,
     private proformaUi: ProformaUiService,
-    private tipoCambioService: TipoCambioService
+    private tipoCambioService: TipoCambioService,
+    private proformaShare: ProformaShareService
   ) { }
 
   @HostListener('window:app:data-changed')
@@ -605,28 +606,30 @@ export class ProformasComponent implements OnInit, OnDestroy {
   }
 
   descargarPdf(p: Proforma): void {
-    if (!p.id) return;
-    this.proformaService.descargarPdf(p.id).subscribe({
-      next: (blob) => this.guardarBlob(blob, `Proforma-${p.numero || p.id}.pdf`),
-      error: () => this.alert.toastError('No se pudo generar el PDF', 'Error')
-    });
+    this.proformaShare.descargarPdf(
+      p,
+      () => this.alert.toastError('No se pudo generar el PDF', 'Error')
+    );
   }
 
   /** Envía la proforma al celular registrado del cliente (texto + enlace al PDF). */
   compartirWhatsApp(p: Proforma, telefonoRegistrado?: string): void {
     if (!p.id) return;
     const cliente = this.clienteDe(p.idCliente);
-    const telefono = this.normalizarTelefono(telefonoRegistrado || cliente?.telefono);
-    const texto = this.textoProforma(p);
-    const url = telefono
-      ? `https://wa.me/${telefono}?text=${encodeURIComponent(texto)}`
-      : `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    const nombre = cliente
+      ? `${cliente.nombres} ${cliente.apellidos || ''}`.trim()
+      : 'Cliente';
+    const teniaTelefono = this.proformaShare.abrirWhatsApp(
+      p,
+      telefonoRegistrado || cliente?.telefono,
+      nombre,
+      this.lotes
+    );
 
-    if (!telefono) {
+    if (!teniaTelefono) {
       this.alert.toastWarning(
         'El cliente no tiene celular registrado; elige el contacto en WhatsApp.');
     }
-    window.open(url, '_blank');
   }
 
   whatsappSeguimiento(s: ProformaSeguimiento): void {
@@ -638,43 +641,6 @@ export class ProformasComponent implements OnInit, OnDestroy {
       next: (p) => this.compartirWhatsApp(p, s.clienteTelefono),
       error: () => this.alert.toastError('No se pudo cargar la proforma', 'Error')
     });
-  }
-
-  /** Texto legible con el resumen y el enlace al PDF (por si no abre el PDF). */
-  private textoProforma(p: Proforma): string {
-    const cliente = this.clienteDe(p.idCliente);
-    const nombre = cliente
-      ? `${cliente.nombres} ${cliente.apellidos || ''}`.trim()
-      : 'Cliente';
-    const r = this.resumenPago(p);
-    const lineas = (p.detalles || []).map(d => {
-      const ini = this.inicialDetalle(d);
-      return `• ${d.descripcion || 'Lote'} — USD ${this.moneda(d.precioUnitario)}`
-        + (ini > 0 ? ` · Inicial USD ${this.moneda(ini)}` : '');
-    }).join('\n');
-    const enlace = p.publicToken
-      ? `${environment.apiUrl}/api/proformas/pdf-publico/${p.publicToken}`
-      : '';
-    const fecha = p.fecha ? new Date(p.fecha).toLocaleDateString('es-PE') : '—';
-    const cuota = r.cuotas > 0
-      ? `*Cuota aprox.:* USD ${this.moneda(r.cuota)} × ${r.cuotas} letras`
-      : '';
-
-    return [
-      `*PROFORMA ${p.numero || ''}*`,
-      `Cliente: ${nombre}`,
-      `Fecha: ${fecha}`,
-      '',
-      lineas,
-      '',
-      `*Total:* USD ${this.moneda(r.total)}`,
-      `*Inicial:* USD ${this.moneda(r.inicial)}`,
-      `*Saldo:* USD ${this.moneda(r.saldo)}`,
-      cuota,
-      enlace ? `\nVer PDF: ${enlace}` : '',
-      '',
-      '_Closure_'
-    ].filter(l => l !== '').join('\n');
   }
 
   private inicialDetalle(d: DetalleProforma): number {
@@ -696,14 +662,6 @@ export class ProformasComponent implements OnInit, OnDestroy {
     const cuotas = cuotasList.length ? Math.max(...cuotasList) : 0;
     const cuota = cuotas > 0 ? Math.floor(saldo / cuotas) : 0;
     return { total, inicial, saldo, cuotas, cuota };
-  }
-
-  /** Normaliza al formato de WhatsApp (móvil Perú: 9 dígitos → 51XXXXXXXXX). */
-  private normalizarTelefono(telefono?: string): string {
-    const primero = (telefono || '').split(',')[0].replace(/\D/g, '');
-    if (!primero) return '';
-    if (primero.length === 9) return '51' + primero;
-    return primero;
   }
 
   private moneda(valor?: number | null): string {
@@ -728,15 +686,6 @@ export class ProformasComponent implements OnInit, OnDestroy {
   formatearSolesDoc(valorUsd: number | null | undefined, vp: Proforma): string {
     const tc = vp?.tipoCambio ?? this.tipoCambio;
     return tc ? 'S/ ' + this.moneda((valorUsd || 0) * tc) : '';
-  }
-
-  private guardarBlob(blob: Blob, nombre: string): void {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nombre;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 
   // ── Seguimiento ───────────────────────────────────────────────────────────

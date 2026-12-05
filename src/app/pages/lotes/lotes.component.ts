@@ -23,6 +23,7 @@ import { ProformaService, Proforma } from '../../services/proforma.service';
 import { ClienteService } from '../../services/cliente.service';
 import { DeclectaService } from '../../services/decolecta.service';
 import { TipoCambioService } from '../../services/tipo-cambio.service';
+import { ProformaShareService } from '../../services/proforma-share.service';
 
 interface ProformaRapidaForm {
   idCliente: number | null;
@@ -92,6 +93,7 @@ export class LotesComponent implements OnInit, OnDestroy {
   proformaTipoCambio: number | null = null;
   proformaTipoCambioFecha = '';
   proformaTipoCambioFuente = '';
+  proformaEmitida: Proforma | null = null;
   proformaGuardando = false;
   buscandoDniProforma = false;
 
@@ -106,7 +108,8 @@ export class LotesComponent implements OnInit, OnDestroy {
     private proformaService: ProformaService,
     private clienteService: ClienteService,
     private decolectaService: DeclectaService,
-    private tipoCambioService: TipoCambioService
+    private tipoCambioService: TipoCambioService,
+    private proformaShare: ProformaShareService
   ) {
     this.esAsociado = this.tokenService.esAsociado();
   }
@@ -338,13 +341,52 @@ export class LotesComponent implements OnInit, OnDestroy {
     if (!lotes.length) return;
     this.proformaSeleccion = lotes.map(l => ({ ...l }));
     this.proformaForm = this.proformaFormVacio();
+    this.proformaEmitida = null;
     this.proformaAbierta = true;
     this.cargarTipoCambioProforma();
   }
 
   cerrarProformaDirecta(): void {
     if (this.proformaGuardando) return;
+    this.proformaEmitida = null;
     this.proformaAbierta = false;
+  }
+
+  get nombreClienteProforma(): string {
+    return `${this.proformaForm.nombres || ''} ${this.proformaForm.apellidos || ''}`.trim()
+      || 'Cliente';
+  }
+
+  enviarProformaWhatsApp(): void {
+    if (!this.proformaEmitida) return;
+    const teniaTelefono = this.proformaShare.abrirWhatsApp(
+      this.proformaEmitida,
+      this.proformaForm.telefono,
+      this.nombreClienteProforma,
+      this.lotes
+    );
+    if (!teniaTelefono) {
+      this.alert.toastWarning(
+        'No hay celular registrado; elige el contacto en WhatsApp.');
+    }
+  }
+
+  descargarProformaPdf(): void {
+    if (!this.proformaEmitida) return;
+    this.proformaShare.descargarPdf(
+      this.proformaEmitida,
+      () => this.alert.toastError('No se pudo generar el PDF', 'Error')
+    );
+  }
+
+  async compartirProformaPdf(): Promise<void> {
+    if (!this.proformaEmitida) return;
+    const compartido = await this.proformaShare.compartirPdf(this.proformaEmitida);
+    if (!compartido) {
+      this.descargarProformaPdf();
+      this.alert.toastInfo(
+        'Tu navegador no permite adjuntar el PDF; se descargó para enviarlo manualmente.');
+    }
   }
 
   quitarLoteProformaDirecta(indice: number): void {
@@ -449,9 +491,8 @@ export class LotesComponent implements OnInit, OnDestroy {
       };
       const guardada = await firstValueFrom(this.proformaService.crear(dto));
       this.proformaGuardando = false;
-      this.proformaAbierta = false;
+      this.proformaEmitida = guardada;
       this.planoLotes?.limpiarSeleccionProforma();
-      this.alert.success('Proforma emitida: ' + (guardada.numero || ''));
     } catch (err: any) {
       this.proformaGuardando = false;
       this.alert.toastError(

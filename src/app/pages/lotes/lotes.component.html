@@ -391,7 +391,7 @@
   }
 }
 
-@if (proformaAbierta) {
+@if (proformaAbierta && !proformaEmitida) {
   <div class="modal-overlay modal-overlay-proforma-rapida">
     <div class="modal-card modal-proforma-rapida">
       <div class="modal-header">
@@ -511,6 +511,53 @@
     </div>
   </div>
 }
+
+@if (proformaEmitida; as p) {
+  <div class="modal-overlay modal-overlay-proforma-rapida">
+    <div class="modal-card modal-proforma-rapida modal-proforma-exito">
+      <div class="modal-header">
+        <h3>Proforma emitida</h3>
+        <button class="modal-close" (click)="cerrarProformaDirecta()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="proforma-exito-icono">
+          <i class="fas fa-check"></i>
+        </div>
+        <h4>{{ p.numero || 'Proforma registrada' }}</h4>
+        <p class="proforma-exito-texto">
+          {{ nombreClienteProforma }} · {{ p.detalles?.length || proformaSeleccion.length }} lote(s) ·
+          Total {{ formatearMoneda(p.total || totalProformaDirecta) }}
+        </p>
+
+        <div class="form-field">
+          <label>Celular del cliente (WhatsApp)</label>
+          <input type="tel" [(ngModel)]="proformaForm.telefono"
+                 maxlength="20" placeholder="Ej. 987654321">
+          <small class="field-hint">
+            Se abrirá WhatsApp con el resumen y el enlace al PDF.
+            Si no hay número, podrás elegir el contacto.
+          </small>
+        </div>
+
+        <div class="proforma-exito-acciones">
+          <button type="button" class="btn btn-whatsapp" (click)="enviarProformaWhatsApp()">
+            <i class="fab fa-whatsapp"></i> Enviar por WhatsApp
+          </button>
+          <button type="button" class="btn btn-outline" (click)="compartirProformaPdf()">
+            <i class="fas fa-share-nodes"></i> Compartir PDF
+          </button>
+          <button type="button" class="btn btn-outline" (click)="descargarProformaPdf()">
+            <i class="fas fa-file-pdf"></i> Descargar PDF
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cerrarProformaDirecta()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
+
 @if (compartirAbierto) {
   <div class="modal-overlay modal-overlay-compartir">
     <div class="modal-card modal-compartir">
