@@ -202,7 +202,8 @@ circle {
 .plano-capas {
   position: absolute;
   top: 10px;
-  left: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 6;
   display: inline-flex;
   padding: 3px;
@@ -235,6 +236,59 @@ circle {
   }
 }
 
+.plano-leyenda-interna {
+  position: absolute;
+  z-index: 6;
+  width: 158px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+  color: #334155;
+  font-size: 0.66rem;
+  line-height: 1.65;
+
+  strong {
+    display: block;
+    margin-bottom: 2px;
+    color: #172033;
+    font-size: 0.72rem;
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  b {
+    color: #172033;
+  }
+}
+
+.leyenda-vf {
+  top: 10px;
+  left: 10px;
+}
+
+.leyenda-pv {
+  right: 10px;
+  bottom: 10px;
+}
+
+.punto {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+
+  &.vendido { background: #dc2626; }
+  &.separado { background: #f97316; }
+  &.libre { background: #16a34a; }
+}
 .plano-controles {
   position: absolute;
   top: 10px;

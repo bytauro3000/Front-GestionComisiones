@@ -18,6 +18,21 @@
     </div>
   }
 
+  @if (mostrarLeyenda()) {
+    <div class="plano-leyenda-interna leyenda-vf" (pointerdown)="$event.stopPropagation()">
+      <strong>Villa Familia</strong>
+      <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().vf.vendidos }}</b></span>
+      <span><i class="punto separado"></i> Separados <b>{{ conteosLeyenda().vf.separados }}</b></span>
+      <span><i class="punto libre"></i> Libres <b>{{ conteosLeyenda().vf.libres }}</b></span>
+    </div>
+    <div class="plano-leyenda-interna leyenda-pv" (pointerdown)="$event.stopPropagation()">
+      <strong>Prudencia V</strong>
+      <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().pv.vendidos }}</b></span>
+      <span><i class="punto separado"></i> Separados <b>{{ conteosLeyenda().pv.separados }}</b></span>
+      <span><i class="punto libre"></i> Libres <b>{{ conteosLeyenda().pv.libres }}</b></span>
+    </div>
+  }
+
   <div
     class="plano-canvas"
     #canvas
@@ -190,6 +205,14 @@
         <i class="fas fa-spinner fa-spin"></i>
       } @else {
         <i class="fas fa-file-pdf"></i>
+      }
+    </button>
+    <button type="button" (click)="compartirImagen()" title="Compartir imagen del plano"
+            aria-label="Compartir imagen del plano" [disabled]="descargandoImagen()">
+      @if (descargandoImagen()) {
+        <i class="fas fa-spinner fa-spin"></i>
+      } @else {
+        <i class="fas fa-image"></i>
       }
     </button>
   </div>

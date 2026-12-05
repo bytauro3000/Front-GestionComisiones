@@ -380,23 +380,6 @@
         </div>
 
         <div class="plano-leyenda">
-          @let c = conteosPlano();
-          <div class="leyenda-grupos">
-            @if (!plan.proyecto) {
-              <div class="leyenda-fila">
-                <strong class="leyenda-titulo">Villa Familia</strong>
-                <span><i class="punto vendido"></i> Vendidos <strong>{{ c.vf.vendidos }}</strong></span>
-                <span><i class="punto separado"></i> Separados <strong>{{ c.vf.separados }}</strong></span>
-                <span><i class="punto libre"></i> Libres <strong>{{ c.vf.libres }}</strong></span>
-              </div>
-            }
-            <div class="leyenda-fila">
-              <strong class="leyenda-titulo">{{ plan.proyecto ? (proyectoFiltro?.nombre || 'Prudencia IV') : 'Prudencia V etp.' }}</strong>
-              <span><i class="punto vendido"></i> Vendidos <strong>{{ c.pv.vendidos }}</strong></span>
-              <span><i class="punto separado"></i> Separados <strong>{{ c.pv.separados }}</strong></span>
-              <span><i class="punto libre"></i> Libres <strong>{{ c.pv.libres }}</strong></span>
-            </div>
-          </div>
           <span class="plano-hint">Toca un lote disponible para ver su información</span>
         </div>
       </div>

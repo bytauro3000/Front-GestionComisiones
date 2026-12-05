@@ -143,6 +143,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly descargandoPdf = signal(false);
+  readonly descargandoImagen = signal(false);
 
   readonly escala = signal(1);
   readonly rotado = signal(
@@ -158,6 +159,30 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       .map(l => this.claveDe(l.manzana, l.numero, l.programa));
   });
 
+  readonly conteosLeyenda = computed(() => {
+    const vacio = () => ({ vendidos: 0, separados: 0, libres: 0, total: 0 });
+    const resultado = { vf: vacio(), pv: vacio() };
+
+    for (const lote of this._lotes()) {
+      const programa = (lote.programa || '').toUpperCase();
+      if (programa !== 'VF' && programa !== 'PV') continue;
+
+      const grupo = programa === 'VF' ? resultado.vf : resultado.pv;
+      const estado = String(lote.estado || '').toUpperCase();
+      if (lote.ventaActiva || estado === 'VENDIDO') {
+        grupo.vendidos++;
+      } else if (estado === 'RESERVADO' || estado === 'SEPARADO') {
+        grupo.separados++;
+      } else {
+        grupo.libres++;
+      }
+      grupo.total++;
+    }
+    return resultado;
+  });
+
+  readonly mostrarLeyenda = computed(() =>
+    this.conteosLeyenda().vf.total > 0 && this.conteosLeyenda().pv.total > 0);
   readonly zonas = computed<Zona[]>(() => {
     const geo = this.geo();
     const salida: Zona[] = [];
@@ -669,57 +694,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     let holder: HTMLDivElement | null = null;
 
     try {
-      const svgText = await this.cargarSvgTexto(this.svgActual() || this.svgUrl);
-      const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
-      const bg = doc.documentElement as unknown as SVGSVGElement;
-      if (!bg || bg.nodeName.toLowerCase() !== 'svg') {
-        throw new Error('SVG inválido');
-      }
-
-      const NS = 'http://www.w3.org/2000/svg';
-      const anchoVb = v[2] || 1162.3;
-      const altoVb = v[3] || 1559.1;
-      bg.setAttribute('viewBox', v.join(' '));
-      bg.setAttribute('width', String(anchoVb));
-      bg.setAttribute('height', String(altoVb));
-
-      const capa = doc.createElementNS(NS, 'g');
-      for (const z of this.zonas()) {
-        if (!z.color) continue;
-
-        const poly = doc.createElementNS(NS, 'polygon');
-        poly.setAttribute('points', z.puntos);
-        poly.setAttribute('fill', z.color.fill);
-        poly.setAttribute('stroke', z.color.stroke);
-        poly.setAttribute('stroke-width', '1.5');
-        capa.appendChild(poly);
-
-        const inicial = this.inicialVendedor(z.lote);
-        if (inicial) {
-          const circle = doc.createElementNS(NS, 'circle');
-          circle.setAttribute('cx', String(z.centro[0]));
-          circle.setAttribute('cy', String(z.centro[1]));
-          circle.setAttribute('r', String(this.radioInicial()));
-          circle.setAttribute('fill', '#ffffff');
-          circle.setAttribute('fill-opacity', '0.5');
-          circle.setAttribute('stroke', this.colorVendedor(z.lote));
-          circle.setAttribute('stroke-width', '1.2');
-          capa.appendChild(circle);
-
-          const text = doc.createElementNS(NS, 'text');
-          text.setAttribute('x', String(z.centro[0]));
-          text.setAttribute('y', String(z.centro[1]));
-          text.setAttribute('text-anchor', 'middle');
-          text.setAttribute('dominant-baseline', 'central');
-          text.setAttribute('fill', this.colorVendedor(z.lote));
-          text.setAttribute('font-size', String(this.tamanoInicial()));
-          text.setAttribute('font-weight', '800');
-          text.setAttribute('font-family', 'Arial, sans-serif');
-          text.textContent = inicial;
-          capa.appendChild(text);
-        }
-      }
-      bg.appendChild(capa);
+      const { bg, anchoVb, altoVb } = await this.prepararSvgConEstados();
 
       holder = document.createElement('div');
       holder.className = 'plano-pdf-holder';
@@ -791,6 +766,221 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  private async prepararSvgConEstados(): Promise<{
+    bg: SVGSVGElement; anchoVb: number; altoVb: number;
+  }> {
+    const v = this.vb();
+    if (!v) throw new Error('Plano sin viewBox');
+
+    const svgText = await this.cargarSvgTexto(this.svgActual() || this.svgUrl);
+    const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+    const bg = doc.documentElement as unknown as SVGSVGElement;
+    if (!bg || bg.nodeName.toLowerCase() !== 'svg') {
+      throw new Error('SVG inválido');
+    }
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const anchoVb = v[2] || 1162.3;
+    const altoVb = v[3] || 1559.1;
+    bg.setAttribute('viewBox', v.join(' '));
+    bg.setAttribute('width', String(anchoVb));
+    bg.setAttribute('height', String(altoVb));
+
+    const capa = doc.createElementNS(NS, 'g');
+    for (const z of this.zonas()) {
+      if (!z.color) continue;
+
+      const poly = doc.createElementNS(NS, 'polygon');
+      poly.setAttribute('points', z.puntos);
+      poly.setAttribute('fill', z.color.fill);
+      poly.setAttribute('stroke', z.color.stroke);
+      poly.setAttribute('stroke-width', '1.5');
+      capa.appendChild(poly);
+
+      const inicial = this.inicialVendedor(z.lote);
+      if (inicial) {
+        const circle = doc.createElementNS(NS, 'circle');
+        circle.setAttribute('cx', String(z.centro[0]));
+        circle.setAttribute('cy', String(z.centro[1]));
+        circle.setAttribute('r', String(this.radioInicial()));
+        circle.setAttribute('fill', '#ffffff');
+        circle.setAttribute('fill-opacity', '0.5');
+        circle.setAttribute('stroke', this.colorVendedor(z.lote));
+        circle.setAttribute('stroke-width', '1.2');
+        capa.appendChild(circle);
+
+        const text = doc.createElementNS(NS, 'text');
+        text.setAttribute('x', String(z.centro[0]));
+        text.setAttribute('y', String(z.centro[1]));
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('dominant-baseline', 'central');
+        text.setAttribute('fill', this.colorVendedor(z.lote));
+        text.setAttribute('font-size', String(this.tamanoInicial()));
+        text.setAttribute('font-weight', '800');
+        text.setAttribute('font-family', 'Arial, sans-serif');
+        text.textContent = inicial;
+        capa.appendChild(text);
+      }
+    }
+    bg.appendChild(capa);
+    this.agregarLeyendaSvg(doc, bg, v);
+
+    return { bg, anchoVb, altoVb };
+  }
+
+  private agregarLeyendaSvg(doc: Document, bg: SVGSVGElement,
+                            v: [number, number, number, number]): void {
+    if (!this.mostrarLeyenda()) return;
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const margen = 20;
+    const ancho = Math.min(205, Math.max(150, v[2] * 0.23));
+    const alto = 82;
+    const c = this.conteosLeyenda();
+
+    const dibujar = (x: number, y: number, titulo: string,
+                     datos: { vendidos: number; separados: number; libres: number },
+                     borde: string) => {
+      const g = doc.createElementNS(NS, 'g');
+      g.setAttribute('font-family', 'Arial, sans-serif');
+      const fondo = doc.createElementNS(NS, 'rect');
+      fondo.setAttribute('x', String(x));
+      fondo.setAttribute('y', String(y));
+      fondo.setAttribute('width', String(ancho));
+      fondo.setAttribute('height', String(alto));
+      fondo.setAttribute('rx', '7');
+      fondo.setAttribute('fill', '#ffffff');
+      fondo.setAttribute('fill-opacity', '0.94');
+      fondo.setAttribute('stroke', borde);
+      fondo.setAttribute('stroke-width', '1');
+      g.appendChild(fondo);
+
+      const tituloNodo = doc.createElementNS(NS, 'text');
+      tituloNodo.setAttribute('x', String(x + 10));
+      tituloNodo.setAttribute('y', String(y + 18));
+      tituloNodo.setAttribute('font-size', '11');
+      tituloNodo.setAttribute('font-weight', '700');
+      tituloNodo.setAttribute('fill', '#172033');
+      tituloNodo.textContent = titulo;
+      g.appendChild(tituloNodo);
+
+      const filas = [
+        { label: 'Vendidos', value: datos.vendidos, color: '#dc2626' },
+        { label: 'Separados', value: datos.separados, color: '#f97316' },
+        { label: 'Libres', value: datos.libres, color: '#16a34a' }
+      ];
+      filas.forEach((fila, i) => {
+        const yy = y + 37 + i * 14;
+        const punto = doc.createElementNS(NS, 'circle');
+        punto.setAttribute('cx', String(x + 13));
+        punto.setAttribute('cy', String(yy));
+        punto.setAttribute('r', '3');
+        punto.setAttribute('fill', fila.color);
+        g.appendChild(punto);
+
+        const label = doc.createElementNS(NS, 'text');
+        label.setAttribute('x', String(x + 21));
+        label.setAttribute('y', String(yy + 3));
+        label.setAttribute('font-size', '9');
+        label.setAttribute('fill', '#475569');
+        label.textContent = fila.label;
+        g.appendChild(label);
+
+        const valor = doc.createElementNS(NS, 'text');
+        valor.setAttribute('x', String(x + ancho - 10));
+        valor.setAttribute('y', String(yy + 3));
+        valor.setAttribute('text-anchor', 'end');
+        valor.setAttribute('font-size', '9');
+        valor.setAttribute('font-weight', '700');
+        valor.setAttribute('fill', '#172033');
+        valor.textContent = String(fila.value);
+        g.appendChild(valor);
+      });
+      bg.appendChild(g);
+    };
+
+    dibujar(v[0] + margen, v[1] + margen,
+      'Villa Familia', c.vf, '#c7d2fe');
+    dibujar(v[0] + v[2] - ancho - margen,
+      v[1] + v[3] - alto - margen, 'Prudencia V', c.pv, '#fbcfe8');
+  }
+
+  /** Genera una imagen PNG de alta resolución para compartir por WhatsApp. */
+  async compartirImagen(): Promise<void> {
+    if (this.descargandoImagen()) return;
+    this.descargandoImagen.set(true);
+
+    try {
+      const { bg, anchoVb, altoVb } = await this.prepararSvgConEstados();
+      const svg = new XMLSerializer().serializeToString(bg);
+      const svgUrl = URL.createObjectURL(
+        new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      const image = new Image();
+
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error('No se pudo generar la imagen'));
+        image.src = svgUrl;
+      });
+
+      const maxSize = 4096;
+      const escala = Math.min(4, maxSize / Math.max(anchoVb, altoVb));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(anchoVb * escala);
+      canvas.height = Math.round(altoVb * escala);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('No se pudo crear el lienzo');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(svgUrl);
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((b) => b ? resolve(b) : reject(new Error('PNG vacío')),
+          'image/png', 1);
+      });
+
+      const nombre = (this.nombrePrograma || this.programaActual() || 'plano')
+        .replace(/[^\w\-áéíóúñ ]/gi, '')
+        .trim()
+        .replace(/\s+/g, '-');
+      const archivo = `Plano-${nombre || 'lotes'}.png`;
+      const file = new File([blob], archivo, { type: 'image/png' });
+
+      if (typeof navigator.share === 'function') {
+        const puedeCompartir = (navigator as any).canShare;
+        if (!puedeCompartir || puedeCompartir.call(navigator, { files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: archivo,
+              text: 'Plano de lotes'
+            });
+            return;
+          } catch (e) {
+            if ((e as any)?.name === 'AbortError') return;
+          }
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = archivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (e) {
+      console.error('No se pudo generar la imagen del plano', e);
+      alert('No se pudo generar la imagen del plano. Intente nuevamente.');
+    } finally {
+      this.descargandoImagen.set(false);
+    }
+  }
   private async cargarSvgTexto(url: string): Promise<string> {
     const resp = await fetch(url, { mode: 'cors' });
     if (!resp.ok) throw new Error('No se pudo cargar el plano');
