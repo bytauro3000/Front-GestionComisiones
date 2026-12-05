@@ -23,13 +23,13 @@
       <strong>Villa Familia</strong>
       <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().vf.vendidos }}</b></span>
       <span><i class="punto separado"></i> Separados <b>{{ conteosLeyenda().vf.separados }}</b></span>
-      <span><i class="punto libre"></i> Libres <b>{{ conteosLeyenda().vf.libres }}</b></span>
+      <span><i class="punto libre"></i> Disponibles <b>{{ conteosLeyenda().vf.libres }}</b></span>
     </div>
     <div class="plano-leyenda-interna leyenda-pv" (pointerdown)="$event.stopPropagation()">
       <strong>Prudencia V</strong>
       <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().pv.vendidos }}</b></span>
       <span><i class="punto separado"></i> Separados <b>{{ conteosLeyenda().pv.separados }}</b></span>
-      <span><i class="punto libre"></i> Libres <b>{{ conteosLeyenda().pv.libres }}</b></span>
+      <span><i class="punto libre"></i> Disponibles <b>{{ conteosLeyenda().pv.libres }}</b></span>
     </div>
   }
 
@@ -56,8 +56,8 @@
               [attr.cy]="z.centro[1]"
               r="7"
               [attr.fill]="z.color?.stroke ?? 'transparent'"
-              [attr.stroke]="z.color?.fill ?? 'transparent'"
-              stroke-width="2"
+              [attr.stroke]="estaSeleccionado(z.lote) ? '#2563eb' : (z.color?.fill ?? 'transparent')"
+              [attr.stroke-width]="estaSeleccionado(z.lote) ? 4 : 2"
               (click)="seleccionar($event, z.id, z.loteId)">
               <title>Lote {{ z.id }} · {{ z.estado }}</title>
             </circle>
@@ -65,8 +65,8 @@
             <polygon
               [attr.points]="z.puntos"
               [attr.fill]="z.color?.fill ?? 'transparent'"
-              [attr.stroke]="z.color?.stroke ?? 'transparent'"
-              stroke-width="1.5"
+              [attr.stroke]="estaSeleccionado(z.lote) ? '#2563eb' : (z.color?.stroke ?? 'transparent')"
+              [attr.stroke-width]="estaSeleccionado(z.lote) ? 4 : 1.5"
               vector-effect="non-scaling-stroke"
               (click)="seleccionar($event, z.id, z.loteId)">
               <title>Lote {{ z.id }} · {{ z.estado }}</title>
@@ -186,6 +186,15 @@
       @if (errorFinanciamiento) {
         <p class="lote-info-error" role="alert">{{ errorFinanciamiento }}</p>
       }
+      @if (permitirSeleccionProforma && l.id) {
+        <button type="button" class="lote-info-select"
+                [class.quitar]="estaSeleccionado(l)"
+                (click)="seleccionarParaProforma(l)">
+          <i class="fas" [class.fa-plus]="!estaSeleccionado(l)"
+             [class.fa-check]="estaSeleccionado(l)"></i>
+          {{ estaSeleccionado(l) ? 'Quitar de la proforma' : 'Agregar a proforma' }}
+        </button>
+      }
     </section>
   }
 
@@ -224,6 +233,25 @@
     </button>
   </div>
 
+
+  @if (permitirSeleccionProforma && seleccionadosProforma().length) {
+    <div class="plano-seleccion-proforma" (pointerdown)="$event.stopPropagation()">
+      <div class="plano-seleccion-resumen">
+        <strong>{{ seleccionadosProforma().length }} lote(s) seleccionado(s)</strong>
+        <span>
+          @for (s of seleccionadosProforma(); track s.idLote) {
+            Mz.{{ s.manzana }} Lt.{{ s.numero }};
+          }
+        </span>
+      </div>
+      <button type="button" class="limpiar" (click)="limpiarSeleccionProforma()">
+        Limpiar
+      </button>
+      <button type="button" class="emitir" (click)="emitirProforma()">
+        <i class="fas fa-file-invoice"></i> Emitir proforma
+      </button>
+    </div>
+  }
 
   @if (!cargando() && faltantes().length) {
     <div class="plano-msg plano-warn">

@@ -18,7 +18,7 @@ import { UsuarioService, Perfil } from '../../services/usuario.service';
 import { Asociado, AsociadoService } from '../../services/asociado.service';
 import { TokenService } from '../../auth/token.service';
 import { AlertService } from '../../services/alert.service';
-import { ProformaUiService } from '../../services/proforma-ui.service';
+import { LoteProformaSeleccion, ProformaUiService } from '../../services/proforma-ui.service';
 import { TipoCambioService } from '../../services/tipo-cambio.service';
 import { environment } from '../../../environments/environment';
 import {
@@ -131,10 +131,10 @@ export class ProformasComponent implements OnInit, OnDestroy {
     // Permite abrir el modal desde el botón flotante global del layout.
     this.nuevaSub = this.proformaUi.onNueva().subscribe(() => {
       this.proformaUi.consumirPendiente();
-      this.abrirCrear();
+      this.abrirCrear(this.proformaUi.consumirLotesPendientes() ?? undefined);
     });
     if (this.proformaUi.consumirPendiente()) {
-      this.abrirCrear();
+      this.abrirCrear(this.proformaUi.consumirLotesPendientes() ?? undefined);
     }
   }
 
@@ -253,13 +253,27 @@ export class ProformasComponent implements OnInit, OnDestroy {
 
   // ── Crear / Editar ────────────────────────────────────────────────────────
 
-  abrirCrear(): void {
+  abrirCrear(seleccion?: LoteProformaSeleccion[]): void {
     this.modoEdicion = false;
     this.proformaEditando = null;
     this.form = this.formVacio();
-    this.filas = [this.filaVacia()];
+    this.filas = seleccion?.length
+      ? seleccion.map(s => this.filaDesdeSeleccion(s))
+      : [this.filaVacia()];
     this.cargarTipoCambio();
     this.modalAbierto = true;
+  }
+
+  private filaDesdeSeleccion(sel: LoteProformaSeleccion): FilaDetalle {
+    const lote = this.lotes.find(l => l.id === sel.idLote);
+    return {
+      idEmpresa: sel.idEmpresa ?? lote?.idEmpresa ?? null,
+      idProyecto: sel.idProyecto ?? lote?.idProyecto ?? null,
+      idLote: sel.idLote,
+      precioUnitario: sel.precio ?? lote?.precio ?? null,
+      inicial: sel.inicial ?? lote?.inicial ?? null,
+      numCuotas: sel.numCuotas ?? lote?.numCuotas ?? null
+    };
   }
 
   abrirEditar(p: Proforma): void {

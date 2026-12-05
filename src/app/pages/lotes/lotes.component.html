@@ -376,13 +376,15 @@
             [nombrePrograma]="proyectoFiltro?.nombre || plan.programa"
             [programa]="plan.programa"
             [lotes]="lotesParaPlano"
-            [editable]="!esAsociado"
+            [editable]="true"
+            [permitirSeleccionProforma]="true"
+            (nuevaProforma)="abrirProformaConLotes($event)"
             [interactivo]="true">
           </app-plano-lotes>
         </div>
 
         <div class="plano-leyenda">
-          <span class="plano-hint">Toca un lote disponible para ver su información</span>
+          <span class="plano-hint">Toca un lote disponible para ver su información o agregarlo a una proforma</span>
         </div>
       </div>
     </div>

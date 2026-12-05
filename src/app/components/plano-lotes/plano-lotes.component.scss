@@ -302,7 +302,7 @@ circle {
 
   &.vendido { background: #dc2626; }
   &.separado { background: #f97316; }
-  &.libre { background: #16a34a; }
+  &.libre { background: #fff; border: 2px solid #16a34a; box-sizing: border-box; }
 }
 .plano-controles {
   position: absolute;
@@ -370,5 +370,78 @@ circle {
   .plano-leyenda-interna {
     width: 145px;
     font-size: 0.62rem;
+  }
+}
+
+.lote-info-select {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #16a34a;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.quitar {
+    border-color: #f59e0b;
+    background: #fffbeb;
+    color: #b45309;
+  }
+}
+
+.plano-seleccion-proforma {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 9px 11px;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  font-size: 0.76rem;
+}
+
+.plano-seleccion-resumen {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong { color: #166534; }
+  span {
+    overflow: hidden;
+    color: #64748b;
+    font-size: 0.68rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.plano-seleccion-proforma button {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.limpiar {
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #475569;
+  }
+
+  &.emitir {
+    border: 1px solid #16a34a;
+    background: #16a34a;
+    color: #fff;
   }
 }

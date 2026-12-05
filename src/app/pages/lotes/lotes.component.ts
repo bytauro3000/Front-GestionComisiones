@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +18,10 @@ import {
   LoteEstado
 } from '../../components/plano-lotes/plano-lotes.component';
 import { PlanoConfig, planoParaProyecto } from '../../config/planos.config';
+import {
+  LoteProformaSeleccion,
+  ProformaUiService
+} from '../../services/proforma-ui.service';
 
 @Component({
   selector: 'app-lotes',
@@ -75,7 +80,9 @@ export class LotesComponent implements OnInit, OnDestroy {
     private empresaService: EmpresaService,
     private proyectoService: ProyectoService,
     private alert: AlertService,
-    private tokenService: TokenService
+    private tokenService: TokenService,
+    private proformaUi: ProformaUiService,
+    private router: Router
   ) {
     this.esAsociado = this.tokenService.esAsociado();
   }
@@ -301,6 +308,13 @@ export class LotesComponent implements OnInit, OnDestroy {
       return;
     }
     this.planoAbierto = true;
+  }
+
+  abrirProformaConLotes(lotes: LoteProformaSeleccion[]): void {
+    if (!lotes.length) return;
+    this.proformaUi.solicitarNuevaConLotes(lotes);
+    this.planoAbierto = false;
+    this.router.navigate(['/vendedor/proformas']);
   }
 
   compartirPlano(): void {

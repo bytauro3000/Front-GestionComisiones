@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import type { PlanoCapa } from '../../config/planos.config';
+import type { LoteProformaSeleccion } from '../../services/proforma-ui.service';
 import { FormsModule } from '@angular/forms';
 
 interface LotePoligono {
@@ -39,6 +40,8 @@ type EstadoPlano = 'DISPONIBLE' | 'RESERVADO' | 'VENDIDO' | 'SEPARADO';
 
 export interface LoteEstado {
   id?: number;
+  idEmpresa?: number;
+  idProyecto?: number;
   programa?: string;
   programaNombre?: string;
   manzana: string;
@@ -120,7 +123,10 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() interactivo = true;
   @Input() editable = false;
   @Input() enlaceCompartir: string | null = null;
+  @Input() permitirSeleccionProforma = false;
   @Output() solicitarEnlace = new EventEmitter<void>();
+  @Output() nuevaProforma = new EventEmitter<LoteProformaSeleccion[]>();
+  readonly seleccionadosProforma = signal<LoteProformaSeleccion[]>([]);
 
   private readonly programaActual = signal('');
   private capaRequest = 0;
@@ -677,6 +683,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       saldo
     };
     this.loteInfo.set(nuevo);
+    this.actualizarSeleccionProforma(nuevo);
     this.guardandoFinanciamiento = false;
     this.cancelarEdicion();
   }
@@ -931,10 +938,12 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       tituloNodo.textContent = titulo;
       g.appendChild(tituloNodo);
 
-      const filas = [
+      const filas: Array<{
+        label: string; value: number; color: string; hollow?: boolean;
+      }> = [
         { label: 'Vendidos', value: datos.vendidos, color: '#dc2626' },
         { label: 'Separados', value: datos.separados, color: '#f97316' },
-        { label: 'Libres', value: datos.libres, color: '#16a34a' }
+        { label: 'Disponibles', value: datos.libres, color: '#16a34a', hollow: true }
       ];
       filas.forEach((fila, i) => {
         const yy = y + 51 + i * 18;
@@ -942,7 +951,11 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         punto.setAttribute('cx', String(x + 17));
         punto.setAttribute('cy', String(yy));
         punto.setAttribute('r', '4');
-        punto.setAttribute('fill', fila.color);
+        punto.setAttribute('fill', fila.hollow ? '#ffffff' : fila.color);
+        if (fila.hollow) {
+          punto.setAttribute('stroke', fila.color);
+          punto.setAttribute('stroke-width', '1.5');
+        }
         g.appendChild(punto);
 
         const label = doc.createElementNS(NS, 'text');
@@ -1111,6 +1124,54 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     return resp.text();
   }
 
+  estaSeleccionado(lote: LoteEstado): boolean {
+    return lote.id != null
+      && this.seleccionadosProforma().some(x => x.idLote === lote.id);
+  }
+
+  seleccionarParaProforma(lote: LoteEstado): void {
+    if (!lote.id) return;
+    if (this.estaSeleccionado(lote)) {
+      this.seleccionadosProforma.update(lista =>
+        lista.filter(x => x.idLote !== lote.id));
+      return;
+    }
+    const item: LoteProformaSeleccion = {
+      idLote: lote.id,
+      idEmpresa: lote.idEmpresa,
+      idProyecto: lote.idProyecto,
+      precio: Number(lote.precio ?? 0),
+      inicial: Number(lote.inicial ?? 0),
+      numCuotas: Number(lote.numCuotas ?? 0),
+      manzana: lote.manzana,
+      numero: lote.numero
+    };
+    this.seleccionadosProforma.update(lista => [...lista, item]);
+  }
+
+  private actualizarSeleccionProforma(lote: LoteEstado): void {
+    if (!lote.id) return;
+    this.seleccionadosProforma.update(lista => lista.map(x =>
+      x.idLote === lote.id
+        ? {
+            ...x,
+            precio: Number(lote.precio ?? 0),
+            inicial: Number(lote.inicial ?? 0),
+            numCuotas: Number(lote.numCuotas ?? 0)
+          }
+        : x));
+  }
+
+  limpiarSeleccionProforma(): void {
+    this.seleccionadosProforma.set([]);
+  }
+
+  emitirProforma(): void {
+    const lotes = this.seleccionadosProforma();
+    if (!lotes.length) return;
+    this.nuevaProforma.emit(lotes.map(x => ({ ...x })));
+    this.limpiarSeleccionProforma();
+  }
   private estaDisponible(zona: Zona): boolean {
     return zona.estado === 'DISPONIBLE' && !zona.lote.ventaActiva;
   }
