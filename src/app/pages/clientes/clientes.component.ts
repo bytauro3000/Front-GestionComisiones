@@ -112,10 +112,6 @@ export class ClientesComponent implements OnInit {
   async guardar(): Promise<void> {
     if (this.guardando) return;
 
-    if (!this.form.numDocumento || !this.form.numDocumento.trim()) {
-      this.alert.toastWarning('El número de documento es obligatorio');
-      return;
-    }
     if (!this.form.nombres || !this.form.nombres.trim()) {
       this.alert.toastWarning('Los nombres son obligatorios');
       return;

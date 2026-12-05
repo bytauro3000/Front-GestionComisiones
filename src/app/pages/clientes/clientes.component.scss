@@ -199,3 +199,14 @@ $row-gap: 12px;      // gap entre las dos columnas
     height: 44px;
   }
 }
+
+/* Tipo Doc. y N° Doc. en la misma fila, con separación clara */
+.form-row.persona-doc-row {
+  gap: 14px;
+}
+
+@media (max-width: $bp-sm) {
+  .form-row.persona-doc-row {
+    gap: 14px;
+  }
+}
