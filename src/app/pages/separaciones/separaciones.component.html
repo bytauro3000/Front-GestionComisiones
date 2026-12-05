@@ -152,6 +152,7 @@
       </div>
       <div class="modal-body">
 
+        @if (mostrarDatosCliente) {
         <h4 class="seccion-titulo">Cliente</h4>
         <div class="form-row form-row-single">
           <div class="form-field">
@@ -188,12 +189,13 @@
             <input type="tel" [(ngModel)]="form.clienteTelefono" maxlength="20" placeholder="Ej. 987654321">
           </div>
         </div>
+        }
 
         @if (!esAsociado) {
           <div class="form-row form-row-single">
             <div class="form-field">
               <label>Vendedor</label>
-              <select [(ngModel)]="form.idVendedorAsociado">
+              <select [(ngModel)]="form.idVendedorAsociado" (ngModelChange)="onVendedorChange()">
                 <option [ngValue]="null">Otro vendedor</option>
                 @if (idJefe != null) {
                   <option [ngValue]="idJefe">Yo (jefe)</option>
@@ -207,8 +209,10 @@
         }
 
         <div class="preset-row">
-          @for (p of presets; track p.dias) {
-            <button type="button" class="preset-chip" (click)="aplicarPreset(p)">
+          @for (p of presets; track p.etiqueta) {
+            <button type="button" class="preset-chip"
+                    [class.active]="presetSeleccionado === (p.meses ? 'mes' : p.dias)"
+                    (click)="aplicarPreset(p)">
               {{ p.etiqueta }} · {{ simboloMoneda() }}{{ p.monto }}
             </button>
           }
@@ -335,13 +339,7 @@
           <p class="nota-info">Los lotes no se editan. Para cambiarlos, anula esta separación y crea una nueva.</p>
         }
 
-        <div class="form-row">
-          <div class="form-field">
-            <label class="check-label">
-              <input type="checkbox" [(ngModel)]="form.ajena">
-              <span>La separación la hizo <strong>otro vendedor</strong></span>
-            </label>
-          </div>
+        <div class="form-row form-row-single">
           <div class="form-field">
             <label>Nota (opcional)</label>
             <input type="text" [(ngModel)]="form.nota" maxlength="300" placeholder="Observaciones">

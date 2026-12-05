@@ -77,13 +77,16 @@ export class SeparacionesComponent implements OnInit {
 
   readonly diasAviso = 3;
 
-  readonly presets = [
+  readonly presets: Array<{
+    dias?: number; meses?: number; monto: number; etiqueta: string;
+  }> = [
     { dias: 15, monto: 50, etiqueta: '15 días' },
     { meses: 1, monto: 100, etiqueta: '1 mes' }
   ];
 
   /** Si el plazo se eligió por mes calendario, se conserva esa unidad al recalcular. */
   private plazoEnMeses = 0;
+  presetSeleccionado: string | null = null;
 
   constructor(
     private loteService: LoteService,
@@ -222,6 +225,8 @@ export class SeparacionesComponent implements OnInit {
     this.separacionEditando = null;
     this.form = this.formVacio();
     this.form.fechaSeparacion = this.hoy();
+    this.form.ajena = !this.esAsociado;
+    this.onVendedorChange();
     this.aplicarPreset(this.presets[1]);
     this.modalAbierto = true;
   }
@@ -373,7 +378,16 @@ export class SeparacionesComponent implements OnInit {
     }
   }
 
+  get mostrarDatosCliente(): boolean {
+    return this.esAsociado || this.form.idVendedorAsociado != null;
+  }
+
+  onVendedorChange(): void {
+    this.form.ajena = !this.esAsociado && this.form.idVendedorAsociado == null;
+  }
+
   aplicarPreset(p: { dias?: number; meses?: number; monto: number }): void {
+    this.presetSeleccionado = p.meses ? 'mes' : String(p.dias);
     this.plazoEnMeses = p.meses ?? 0;
     this.form.plazoDias = p.dias ?? (p.meses ? 30 : null);
     this.form.monto = p.monto;
@@ -381,6 +395,7 @@ export class SeparacionesComponent implements OnInit {
   }
 
   onPlazoChange(): void {
+    this.presetSeleccionado = null;
     this.plazoEnMeses = 0;
     this.recalcularVence();
   }
@@ -404,6 +419,7 @@ export class SeparacionesComponent implements OnInit {
 
   /** Si se edita "Hasta", actualiza el plazo en días. */
   onVenceChange(): void {
+    this.presetSeleccionado = null;
     this.plazoEnMeses = 0;
     const dias = this.diasEntre(this.form.fechaSeparacion, this.form.fechaVence);
     if (dias != null && dias > 0) {
@@ -445,6 +461,12 @@ export class SeparacionesComponent implements OnInit {
       return;
     }
 
+    if (this.mostrarDatosCliente
+        && (!this.form.clienteNombres?.trim() || !this.form.clienteApellidos?.trim())) {
+      this.alert.toastWarning('Los nombres y apellidos del cliente son obligatorios');
+      return;
+    }
+
     const fechaBase = this.form.fechaSeparacion || this.hoy();
     if (this.form.fechaVence < fechaBase) {
       this.alert.toastWarning('La fecha de vencimiento no puede ser anterior a la separación');
@@ -455,8 +477,14 @@ export class SeparacionesComponent implements OnInit {
       return;
     }
 
-    const clienteNombres = [this.form.clienteNombres, this.form.clienteApellidos]
-      .filter(v => v && v.trim()).join(' ').trim() || undefined;
+    const clienteNombres = this.mostrarDatosCliente
+      ? ([this.form.clienteNombres, this.form.clienteApellidos]
+          .filter(v => v && v.trim()).join(' ').trim() || undefined)
+      : undefined;
+    const clienteDocumento = this.mostrarDatosCliente
+      ? (this.form.clienteDocumento?.trim() || undefined) : undefined;
+    const clienteTelefono = this.mostrarDatosCliente
+      ? (this.form.clienteTelefono?.trim() || undefined) : undefined;
 
     if (this.modoEdicion && this.separacionEditando) {
       this.guardando = true;
@@ -464,8 +492,8 @@ export class SeparacionesComponent implements OnInit {
         fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
         fechaVence: this.form.fechaVence,
         clienteNombres,
-        clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
-        clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
+        clienteDocumento,
+        clienteTelefono,
         monto: Number(this.form.monto),
         plazoDias: this.form.plazoDias,
         moneda: this.form.moneda,
@@ -499,8 +527,8 @@ export class SeparacionesComponent implements OnInit {
       fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
       fechaVence: this.form.fechaVence,
       clienteNombres,
-      clienteDocumento: this.form.clienteDocumento?.trim() || undefined,
-      clienteTelefono: this.form.clienteTelefono?.trim() || undefined,
+      clienteDocumento,
+      clienteTelefono,
       monto: Number(this.form.monto),
       plazoDias: this.form.plazoDias,
       moneda: this.form.moneda,
