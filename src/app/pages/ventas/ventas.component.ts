@@ -438,11 +438,31 @@ export class VentasComponent implements OnInit {
 
   private loteCoincide(l: Lote, texto: string): boolean {
     if (!texto) return true;
-    const t = texto.toLowerCase();
-    return (l.manzana || '').toLowerCase().includes(t) ||
-      (l.numero || '').toLowerCase().includes(t) ||
-      (l.descripcion || '').toLowerCase().includes(t) ||
-      (l.proyecto || '').toLowerCase().includes(t);
+
+    const sinAcentos = (v: string) => (v || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    const soloAlfanum = (v: string) => sinAcentos(v).replace(/[^a-z0-9]/g, '');
+    // Quita palabras como "mz", "lt", "manzana", "lote" y separadores:
+    // "B 15", "B15", "B-15", "Mz.B Lt.15" => "b15"
+    const limpiarConsulta = (v: string) => sinAcentos(v)
+      .replace(/manzana|mza|mz|lotes|lote|lt/g, '')
+      .replace(/[^a-z0-9]/g, '');
+
+    const q = limpiarConsulta(texto);
+    if (!q) return true;
+
+    const mz = soloAlfanum(l.manzana || '');
+    const num = soloAlfanum(String(l.numero ?? ''));
+    const combinado = `${mz}${num}`;
+
+    if (combinado.includes(q) || `${num}${mz}`.includes(q)) return true;
+    if (mz.includes(q) || num.includes(q)) return true;
+
+    const desc = sinAcentos(l.descripcion || '');
+    const proy = sinAcentos(l.proyecto || '');
+    return desc.includes(sinAcentos(texto)) || proy.includes(sinAcentos(texto));
   }
 
   // ── Clientes (multi-selección) ────────────────────────────────────────────
