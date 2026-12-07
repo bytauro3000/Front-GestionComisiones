@@ -102,18 +102,23 @@ export class ComprobantesComponent implements OnInit {
     return this.pagosDisponibles.filter(p => p.idEmpresa === this.idEmpresaSeleccionada);
   }
 
-  get subtotalSeleccionado(): number {
+  private get sumaSeleccionada(): number {
     return this.pagosDeEmpresa
       .filter(p => this.pagoIds.includes(p.idPago))
       .reduce((acc, p) => acc + p.monto, 0);
   }
 
-  get igvSeleccionado(): number {
-    return Math.round(this.subtotalSeleccionado * 18) / 100;
+  /** El monto de las comisiones ya incluye IGV: el total es la suma. */
+  get totalSeleccionado(): number {
+    return Math.round(this.sumaSeleccionada * 100) / 100;
   }
 
-  get totalSeleccionado(): number {
-    return this.subtotalSeleccionado + this.igvSeleccionado;
+  get subtotalSeleccionado(): number {
+    return Math.round((this.totalSeleccionado / 1.18) * 100) / 100;
+  }
+
+  get igvSeleccionado(): number {
+    return Math.round((this.totalSeleccionado - this.subtotalSeleccionado) * 100) / 100;
   }
 
   // ── Emitir ─────────────────────────────────────────────────────────────────
