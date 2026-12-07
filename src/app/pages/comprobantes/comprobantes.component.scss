@@ -193,6 +193,18 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 
       strong { color: $primary; }
     }
+
+    &.detraccion {
+      color: #b45309;
+      strong { color: #b45309; }
+    }
+
+    &.nota {
+      display: block;
+      font-size: 0.72rem;
+      color: $gray-500;
+      margin-top: -4px;
+    }
   }
 }
 

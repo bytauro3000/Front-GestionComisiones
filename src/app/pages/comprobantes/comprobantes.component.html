@@ -185,6 +185,15 @@
                 <span>Total factura</span>
                 <strong>{{ totalSeleccionado | currency:'USD':'symbol-narrow':'1.0-2' }}</strong>
               </div>
+              @if (aplicaDetraccionSeleccionada) {
+                <div class="resumen-fila detraccion">
+                  <span>Detracción ({{ integ?.porcentajeDetraccion }}%)</span>
+                  <strong>{{ montoDetraccionSeleccionado | currency:'USD':'symbol-narrow':'1.0-2' }}</strong>
+                </div>
+                <div class="resumen-fila nota">
+                  <small>Se deposita aparte; no integra el total de la factura.</small>
+                </div>
+              }
             </div>
           }
         }

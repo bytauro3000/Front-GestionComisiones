@@ -121,9 +121,22 @@ export class ComprobantesComponent implements OnInit {
     return Math.round((this.totalSeleccionado - this.subtotalSeleccionado) * 100) / 100;
   }
 
+  /** Vista previa de detracción (misma regla que el backend). */
+  get aplicaDetraccionSeleccionada(): boolean {
+    const umbral = this.integ?.umbralDetraccion ?? 0;
+    return !!this.integ?.aplicarDetraccion && this.totalSeleccionado > umbral;
+  }
+
+  get montoDetraccionSeleccionado(): number {
+    if (!this.aplicaDetraccionSeleccionada) return 0;
+    const pct = this.integ?.porcentajeDetraccion ?? 0;
+    return Math.round(this.totalSeleccionado * pct) / 100;
+  }
+
   // ── Emitir ─────────────────────────────────────────────────────────────────
 
   abrirEmitir(): void {
+    this.cargarConfigDetraccion();
     this.pagoIds = [];
     this.conceptoExtra = '';
     this.fechaEmision = this.hoy;
@@ -242,6 +255,14 @@ export class ComprobantesComponent implements OnInit {
       error: (err) => {
         this.alert.toastError(err?.error?.mensaje || 'No se pudo descargar el PDF', 'Error');
       }
+    });
+  }
+
+  private cargarConfigDetraccion(): void {
+    if (this.integ) return;
+    this.integracionService.obtener().subscribe({
+      next: (config) => { this.integ = config; },
+      error: () => { /* sin configuración no se previsualiza la detracción */ }
     });
   }
 
