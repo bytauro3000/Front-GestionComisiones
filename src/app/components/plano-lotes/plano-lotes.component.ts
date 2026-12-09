@@ -1004,7 +1004,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   private async imagenDataUrl(bg: SVGSVGElement, anchoVb: number,
                               altoVb: number): Promise<string> {
     // Rasterizar el SVG directamente al tamaño final evita que se pixelee.
-    const maxSize = 2600;
+    const maxSize = 3000;
     const escala = Math.min(4, maxSize / Math.max(anchoVb, altoVb));
     const targetW = Math.round(anchoVb * escala);
     const targetH = Math.round(altoVb * escala);
