@@ -840,7 +840,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private async prepararSvgConEstados(): Promise<{
+  private async prepararSvgConEstados(resaltar?: Set<number>): Promise<{
     bg: SVGSVGElement; anchoVb: number; altoVb: number;
   }> {
     const v = this.vb();
@@ -862,16 +862,21 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const capa = doc.createElementNS(NS, 'g');
     for (const z of this.zonas()) {
-      if (!z.color) continue;
+      const resaltado = resaltar != null && z.loteId != null && resaltar.has(z.loteId);
+      const color = resaltado
+        ? { fill: 'rgba(37,99,235,0.55)', stroke: '#2563eb' }
+        : z.color;
+      if (!color) continue;
 
       const poly = doc.createElementNS(NS, 'polygon');
       poly.setAttribute('points', z.puntos);
-      poly.setAttribute('fill', z.color.fill);
-      poly.setAttribute('stroke', z.color.stroke);
-      poly.setAttribute('stroke-width', '1.5');
+      poly.setAttribute('fill', color.fill);
+      poly.setAttribute('stroke', color.stroke);
+      poly.setAttribute('stroke-width', resaltado ? '4' : '1.5');
       capa.appendChild(poly);
 
-      const inicial = this.inicialVendedor(z.lote);
+      // En la imagen para el cliente (proforma) no se muestran iniciales internas.
+      const inicial = resaltar == null ? this.inicialVendedor(z.lote) : null;
       if (inicial) {
         const circle = doc.createElementNS(NS, 'circle');
         circle.setAttribute('cx', String(z.centro[0]));
@@ -983,6 +988,47 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       'Villa Familia', c.vf, '#c7d2fe');
     dibujar(v[0] + v[2] - ancho - margen,
       v[1] + v[3] - alto - margen, 'Prudencia V', c.pv, '#fbcfe8');
+  }
+
+  /** Imagen PNG (data URL) del plano resaltando en azul los lotes cotizados. */
+  async generarImagenProforma(lotes: LoteProformaSeleccion[]): Promise<string | null> {
+    const ids = new Set<number>();
+    for (const l of lotes) {
+      if (l.idLote != null) ids.add(l.idLote);
+    }
+    if (!ids.size) return null;
+    const { bg, anchoVb, altoVb } = await this.prepararSvgConEstados(ids);
+    return await this.imagenDataUrl(bg, anchoVb, altoVb);
+  }
+
+  private async imagenDataUrl(bg: SVGSVGElement, anchoVb: number,
+                              altoVb: number): Promise<string> {
+    const svg = new XMLSerializer().serializeToString(bg);
+    const svgUrl = URL.createObjectURL(
+      new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+    const image = new Image();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error('No se pudo generar la imagen'));
+        image.src = svgUrl;
+      });
+      const maxSize = 1700;
+      const escala = Math.min(4, maxSize / Math.max(anchoVb, altoVb));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(anchoVb * escala);
+      canvas.height = Math.round(altoVb * escala);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('No se pudo crear el lienzo');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/png');
+    } finally {
+      URL.revokeObjectURL(svgUrl);
+    }
   }
 
   /** Genera una imagen PNG de alta resolución para compartir por WhatsApp. */

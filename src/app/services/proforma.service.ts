@@ -28,6 +28,8 @@ export interface Proforma {
   /** Token no adivinable para el enlace público del PDF. */
   publicToken?: string | null;
   observaciones?: string | null;
+  /** Imagen (data URL base64) del plano con los lotes cotizados resaltados. */
+  planoImagen?: string | null;
   estado?: string;
   numero?: string;
   fecha?: string;

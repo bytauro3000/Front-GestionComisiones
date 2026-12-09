@@ -475,6 +475,14 @@ export class LotesComponent implements OnInit, OnDestroy {
 
     this.proformaGuardando = true;
     try {
+      let planoImagen: string | null = null;
+      try {
+        planoImagen = await this.planoLotes?.generarImagenProforma(this.proformaSeleccion) ?? null;
+      } catch (e) {
+        console.error('No se pudo generar el plano para la proforma', e);
+        this.alert.toastWarning(
+          'No se pudo incluir el plano en el PDF de la proforma');
+      }
       const idCliente = await this.resolverClienteProforma();
       const dto: Proforma = {
         idCliente,
@@ -482,6 +490,7 @@ export class LotesComponent implements OnInit, OnDestroy {
         observaciones: this.proformaForm.observaciones.trim()
           ? this.proformaForm.observaciones.trim()
           : null,
+        planoImagen,
         detalles: validas.map(l => ({
           idLote: l.idLote,
           precioUnitario: Number(l.precio),
