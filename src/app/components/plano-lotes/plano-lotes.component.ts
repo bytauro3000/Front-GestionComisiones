@@ -1003,6 +1003,14 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private async imagenDataUrl(bg: SVGSVGElement, anchoVb: number,
                               altoVb: number): Promise<string> {
+    // Rasterizar el SVG directamente al tamaño final evita que se pixelee.
+    const maxSize = 2600;
+    const escala = Math.min(4, maxSize / Math.max(anchoVb, altoVb));
+    const targetW = Math.round(anchoVb * escala);
+    const targetH = Math.round(altoVb * escala);
+    bg.setAttribute('width', String(targetW));
+    bg.setAttribute('height', String(targetH));
+
     const svg = new XMLSerializer().serializeToString(bg);
     const svgUrl = URL.createObjectURL(
       new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
@@ -1013,18 +1021,16 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         image.onerror = () => reject(new Error('No se pudo generar la imagen'));
         image.src = svgUrl;
       });
-      const maxSize = 1700;
-      const escala = Math.min(4, maxSize / Math.max(anchoVb, altoVb));
       const canvas = document.createElement('canvas');
-      canvas.width = Math.round(anchoVb * escala);
-      canvas.height = Math.round(altoVb * escala);
+      canvas.width = targetW;
+      canvas.height = targetH;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('No se pudo crear el lienzo');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, targetW, targetH);
       return canvas.toDataURL('image/png');
     } finally {
       URL.revokeObjectURL(svgUrl);
@@ -1038,6 +1044,13 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
     try {
       const { bg, anchoVb, altoVb } = await this.prepararSvgConEstados();
+      const maxSize = 4096;
+      const escala = Math.min(4, maxSize / Math.max(anchoVb, altoVb));
+      const targetW = Math.round(anchoVb * escala);
+      const targetH = Math.round(altoVb * escala);
+      bg.setAttribute('width', String(targetW));
+      bg.setAttribute('height', String(targetH));
+
       const svg = new XMLSerializer().serializeToString(bg);
       const svgUrl = URL.createObjectURL(
         new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
@@ -1049,11 +1062,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         image.src = svgUrl;
       });
 
-      const maxSize = 4096;
-      const escala = Math.min(4, maxSize / Math.max(anchoVb, altoVb));
       const canvas = document.createElement('canvas');
-      canvas.width = Math.round(anchoVb * escala);
-      canvas.height = Math.round(altoVb * escala);
+      canvas.width = targetW;
+      canvas.height = targetH;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('No se pudo crear el lienzo');
 
@@ -1061,7 +1072,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, targetW, targetH);
       URL.revokeObjectURL(svgUrl);
 
       const blob = await new Promise<Blob>((resolve, reject) => {
