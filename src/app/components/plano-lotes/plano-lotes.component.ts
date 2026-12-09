@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
@@ -143,6 +144,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   @ViewChild('viewport') private viewport?: ElementRef<HTMLElement>;
   @ViewChild('canvas') private canvas?: ElementRef<HTMLElement>;
+  @ViewChild('inicialInput') private inicialInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('letrasInput') private letrasInput?: ElementRef<HTMLInputElement>;
 
   private readonly _lotes = signal<LoteEstado[]>([]);
 
@@ -235,8 +238,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly infoPos = signal({ x: 0, y: 0 });
   editandoInicial = false;
   editandoLetras = false;
-  valorInicial = 0;
-  valorLetras = 0;
+  valorInicial: number | string = 0;
+  valorLetras: number | string = 0;
+  omitirGuardadoBlur = false;
   guardandoFinanciamiento = false;
   errorFinanciamiento = '';
 
@@ -291,7 +295,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     private http: HttpClient,
-    private zone: NgZone
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef
   ) {
     effect(() => {
       if (this.cargando() || this.error()) return;
@@ -633,20 +638,26 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   editarInicial(lote: LoteEstado): void {
     if (!this.editable) return;
+    const actual = this.loteInfo() ?? lote;
     this.editandoInicial = true;
     this.editandoLetras = false;
-    this.valorInicial = Number(lote.inicial ?? 0);
-    this.valorLetras = Number(lote.numCuotas ?? 0);
+    this.valorInicial = Number(actual.inicial ?? 0);
+    this.valorLetras = Number(actual.numCuotas ?? 0);
     this.errorFinanciamiento = '';
+    this.cdr.detectChanges();
+    this.enfocarAlFinal(this.inicialInput);
   }
 
   editarLetras(lote: LoteEstado): void {
     if (!this.editable) return;
+    const actual = this.loteInfo() ?? lote;
     this.editandoLetras = true;
     this.editandoInicial = false;
-    this.valorInicial = Number(lote.inicial ?? 0);
-    this.valorLetras = Number(lote.numCuotas ?? 0);
+    this.valorInicial = Number(actual.inicial ?? 0);
+    this.valorLetras = Number(actual.numCuotas ?? 0);
     this.errorFinanciamiento = '';
+    this.cdr.detectChanges();
+    this.enfocarAlFinal(this.letrasInput);
   }
 
   cancelarEdicion(): void {
@@ -654,30 +665,51 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.editandoLetras = false;
     this.guardandoFinanciamiento = false;
     this.errorFinanciamiento = '';
+    this.omitirGuardadoBlur = false;
+  }
+
+  /** Al salir del campo (tocar otra parte) se guarda automáticamente. */
+  onEdicionBlur(lote: LoteEstado): void {
+    if (this.omitirGuardadoBlur) {
+      this.omitirGuardadoBlur = false;
+      return;
+    }
+    if (!this.editandoInicial && !this.editandoLetras) return;
+    this.guardarFinanciamiento(lote);
   }
 
   guardarFinanciamiento(lote: LoteEstado): void {
     if (!this.editable || this.guardandoFinanciamiento) return;
+    if (!this.editandoInicial && !this.editandoLetras) return;
 
-    const inicial = Number(this.valorInicial);
-    const letras = Number(this.valorLetras);
+    const base = this.loteInfo() ?? lote;
+    const editandoInicial = this.editandoInicial;
+    const editandoLetras = this.editandoLetras;
+    let inicial = this.aNumero(this.valorInicial);
+    let letras = this.aNumero(this.valorLetras);
 
-    if (!Number.isFinite(inicial) || inicial < 0) {
+    if (editandoInicial && (!Number.isFinite(inicial) || inicial < 0)) {
       this.errorFinanciamiento = 'Ingrese una inicial válida';
       return;
     }
-    if (!Number.isInteger(letras) || letras < 1 || letras > 170) {
+    if (editandoLetras
+        && (!Number.isInteger(letras) || letras < 1 || letras > 170)) {
       this.errorFinanciamiento = 'La cantidad de letras debe estar entre 1 y 170';
       return;
     }
-    if (lote.precio != null && inicial > Number(lote.precio)) {
+
+    // El campo que no se está editando conserva su valor actual.
+    if (!editandoInicial) inicial = Number(base.inicial ?? 0);
+    if (!editandoLetras) letras = Number(base.numCuotas ?? 0);
+
+    if (base.precio != null && inicial > Number(base.precio)) {
       this.errorFinanciamiento = 'La inicial no puede superar el costo total';
       return;
     }
 
-    const saldo = Math.max(0, Number(lote.precio ?? 0) - inicial);
+    const saldo = Math.max(0, Number(base.precio ?? 0) - inicial);
     const nuevo: LoteEstado = {
-      ...lote,
+      ...base,
       inicial,
       numCuotas: letras,
       saldo
@@ -686,6 +718,22 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     this.actualizarSeleccionProforma(nuevo);
     this.guardandoFinanciamiento = false;
     this.cancelarEdicion();
+  }
+
+  private aNumero(valor: number | string | null | undefined): number {
+    return Number(String(valor ?? '').replace(',', '.'));
+  }
+
+  private enfocarAlFinal(ref?: ElementRef<HTMLInputElement>): void {
+    const el = ref?.nativeElement;
+    if (!el) return;
+    el.focus();
+    const fin = el.value.length;
+    try {
+      el.setSelectionRange(fin, fin);
+    } catch {
+      // Algunos navegadores no permiten setSelectionRange en ciertos tipos.
+    }
   }
   formatearMonto(valor?: number | null, sinDecimales = false): string {
     if (valor == null || !Number.isFinite(Number(valor))) return '—';
@@ -1193,15 +1241,17 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         lista.filter(x => x.idLote !== lote.id));
       return;
     }
+    const actual = this.loteInfo();
+    const base = actual && actual.id === lote.id ? actual : lote;
     const item: LoteProformaSeleccion = {
-      idLote: lote.id,
-      idEmpresa: lote.idEmpresa,
-      idProyecto: lote.idProyecto,
-      precio: Number(lote.precio ?? 0),
-      inicial: Number(lote.inicial ?? 0),
-      numCuotas: Number(lote.numCuotas ?? 0),
-      manzana: lote.manzana,
-      numero: lote.numero
+      idLote: base.id!,
+      idEmpresa: base.idEmpresa,
+      idProyecto: base.idProyecto,
+      precio: Number(base.precio ?? 0),
+      inicial: Number(base.inicial ?? 0),
+      numCuotas: Number(base.numCuotas ?? 0),
+      manzana: base.manzana,
+      numero: base.numero
     };
     this.seleccionadosProforma.update(lista => [...lista, item]);
   }
