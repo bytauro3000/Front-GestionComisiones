@@ -1019,12 +1019,12 @@ export class LotesComponent implements OnInit, OnDestroy {
 
   confirmarSeparar(): void {
     if (!this.loteSeparando || this.separando) return;
-    if (!this.sepFechaVence) {
+    if (!this.sepAjena && !this.sepFechaVence) {
       this.alert.toastWarning('Indique la fecha de vencimiento');
       return;
     }
     const dto: LoteSeparacion = {
-      fechaVence: this.sepFechaVence,
+      fechaVence: this.sepAjena ? undefined : this.sepFechaVence,
       monto: this.sepMonto ?? undefined,
       ajena: this.sepAjena,
       nota: this.sepNota?.trim() || undefined
@@ -1035,7 +1035,7 @@ export class LotesComponent implements OnInit, OnDestroy {
         this.separando = false;
         this.cerrarSeparar();
         this.alert.success(
-          this.sepAjena ? 'Separación ajena registrada' : 'Lote separado');
+          this.sepAjena ? 'Separación externa registrada' : 'Lote separado');
         this.lotes = this.lotes.map(l => l.id === actualizado.id ? actualizado : l);
         this.lotesVersion++;
       },

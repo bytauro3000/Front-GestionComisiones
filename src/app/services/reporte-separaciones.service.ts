@@ -16,6 +16,7 @@ export interface ReporteSeparacionResumen {
   separaciones: number;
   vencidas: number;
   porVencer: number;
+  externas: number;
   montoUsd: number;
   montoPen: number;
 }
@@ -24,8 +25,8 @@ export interface ReporteSeparacionFila {
   idSeparacion: number;
   numero: string;
   fechaSeparacion: string;
-  fechaVence: string;
-  diasRestantes: number;
+  fechaVence: string | null;
+  diasRestantes: number | null;
   plazoDias?: number | null;
   programa: string;
   manzana: string;
@@ -52,6 +53,7 @@ export interface ReporteSeparacionPrograma {
   separaciones: number;
   vencidas: number;
   porVencer: number;
+  externas: number;
   montoUsd: number;
   montoPen: number;
   filas: ReporteSeparacionFila[];

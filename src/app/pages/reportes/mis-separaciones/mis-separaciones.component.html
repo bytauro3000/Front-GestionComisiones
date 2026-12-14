@@ -80,7 +80,7 @@
         <span class="summary-icon icon-lots"><i class="fas fa-file-contract"></i></span>
         <small>Separaciones</small>
         <strong>{{ r.resumen.separaciones }}</strong>
-        <span>{{ r.resumen.lotes }} lote(s)</span>
+        <span>{{ r.resumen.lotes }} lote(s) · {{ r.resumen.externas }} externa(s)</span>
       </article>
       <article class="summary-card summary-danger">
         <span class="summary-icon icon-danger"><i class="fas fa-triangle-exclamation"></i></span>
@@ -126,7 +126,7 @@
           <header class="program-header">
             <div>
               <h2>{{ p.programa }}</h2>
-              <span>{{ p.lotes }} lote(s) · {{ p.separaciones }} recibo(s)</span>
+              <span>{{ p.lotes }} lote(s) · {{ p.separaciones }} recibo(s) · {{ p.externas }} externa(s)</span>
             </div>
             <div class="program-totals">
               <span>Vencidas <strong>{{ p.vencidas }}</strong></span>

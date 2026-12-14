@@ -263,7 +263,9 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   }
 
   porVencer(s: Separacion): boolean {
-    return this.estaVigente(s)
+    return !s.ajena
+      && !!s.fechaVence
+      && this.estaVigente(s)
       && this.diasRestantes(s.fechaVence) <= this.diasAviso;
   }
 
@@ -276,6 +278,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   get avisosPorVencer(): AvisoSeparacion[] {
     const avisos: AvisoSeparacion[] = [];
     for (const separacion of this.separaciones) {
+      if (separacion.ajena || !separacion.fechaVence) continue;
       if (!this.estaVigente(separacion)) continue;
       const dias = this.diasRestantes(separacion.fechaVence);
       if (dias > this.diasAviso) continue;
@@ -301,7 +304,8 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     this.separacionEditando = null;
     this.form = this.formVacio();
     this.form.fechaSeparacion = this.hoy();
-    this.form.ajena = !this.esAsociado;
+    this.form.idVendedorAsociado = this.esAsociado ? null : this.idJefe;
+    this.form.ajena = false;
     this.onVendedorChange();
     this.aplicarPreset(this.presets[1]);
     this.modalAbierto = true;
@@ -323,7 +327,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       moneda: (s.moneda === 'PEN' ? 'PEN' : 'USD'),
       ajena: s.ajena,
       nota: s.nota || '',
-      idVendedorAsociado: s.idVendedorAsociado ?? null,
+      idVendedorAsociado: s.ajena ? null : (s.idVendedorAsociado ?? this.idJefe),
       filas: (s.lotes || []).map(l => ({
         idProyecto: this.loteDe(l.idLote)?.idProyecto ?? null,
         idLote: l.idLote,
@@ -487,7 +491,24 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   }
 
   onVendedorChange(): void {
-    this.form.ajena = !this.esAsociado && this.form.idVendedorAsociado == null;
+    if (this.esAsociado) {
+      this.form.ajena = false;
+      return;
+    }
+    const externa = this.form.idVendedorAsociado == null;
+    this.form.ajena = externa;
+    if (externa) {
+      this.form.clienteNombres = '';
+      this.form.clienteApellidos = '';
+      this.form.clienteDocumento = '';
+      this.form.clienteTelefono = '';
+      this.form.fechaVence = '';
+      this.form.plazoDias = null;
+      this.presetSeleccionado = null;
+      this.plazoEnMeses = 0;
+    } else if (!this.form.fechaVence) {
+      this.aplicarPreset(this.presets[0]);
+    }
   }
 
   presetKey(p: { dias?: number; meses?: number }): string {
@@ -560,7 +581,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
 
   confirmar(): void {
     if (this.guardando) return;
-    if (!this.form.fechaVence) {
+    if (!this.form.ajena && !this.form.fechaVence) {
       this.alert.toastWarning('Indique la fecha de vencimiento');
       return;
     }
@@ -576,13 +597,15 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     }
 
     const fechaBase = this.form.fechaSeparacion || this.hoy();
-    if (this.form.fechaVence < fechaBase) {
-      this.alert.toastWarning('La fecha de vencimiento no puede ser anterior a la separación');
-      return;
-    }
-    if (this.form.fechaVence > this.sumarDias(fechaBase, 46)) {
-      this.alert.toastWarning('La separación no puede superar 1 mes y 15 días');
-      return;
+    if (!this.form.ajena) {
+      if (this.form.fechaVence < fechaBase) {
+        this.alert.toastWarning('La fecha de vencimiento no puede ser anterior a la separación');
+        return;
+      }
+      if (this.form.fechaVence > this.sumarDias(fechaBase, 46)) {
+        this.alert.toastWarning('La separación no puede superar 1 mes y 15 días');
+        return;
+      }
     }
 
     for (const fila of this.form.filas) {
@@ -616,12 +639,12 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       this.guardando = true;
       this.separacionService.editar(this.separacionEditando.id, {
         fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
-        fechaVence: this.form.fechaVence,
+        fechaVence: this.form.ajena ? undefined : this.form.fechaVence,
         clienteNombres,
         clienteDocumento,
         clienteTelefono,
         monto: Number(this.form.monto),
-        plazoDias: this.form.plazoDias,
+        plazoDias: this.form.ajena ? undefined : this.form.plazoDias,
         moneda: this.form.moneda,
         nota: this.form.nota?.trim() || undefined,
         ajena: this.form.ajena,
@@ -662,12 +685,12 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     this.guardando = true;
     this.separacionService.crear({
       fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
-      fechaVence: this.form.fechaVence,
+      fechaVence: this.form.ajena ? undefined : this.form.fechaVence,
       clienteNombres,
       clienteDocumento,
       clienteTelefono,
       monto: Number(this.form.monto),
-      plazoDias: this.form.plazoDias,
+      plazoDias: this.form.ajena ? undefined : this.form.plazoDias,
       moneda: this.form.moneda,
       nota: this.form.nota?.trim() || undefined,
       ajena: this.form.ajena,
@@ -854,7 +877,11 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   }
 
   vendedorLabel(s: Separacion): string {
-    return s.vendedorNombre || 'Otro vendedor';
+    return s.ajena ? 'Vendedor externo' : (s.vendedorNombre || 'Yo (jefe)');
+  }
+
+  sinVencimiento(s: Separacion): boolean {
+    return s.ajena || !s.fechaVence;
   }
 
   plazoLabel(s: Separacion): string {

@@ -40,7 +40,7 @@ export interface Lote {
 }
 
 export interface LoteSeparacion {
-  fechaVence: string;
+  fechaVence?: string | null;
   monto?: number;
   ajena: boolean;
   cliente?: string;

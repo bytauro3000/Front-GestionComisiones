@@ -292,20 +292,22 @@
           <span class="separacion-precio">{{ loteSeparando.precio | currency:'USD':'symbol-narrow':'1.0-2' }}</span>
         </div>
 
-        <div class="form-field">
-          <label>Plazo de la separación *</label>
-          <div class="preset-row">
-            @for (p of separacionPresets; track p.dias) {
-              <button type="button" class="preset-chip"
-                      [class.activa]="sepFechaVence === fechaDesde(p.dias)"
-                      (click)="aplicarPreset(p)">
-                {{ p.etiqueta }}
-              </button>
-            }
+        @if (!sepAjena) {
+          <div class="form-field">
+            <label>Plazo de la separación *</label>
+            <div class="preset-row">
+              @for (p of separacionPresets; track p.dias) {
+                <button type="button" class="preset-chip"
+                        [class.activa]="sepFechaVence === fechaDesde(p.dias)"
+                        (click)="aplicarPreset(p)">
+                  {{ p.etiqueta }}
+                </button>
+              }
+            </div>
+            <input type="date" [(ngModel)]="sepFechaVence" class="input-fecha">
+            <small class="field-hint">La separación vence y el lote vuelve a DISPONIBLE.</small>
           </div>
-          <input type="date" [(ngModel)]="sepFechaVence" class="input-fecha">
-          <small class="field-hint">La separación vence y el lote vuelve a DISPONIBLE.</small>
-        </div>
+        }
 
         <div class="form-field">
           <label>Monto pagado por la separación</label>
@@ -316,11 +318,11 @@
         <div class="form-field">
           <label class="check-label">
             <input type="checkbox" [(ngModel)]="sepAjena">
-            <span>La separación la hizo <strong>otro vendedor</strong> (me la informó la oficina)</span>
+            <span>La separación la hizo un <strong>vendedor externo</strong> (oficina)</span>
           </label>
           <small class="field-hint">
             @if (sepAjena) {
-              El lote queda bloqueado: no podré venderlo mientras la separación esté vigente.
+              No se registran cliente ni vencimiento. Se libera cuando la oficina quite el lote del plano actualizado.
             } @else {
               Es mi separación: puedo venderle el lote a mi cliente dentro del plazo.
             }
