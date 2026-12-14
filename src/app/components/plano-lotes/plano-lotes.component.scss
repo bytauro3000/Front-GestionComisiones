@@ -267,8 +267,8 @@ circle {
 .plano-leyenda-interna {
   position: absolute;
   z-index: 6;
-  width: 158px;
-  padding: 8px 10px;
+  width: 136px;
+  padding: 8px 9px;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.96);
@@ -288,7 +288,7 @@ circle {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
   }
 
   b {
@@ -381,8 +381,19 @@ circle {
   }
 
   .plano-leyenda-interna {
-    width: 145px;
-    font-size: 0.62rem;
+    width: 104px;
+    padding: 6px 7px;
+    font-size: 0.58rem;
+    line-height: 1.5;
+
+    strong {
+      font-size: 0.64rem;
+    }
+
+    span {
+      gap: 3px;
+      white-space: nowrap;
+    }
   }
 }
 
