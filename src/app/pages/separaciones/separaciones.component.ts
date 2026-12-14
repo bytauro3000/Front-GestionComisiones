@@ -310,11 +310,12 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   abrirEditar(s: Separacion): void {
     this.modoEdicion = true;
     this.separacionEditando = s;
+    const nombre = this.dividirNombreCompleto(s.clienteNombres);
     this.form = {
       fechaSeparacion: s.fechaSeparacion || this.hoy(),
       fechaVence: s.fechaVence || '',
-      clienteNombres: this.nombresSinApellidos(s.clienteNombres),
-      clienteApellidos: '',
+      clienteNombres: nombre.nombres,
+      clienteApellidos: nombre.apellidos,
       clienteDocumento: s.clienteDocumento || '',
       clienteTelefono: s.clienteTelefono || '',
       monto: s.monto,
@@ -335,9 +336,22 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** El nombre del cliente viene completo; para editar dejamos el nombre tal cual. */
-  private nombresSinApellidos(nombre?: string | null): string {
-    return nombre || '';
+  private dividirNombreCompleto(nombre?: string | null): {
+    nombres: string;
+    apellidos: string;
+  } {
+    const partes = (nombre || '').trim().split(/\s+/).filter(Boolean);
+    if (partes.length === 0) return { nombres: '', apellidos: '' };
+    if (partes.length === 1) return { nombres: partes[0], apellidos: '' };
+    if (partes.length === 2) {
+      return { nombres: partes[0], apellidos: partes[1] };
+    }
+
+    const corte = partes.length - 2;
+    return {
+      nombres: partes.slice(0, corte).join(' '),
+      apellidos: partes.slice(corte).join(' ')
+    };
   }
 
   empresaNombre(idEmpresa?: number): string {
