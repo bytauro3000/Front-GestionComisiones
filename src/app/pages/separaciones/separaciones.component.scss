@@ -774,3 +774,41 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     height: 340px;
   }
 }
+
+.fila-lote.fila-lote-condiciones {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.2fr) 150px 130px minmax(150px, 1fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.condiciones-lote {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    color: $dark;
+    font-size: 0.88rem;
+  }
+
+  span {
+    overflow: hidden;
+    color: $gray-500;
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 760px) {
+  .fila-lote.fila-lote-condiciones {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .condiciones-lote,
+  .fila-lote.fila-lote-condiciones .fila-lote-resumen {
+    grid-column: 1 / -1;
+  }
+}

@@ -72,6 +72,7 @@ export interface SeparacionEditar {
   nota?: string | null;
   ajena: boolean;
   idVendedorAsociado?: number | null;
+  lotes?: SeparacionLoteCrear[];
 }
 
 @Injectable({ providedIn: 'root' })

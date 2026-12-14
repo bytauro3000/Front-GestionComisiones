@@ -342,15 +342,43 @@
         </div>
         } @else {
           <h4 class="seccion-titulo"><i class="fas fa-map-pin"></i> Lotes</h4>
-          <ul class="lotes-readonly">
-            @for (l of (separacionEditando?.lotes || []); track l.idLote) {
-              <li>
-                <strong>Mz.{{ l.manzana }} Lt.{{ l.numero }}</strong>
-                <span>{{ l.programa }}</span>
-              </li>
+          <div class="detalles-block">
+            @for (l of (separacionEditando?.lotes || []); track l.idLote; let i = $index) {
+              <div class="fila-lote fila-lote-condiciones">
+                <div class="condiciones-lote">
+                  <strong>Mz. {{ l.manzana }} Lt. {{ l.numero }}</strong>
+                  <span>{{ programaAbreviado(l) }}</span>
+                </div>
+                <div class="campo-monto">
+                  <span class="campo-label">Inicial</span>
+                  <div class="campo-precio">
+                    <input type="text" appCurrencyFormatter currencySymbol="$ "
+                           [(ngModel)]="form.filas[i].inicial" placeholder="$ 0.00">
+                  </div>
+                </div>
+                <div class="campo-monto">
+                  <span class="campo-label">Cantidad de letras</span>
+                  <div class="campo-numero">
+                    <input type="number" min="0" max="170" step="1"
+                           [(ngModel)]="form.filas[i].numCuotas" placeholder="150">
+                  </div>
+                </div>
+                <div class="fila-lote-resumen">
+                  <span>Precio: <strong>{{ formatearMoneda(l.precio) }}</strong></span>
+                  <span>Saldo: <strong>{{ formatearMoneda((l.precio || 0) - (form.filas[i].inicial || 0)) }}</strong></span>
+                  @if (cuotaMensualFila(form.filas[i]) > 0) {
+                    <span>Cuota: <strong>{{ formatearMoneda(cuotaMensualFila(form.filas[i])) }}</strong></span>
+                  }
+                </div>
+              </div>
             }
-          </ul>
-          <p class="nota-info">Los lotes no se editan. Para cambiarlos, anula esta separación y crea una nueva.</p>
+          </div>
+          <div class="sep-totales">
+            <span>Total: <strong>{{ formatearMoneda(totalPrecio) }}</strong></span>
+            <span>Inicial: <strong>{{ formatearMoneda(totalInicial) }}</strong></span>
+            <span>Saldo: <strong>{{ formatearMoneda(totalSaldo) }}</strong></span>
+          </div>
+          <p class="nota-info">Puedes ajustar la inicial y la cantidad de letras. Los lotes del recibo no se cambian.</p>
         }
 
         <div class="form-row form-row-single">

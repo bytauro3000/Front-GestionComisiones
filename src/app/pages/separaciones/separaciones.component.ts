@@ -324,8 +324,19 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       ajena: s.ajena,
       nota: s.nota || '',
       idVendedorAsociado: s.idVendedorAsociado ?? null,
-      filas: [this.filaVacia()]
+      filas: (s.lotes || []).map(l => ({
+        idProyecto: this.loteDe(l.idLote)?.idProyecto ?? null,
+        idLote: l.idLote,
+        precio: l.precio ?? null,
+        inicial: l.inicial ?? null,
+        numCuotas: l.numCuotas ?? null,
+        areaM2: l.areaM2 ?? null,
+        precioM2: l.precioM2 ?? null
+      }))
     };
+    if (!this.form.filas.length) {
+      this.form.filas = [this.filaVacia()];
+    }
     this.modalAbierto = true;
   }
 
@@ -574,6 +585,24 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       return;
     }
 
+    for (const fila of this.form.filas) {
+      if (fila.idLote == null) continue;
+      if (fila.inicial != null && Number(fila.inicial) < 0) {
+        this.alert.toastWarning('La inicial no puede ser negativa');
+        return;
+      }
+      if (fila.precio != null && fila.inicial != null
+          && Number(fila.inicial) > Number(fila.precio)) {
+        this.alert.toastWarning('La inicial no puede superar el precio del lote');
+        return;
+      }
+      if (fila.numCuotas != null
+          && (Number(fila.numCuotas) < 0 || Number(fila.numCuotas) > 170)) {
+        this.alert.toastWarning('La cantidad de letras debe estar entre 0 y 170');
+        return;
+      }
+    }
+
     const clienteNombres = this.mostrarDatosCliente
       ? ([this.form.clienteNombres, this.form.clienteApellidos]
           .filter(v => v && v.trim()).join(' ').trim() || undefined)
@@ -596,7 +625,14 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
         moneda: this.form.moneda,
         nota: this.form.nota?.trim() || undefined,
         ajena: this.form.ajena,
-        idVendedorAsociado: this.esAsociado ? undefined : this.form.idVendedorAsociado
+        idVendedorAsociado: this.esAsociado ? undefined : this.form.idVendedorAsociado,
+        lotes: this.form.filas
+          .filter(f => f.idLote != null)
+          .map(f => ({
+            idLote: f.idLote!,
+            inicial: f.inicial != null ? Number(f.inicial) : undefined,
+            numCuotas: f.numCuotas != null ? Number(f.numCuotas) : undefined
+          }))
       }).subscribe({
         next: () => {
           this.guardando = false;
