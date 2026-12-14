@@ -18,6 +18,19 @@
   }
 }
 
+.plano-logo {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 8;
+  width: clamp(100px, 14vw, 175px);
+  max-height: 58px;
+  object-fit: contain;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.16));
+}
+
 .plano-canvas {
   position: absolute;
   left: 50%;
@@ -216,7 +229,7 @@ circle {
 
 .plano-capas {
   position: absolute;
-  top: 10px;
+  top: 72px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
@@ -364,7 +377,7 @@ circle {
 
 @media (max-width: 600px) {
   .leyenda-vf {
-    top: 52px;
+    top: 60px;
   }
 
   .plano-leyenda-interna {
@@ -443,5 +456,16 @@ circle {
     border: 1px solid #16a34a;
     background: #16a34a;
     color: #fff;
+  }
+}
+@media (max-width: 600px) {
+  .plano-logo {
+    top: 6px;
+    width: 92px;
+    max-height: 48px;
+  }
+
+  .plano-capas {
+    top: 58px;
   }
 }

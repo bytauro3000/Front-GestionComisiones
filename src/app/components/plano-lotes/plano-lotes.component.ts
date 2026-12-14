@@ -129,6 +129,10 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Output() nuevaProforma = new EventEmitter<LoteProformaSeleccion[]>();
   readonly seleccionadosProforma = signal<LoteProformaSeleccion[]>([]);
 
+  readonly logoUrl =
+    'https://res.cloudinary.com/kqee6exq/image/upload/v1797204401/file_00000000d010820ea9751c028eb0755f.png';
+  private logoDataUrlCache: string | null | undefined;
+
   private readonly programaActual = signal('');
   private capaRequest = 0;
 
@@ -951,8 +955,70 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     bg.appendChild(capa);
     this.agregarLeyendaSvg(doc, bg, v);
+    await this.agregarLogoSvg(doc, bg, v);
 
     return { bg, anchoVb, altoVb };
+  }
+
+  private async agregarLogoSvg(doc: Document, bg: SVGSVGElement,
+                               v: [number, number, number, number]): Promise<void> {
+    const dataUrl = await this.logoDataUrl();
+    if (!dataUrl) return;
+
+    try {
+      const logo = await this.cargarImagen(dataUrl);
+      const maxW = Math.min(v[2] * 0.24, 220);
+      const maxH = Math.min(v[3] * 0.07, 82);
+      const ratio = logo.naturalWidth / logo.naturalHeight;
+      let ancho = maxW;
+      let alto = ancho / ratio;
+      if (alto > maxH) {
+        alto = maxH;
+        ancho = alto * ratio;
+      }
+
+      const image = doc.createElementNS('http://www.w3.org/2000/svg', 'image');
+      image.setAttribute('href', dataUrl);
+      image.setAttribute('x', String(v[0] + (v[2] - ancho) / 2));
+      image.setAttribute('y', String(v[1] + 16));
+      image.setAttribute('width', String(ancho));
+      image.setAttribute('height', String(alto));
+      image.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      bg.appendChild(image);
+    } catch {
+      // El plano debe generarse aunque el logo no esté disponible.
+    }
+  }
+
+  private async logoDataUrl(): Promise<string | null> {
+    if (this.logoDataUrlCache !== undefined) {
+      return this.logoDataUrlCache;
+    }
+    try {
+      const response = await fetch(this.logoUrl, { mode: 'cors', cache: 'force-cache' });
+      if (!response.ok) throw new Error('No se pudo cargar el logo');
+      const blob = await response.blob();
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      this.logoDataUrlCache = dataUrl || null;
+      return this.logoDataUrlCache;
+    } catch {
+      this.logoDataUrlCache = null;
+      return null;
+    }
+  }
+
+  private cargarImagen(src: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('No se pudo cargar el logo'));
+      image.src = src;
+    });
   }
 
   private agregarLeyendaSvg(doc: Document, bg: SVGSVGElement,
