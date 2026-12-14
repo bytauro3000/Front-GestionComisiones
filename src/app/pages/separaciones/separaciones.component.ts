@@ -1,6 +1,7 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { LoteService, Lote } from '../../services/lote.service';
 import { EmpresaService, Empresa } from '../../services/empresa.service';
@@ -8,7 +9,12 @@ import { ProyectoService, Proyecto } from '../../services/proyecto.service';
 import { DeclectaService } from '../../services/decolecta.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { AlertService } from '../../services/alert.service';
-import { Separacion, SeparacionEditar, SeparacionService } from '../../services/separacion.service';
+import {
+  Separacion,
+  SeparacionEditar,
+  SeparacionLote,
+  SeparacionService
+} from '../../services/separacion.service';
 import { Asociado, AsociadoService } from '../../services/asociado.service';
 import { TokenService } from '../../auth/token.service';
 import {
@@ -26,6 +32,12 @@ interface FilaSep {
   numCuotas: number | null;
   areaM2: number | null;
   precioM2: number | null;
+}
+
+interface AvisoSeparacion {
+  separacion: Separacion;
+  lote: SeparacionLote;
+  dias: number;
 }
 
 interface SeparacionForm {
@@ -51,7 +63,7 @@ interface SeparacionForm {
   templateUrl: './separaciones.component.html',
   styleUrl: './separaciones.component.scss'
 })
-export class SeparacionesComponent implements OnInit {
+export class SeparacionesComponent implements OnInit, OnDestroy {
 
   separaciones: Separacion[] = [];
   cargando = false;
@@ -75,7 +87,10 @@ export class SeparacionesComponent implements OnInit {
   buscandoDni = false;
   form: SeparacionForm = this.formVacio();
 
-  readonly diasAviso = 3;
+  readonly diasAviso = 7;
+  private recargaTimer: ReturnType<typeof setTimeout> | null = null;
+  private idEditarRuta: number | null = null;
+  private abiertaDesdeRuta = false;
 
   readonly presets: Array<{
     dias?: number; meses?: number; monto: number; etiqueta: string;
@@ -96,21 +111,37 @@ export class SeparacionesComponent implements OnInit {
     private separacionService: SeparacionService,
     private asociadoService: AsociadoService,
     tokenService: TokenService,
-    private alert: AlertService
+    private alert: AlertService,
+    private router: Router,
+    private route: ActivatedRoute
   ) {
     this.esAsociado = tokenService.esAsociado();
     this.idJefe = tokenService.esVendedorJefe() ? tokenService.getIdUsuario() : null;
   }
 
   ngOnInit(): void {
+    const idRuta = Number(this.route.snapshot.paramMap.get('id'));
+    this.idEditarRuta = Number.isFinite(idRuta) && idRuta > 0 ? idRuta : null;
     this.cargar();
     this.cargarCatalogos();
   }
 
+  ngOnDestroy(): void {
+    if (this.recargaTimer) {
+      clearTimeout(this.recargaTimer);
+      this.recargaTimer = null;
+    }
+  }
+
   @HostListener('window:app:data-changed')
   onRealtimeChange(): void {
-    this.cargar();
-    this.cargarCatalogos();
+    // Varias liberaciones del scheduler llegan casi juntas: una sola recarga.
+    if (this.recargaTimer) clearTimeout(this.recargaTimer);
+    this.recargaTimer = setTimeout(() => {
+      this.recargaTimer = null;
+      this.cargar();
+      this.cargarCatalogos();
+    }, 500);
   }
 
   cargar(): void {
@@ -119,6 +150,7 @@ export class SeparacionesComponent implements OnInit {
       next: (data) => {
         this.separaciones = data;
         this.cargando = false;
+        this.abrirEdicionPendiente();
       },
       error: () => {
         this.cargando = false;
@@ -137,6 +169,26 @@ export class SeparacionesComponent implements OnInit {
         error: () => undefined
       });
     }
+  }
+
+  private abrirEdicionPendiente(): void {
+    const id = this.idEditarRuta;
+    if (id == null) return;
+    this.idEditarRuta = null;
+
+    const separacion = this.separaciones.find(s => s.id === id);
+    if (!separacion) {
+      this.alert.toastWarning('La separación ya no está disponible');
+      this.volverALista();
+      return;
+    }
+    if (!this.estaVigente(separacion)) {
+      this.alert.toastWarning('La separación ya no está vigente');
+      this.volverALista();
+      return;
+    }
+    this.abiertaDesdeRuta = true;
+    this.abrirEditar(separacion);
   }
 
   get proyectosFiltro(): Proyecto[] {
@@ -205,22 +257,46 @@ export class SeparacionesComponent implements OnInit {
     return Math.round((fin.getTime() - hoy.getTime()) / 86400000);
   }
 
+  private estaVigente(s: Separacion): boolean {
+    const estado = String(s.estado || '').toUpperCase();
+    return estado === 'RESERVADA' || estado === 'EN_PROCESO';
+  }
+
   porVencer(s: Separacion): boolean {
-    const d = this.diasRestantes(s.fechaVence);
-    return !s.ajena && d >= 0 && d <= this.diasAviso;
+    return this.estaVigente(s)
+      && this.diasRestantes(s.fechaVence) <= this.diasAviso;
   }
 
   vencida(s: Separacion): boolean {
-    return this.diasRestantes(s.fechaVence) < 0;
+    return String(s.estado || '').toUpperCase() === 'VENCIDA'
+      || this.diasRestantes(s.fechaVence) < 0;
   }
 
-  get alertas(): Separacion[] {
-    return this.separaciones.filter(s => this.porVencer(s));
+  /** Una entrada por lote: el aviso no muestra el número de recibo. */
+  get avisosPorVencer(): AvisoSeparacion[] {
+    const avisos: AvisoSeparacion[] = [];
+    for (const separacion of this.separaciones) {
+      if (!this.estaVigente(separacion)) continue;
+      const dias = this.diasRestantes(separacion.fechaVence);
+      if (dias > this.diasAviso) continue;
+      for (const lote of separacion.lotes || []) {
+        avisos.push({ separacion, lote, dias });
+      }
+    }
+    return avisos.sort((a, b) => a.dias - b.dias);
+  }
+
+  textoDias(dias: number): string {
+    if (dias === 0) return 'Vence hoy';
+    if (dias > 0) return `Vence en ${dias} día${dias === 1 ? '' : 's'}`;
+    const pasados = Math.abs(dias);
+    return `Vencida hace ${pasados} día${pasados === 1 ? '' : 's'}`;
   }
 
   // ── Nueva separación ──────────────────────────────────────────────────────
 
   abrirNueva(): void {
+    this.abiertaDesdeRuta = false;
     this.modoEdicion = false;
     this.separacionEditando = null;
     this.form = this.formVacio();
@@ -254,6 +330,9 @@ export class SeparacionesComponent implements OnInit {
 
   cerrarModal(): void {
     this.modalAbierto = false;
+    if (this.abiertaDesdeRuta) {
+      this.volverALista();
+    }
   }
 
   /** El nombre del cliente viene completo; para editar dejamos el nombre tal cual. */
@@ -509,8 +588,12 @@ export class SeparacionesComponent implements OnInit {
           this.guardando = false;
           this.modalAbierto = false;
           this.alert.success('Separación actualizada');
-          this.cargar();
-          this.cargarCatalogos();
+          if (this.abiertaDesdeRuta) {
+            this.volverALista();
+          } else {
+            this.cargar();
+            this.cargarCatalogos();
+          }
         },
         error: (err) => {
           this.guardando = false;
@@ -613,8 +696,57 @@ export class SeparacionesComponent implements OnInit {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
+  navegarSeparacion(aviso: AvisoSeparacion): void {
+    this.router.navigate([`${this.baseSeparaciones()}/editar`, aviso.separacion.id]);
+  }
+
+  private baseSeparaciones(): string {
+    const url = this.router.url;
+    if (url.startsWith('/secretaria-menu')) return '/secretaria-menu/separaciones';
+    if (url.startsWith('/vendedor-menu')) return '/vendedor-menu/separaciones';
+    return '/vendedor/separaciones';
+  }
+
+  private volverALista(): void {
+    this.abiertaDesdeRuta = false;
+    this.router.navigate([this.baseSeparaciones()]);
+  }
+
+  programaAbreviado(lote: SeparacionLote): string {
+    return this.abreviarPrograma(lote.nombrePrograma || lote.programa || '');
+  }
+
+  private abreviarPrograma(nombre: string): string {
+    let texto = (nombre || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const prefijos = [
+      /^ASOCIACION DE VIVIENDA\s+/,
+      /^ASOC\.? DE VIV\.?\s+/,
+      /^PROGRAMA DE VIVIENDA\s+/,
+      /^PROGRAMA DE VIV\.?\s+/,
+      /^PROGRAMA\s+/,
+      /^RESIDENCIAL\s+/
+    ];
+    let anterior: string;
+    do {
+      anterior = texto;
+      for (const prefijo of prefijos) {
+        texto = texto.replace(prefijo, '');
+      }
+    } while (texto !== anterior);
+
+    return texto.trim();
+  }
+
   etiquetaLotes(s: Separacion): string {
-    return (s.lotes || []).map(l => `Mz.${l.manzana} Lt.${l.numero}`).join(', ');
+    return (s.lotes || [])
+      .map(l => `Mz.${l.manzana} Lt.${l.numero} - ${this.programaAbreviado(l)}`)
+      .join(', ');
   }
 
   etiquetaProgramas(s: Separacion): string {
@@ -622,6 +754,35 @@ export class SeparacionesComponent implements OnInit {
       .map(l => (l.programa || '').trim())
       .filter(Boolean))];
     return programas.join(', ');
+  }
+
+  puedeEditar(s: Separacion): boolean {
+    return this.estaVigente(s);
+  }
+
+  etiquetaEstado(s: Separacion): string {
+    switch (String(s.estado || '').toUpperCase()) {
+      case 'RESERVADA':
+      case 'EN_PROCESO': return 'EN PROCESO';
+      case 'VENCIDA': return 'VENCIDA';
+      case 'CONVERTIDA':
+      case 'CONCRETADO':
+      case 'FINALIZADO': return 'CONCRETADO';
+      case 'ANULADA': return 'ANULADA';
+      default: return s.estado || '—';
+    }
+  }
+
+  claseEstado(s: Separacion): string {
+    switch (String(s.estado || '').toUpperCase()) {
+      case 'RESERVADA':
+      case 'EN_PROCESO': return 'badge-warning';
+      case 'VENCIDA': return 'badge-error';
+      case 'CONVERTIDA':
+      case 'CONCRETADO':
+      case 'FINALIZADO': return 'badge-activo';
+      default: return 'badge-inactivo';
+    }
   }
 
   formatearMoneda(v?: number | null): string {

@@ -16,19 +16,31 @@
     </div>
   </div>
 
-  @if (alertas.length > 0) {
-    <div class="alerta-banner">
-      <i class="fas fa-bell"></i>
-      <div>
-        <strong>{{ alertas.length }} separación(es) por vencer</strong>
-        <span>
-          @for (a of alertas; track a.id; let i = $index) {
-            {{ a.numero }} ({{ diasRestantes(a.fechaVence) === 0 ? 'vence hoy' : diasRestantes(a.fechaVence) + ' día(s)' }})@if (i < alertas.length - 1) {, }
-          }
-          — contacta a tus clientes para cerrar la venta.
-        </span>
+  @if (avisosPorVencer.length > 0) {
+    <section class="panel-vencer" aria-label="Separaciones por vencer">
+      <header class="panel-vencer-header">
+        <i class="fas fa-hourglass-half"></i>
+        <div>
+          <h2>Separaciones por vencer</h2>
+          <p>Toca una tarjeta para abrir el detalle de la separación.</p>
+        </div>
+        <span class="panel-vencer-count">{{ avisosPorVencer.length }}</span>
+      </header>
+      <div class="avisos-grid">
+        @for (a of avisosPorVencer; track a.separacion.id + '-' + a.lote.idLote) {
+          <button type="button" class="aviso-card"
+                  [class.aviso-vencida]="a.dias < 0"
+                  (click)="navegarSeparacion(a)"
+                  [attr.aria-label]="'Mz. ' + a.lote.manzana + ' Lt. ' + a.lote.numero + ' - ' + programaAbreviado(a.lote)">
+            <strong class="aviso-lote">
+              Mz. {{ a.lote.manzana }} Lt. {{ a.lote.numero }} - {{ programaAbreviado(a.lote) }}
+            </strong>
+            <span class="aviso-cliente">{{ a.separacion.clienteNombres || 'Sin cliente' }}</span>
+            <span class="aviso-dias">{{ textoDias(a.dias) }}</span>
+          </button>
+        }
       </div>
-    </div>
+    </section>
   }
 
   <div class="toolbar">
@@ -74,12 +86,12 @@
           <th>Cliente</th>
           <th>Vendedor</th>
           <th>Lotes</th>
-          <th>Programa</th>
           <th>Monto</th>
           <th>Separación</th>
           <th>Vence</th>
           <th>Plazo</th>
           <th>Días</th>
+          <th>Estado</th>
           <th>Tipo</th>
           <th style="text-align: right;">Acciones</th>
         </tr>
@@ -96,7 +108,6 @@
               <td data-label="Cliente">{{ s.clienteNombres || '' }}</td>
               <td data-label="Vendedor">{{ vendedorLabel(s) }}</td>
               <td data-label="Lotes">{{ etiquetaLotes(s) }}</td>
-              <td data-label="Programa">{{ etiquetaProgramas(s) }}</td>
               <td data-label="Monto">{{ formatearMonto(s.monto, s.moneda) }}</td>
               <td data-label="Separación">{{ formatearFecha(s.fechaSeparacion) }}</td>
               <td data-label="Vence">{{ formatearFecha(s.fechaVence) }}</td>
@@ -109,6 +120,9 @@
                 } @else {
                   <span class="dias-ok">{{ diasRestantes(s.fechaVence) }} d</span>
                 }
+              </td>
+              <td data-label="Estado">
+                <span class="badge" [ngClass]="claseEstado(s)">{{ etiquetaEstado(s) }}</span>
               </td>
               <td data-label="Tipo">
                 @if (s.ajena) {
@@ -124,7 +138,7 @@
                 <button class="btn btn-outline btn-sm" (click)="compartirWhatsApp(s)" title="Enviar por WhatsApp">
                   <i class="fab fa-whatsapp"></i>
                 </button>
-                @if (!esAsociado) {
+                @if (!esAsociado && puedeEditar(s)) {
                   <button class="btn btn-outline btn-sm" (click)="abrirEditar(s)" title="Editar separación">
                     <i class="fas fa-pen"></i>
                   </button>

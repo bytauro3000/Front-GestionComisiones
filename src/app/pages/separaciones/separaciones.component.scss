@@ -35,31 +35,102 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
-/* Aviso de separaciones propias por vencer */
-.alerta-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
+/* Panel de separaciones por vencer */
+.panel-vencer {
+  margin-bottom: 18px;
+  padding: 14px 16px 16px;
   background: #fffbeb;
   border: 1.5px solid #fcd34d;
-  border-radius: 12px;
+  border-radius: 14px;
   color: #92400e;
+}
 
-  i {
+.panel-vencer-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  > i {
+    margin-top: 3px;
     font-size: 1.1rem;
-    margin-top: 2px;
   }
 
-  strong {
-    display: block;
-    margin-bottom: 2px;
+  h2 {
+    margin: 0 0 2px;
+    font-size: 1rem;
+    font-weight: 800;
   }
 
-  span {
-    font-size: 0.88rem;
+  p {
+    margin: 0;
+    color: #a16207;
+    font-size: 0.8rem;
   }
+}
+
+.panel-vencer-count {
+  margin-left: auto;
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.avisos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 9px;
+}
+
+.aviso-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  background: #fffdf5;
+  color: #78350f;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(120, 53, 15, 0.12);
+  }
+
+  &.aviso-vencida {
+    border-color: #fca5a5;
+    background: #fef2f2;
+    color: #991b1b;
+  }
+}
+
+.aviso-lote {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.aviso-cliente {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aviso-dias {
+  margin-top: 2px;
+  font-size: 0.74rem;
+  font-weight: 700;
 }
 
 .toolbar {

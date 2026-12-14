@@ -16,6 +16,7 @@ import { ProformaUiService } from '../../services/proforma-ui.service';
 import { AnimationService } from '../../services/animation.service';
 import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle.component';
 import { RealtimeService } from '../../services/realtime.service';
+import { AlertService } from '../../services/alert.service';
 import { BiometricSettingsComponent } from '../../auth/biometric-settings/biometric-settings.component';
 
 @Component({
@@ -43,6 +44,7 @@ export class VendedorLayoutComponent implements AfterViewInit, OnDestroy {
 
   private timerHover: ReturnType<typeof setTimeout> | null = null;
   private routerSub?: Subscription;
+  private updatesSub?: Subscription;
 
   /** El botón flotante de proforma solo se muestra en Inicio. */
   mostrarFab = false;
@@ -56,7 +58,8 @@ export class VendedorLayoutComponent implements AfterViewInit, OnDestroy {
     private proformaUi: ProformaUiService,
     private router: Router,
     private animations: AnimationService,
-    private realtime: RealtimeService
+    private realtime: RealtimeService,
+    private alert: AlertService
   ) {
     this.nombreUsuario = this.tokenService.getNombreCompleto() || 'Vendedor';
     this.nombreCorto = this.tokenService.getNombreCorto() || this.nombreUsuario;
@@ -65,6 +68,11 @@ export class VendedorLayoutComponent implements AfterViewInit, OnDestroy {
     this.actualizarFab(this.router.url);
     this.reportesAbierto = this.router.url.includes('/vendedor/reportes');
     this.realtime.connectInternal();
+    this.updatesSub = this.realtime.updates$.subscribe((u) => {
+      if (u.entity === 'separacion' && u.action === 'vencida' && u.message) {
+        this.alert.toastWarning(u.message, 'Separación vencida');
+      }
+    });
     this.routerSub = this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
       .subscribe((e) => {
@@ -147,6 +155,7 @@ export class VendedorLayoutComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.realtime.disconnect();
+    this.updatesSub?.unsubscribe();
     this.routerSub?.unsubscribe();
     this.limpiarTimer();
     document.body.style.overflow = '';

@@ -7,6 +7,7 @@ export interface SeparacionLote {
   idLote: number;
   empresaNombre?: string | null;
   programa?: string | null;
+  nombrePrograma?: string | null;
   manzana?: string | null;
   numero?: string | null;
   areaM2?: number | null;

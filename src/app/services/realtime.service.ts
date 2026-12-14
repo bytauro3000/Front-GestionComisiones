@@ -3,9 +3,17 @@ import { Subject } from 'rxjs';
 import { TokenService } from '../auth/token.service';
 import { environment } from '../../environments/environment';
 
+export interface RealtimeUpdate {
+  entity: string;
+  action: string;
+  message?: string;
+  version: number;
+}
+
 /**
- * Conexión WebSocket con el backend. El servidor solo envía un aviso
- * ("data-changed"); cada vista decide qué datos volver a cargar.
+ * Conexión WebSocket con el backend. Normalmente envía "data-changed" y cada
+ * vista decide qué recargar; también puede emitir eventos con un mensaje breve
+ * (p. ej. separaciones vencidas) para mostrar un toast global.
  */
 @Injectable({ providedIn: 'root' })
 export class RealtimeService implements OnDestroy {
@@ -18,6 +26,9 @@ export class RealtimeService implements OnDestroy {
 
   private readonly changesSubject = new Subject<number>();
   readonly changes$ = this.changesSubject.asObservable();
+
+  private readonly updatesSubject = new Subject<RealtimeUpdate>();
+  readonly updates$ = this.updatesSubject.asObservable();
 
   constructor(private tokenService: TokenService) { }
 
@@ -72,8 +83,16 @@ export class RealtimeService implements OnDestroy {
     this.socket.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        if (data?.type === 'data-changed') {
+        if (data?.type === 'data-changed' || data?.type === 'update') {
           const version = Number(data.version || Date.now());
+          if (data.type === 'update') {
+            this.updatesSubject.next({
+              entity: String(data.entity || ''),
+              action: String(data.action || ''),
+              message: data.message ? String(data.message) : undefined,
+              version
+            });
+          }
           this.changesSubject.next(version);
           window.dispatchEvent(new CustomEvent('app:data-changed', {
             detail: { version }
