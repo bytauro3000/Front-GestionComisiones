@@ -80,17 +80,62 @@
                 </div>
               </td>
               <td class="actions-cell cell-actions" data-label="Acciones">
+                @if (puedeEmitirNota(c)) {
+                  <button class="btn btn-outline btn-sm" (click)="abrirNotaCredito(c)" title="Emitir nota de crédito para anular esta factura">
+                    <i class="fas fa-file-circle-minus"></i> <span class="btn-label">Emitir NC</span>
+                  </button>
+                }
                 <button class="btn btn-outline btn-sm" (click)="abrirDetalle(c)" title="Ver detalle">
                   <i class="fas fa-eye"></i>
                 </button>
-                <button class="btn btn-outline btn-sm" (click)="sincronizar(c)" title="Sincronizar estado con SUNAT">
+                <button class="btn btn-outline btn-sm" (click)="sincronizar(c)"
+                        [disabled]="c.estado === 'ANULADO'"
+                        [title]="c.estado === 'ANULADO' ? 'Factura anulada por nota de crédito' : 'Sincronizar estado con SUNAT'">
                   <i class="fas fa-sync-alt"></i>
                 </button>
-                <button class="btn btn-outline btn-sm" (click)="descargarPdf(c)" title="Descargar PDF">
-                  <i class="fas fa-file-pdf"></i>
+                <button class="btn btn-outline btn-sm" (click)="descargarPdf(c)" title="Descargar PDF de la factura">
+                  <i class="fas fa-file-pdf"></i> <span class="btn-label">PDF Factura</span>
                 </button>
               </td>
             </tr>
+            @for (n of notasDe(c.id); track n.id) {
+              <tr class="fila-nc">
+                <td data-label="N° Comprobante">
+                  <div class="cell-value">
+                    <strong class="comp-numero">{{ n.serie ? n.serie + '-' + (n.correlativo || n.id) : 'NC #' + n.id }}</strong>
+                    <span class="badge badge-warning">Nota de crédito 07</span>
+                  </div>
+                </td>
+                <td data-label="Fecha">{{ n.fechaEmision | date:'dd/MM/yyyy' }}</td>
+                <td data-label="Empresa">
+                  <small class="doc-secundario nc-motivo">Motivo {{ n.codMotivo }}: {{ n.desMotivo }}</small>
+                </td>
+                <td data-label="Subtotal">—</td>
+                <td data-label="IGV">—</td>
+                <td data-label="Total"><strong>{{ n.total | currency:'USD':'symbol-narrow':'1.0-2' }}</strong></td>
+                <td data-label="Estado SUNAT">
+                  <div class="cell-value">
+                    <span class="badge" [ngClass]="claseEstado(n.estado)">{{ etiquetaEstado(n.estado) }}</span>
+                    @if (n.estado === 'RECHAZADO' && n.sunatDescripcion) {
+                      <small class="doc-secundario sunat-error" [title]="n.sunatDescripcion">
+                        {{ n.sunatCodigo ? n.sunatCodigo + ': ' : '' }}{{ n.sunatDescripcion }}
+                      </small>
+                    }
+                  </div>
+                </td>
+                <td class="actions-cell cell-actions" data-label="Acciones">
+                  <button class="btn btn-outline btn-sm" (click)="sincronizarNotaCredito(n)"
+                          [disabled]="n.estado === 'ACEPTADO'"
+                          title="Sincronizar estado de la nota de crédito con SUNAT">
+                    <i class="fas fa-sync-alt"></i>
+                  </button>
+                  <button class="btn btn-outline btn-sm" (click)="descargarPdfNotaCredito(n)"
+                          title="Descargar PDF de la nota de crédito">
+                    <i class="fas fa-file-pdf"></i> <span class="btn-label">PDF NC</span>
+                  </button>
+                </td>
+              </tr>
+            }
           }
         }
       </tbody>
@@ -280,14 +325,111 @@
             </tbody>
           </table>
         </div>
+
+        @if (notasDe(detalle.id).length > 0) {
+          <label class="seccion-pagos">Notas de crédito</label>
+          <div class="nc-detalle-lista">
+            @for (n of notasDe(detalle.id); track n.id) {
+              <div class="nc-detalle-item">
+                <div>
+                  <strong>{{ n.serie ? n.serie + '-' + (n.correlativo || n.id) : 'NC #' + n.id }}</strong>
+                  <span class="badge badge-warning">Nota de crédito 07</span>
+                  <span class="badge" [ngClass]="claseEstado(n.estado)">{{ etiquetaEstado(n.estado) }}</span>
+                  <small class="doc-secundario">
+                    {{ n.fechaEmision | date:'dd/MM/yyyy' }} · Motivo {{ n.codMotivo }}: {{ n.desMotivo }}
+                  </small>
+                  @if (n.estado === 'RECHAZADO' && n.sunatDescripcion) {
+                    <small class="doc-secundario sunat-error">{{ n.sunatDescripcion }}</small>
+                  }
+                </div>
+                <div class="nc-detalle-acciones">
+                  <button class="btn btn-outline btn-sm" (click)="sincronizarNotaCredito(n)"
+                          [disabled]="n.estado === 'ACEPTADO'" title="Sincronizar nota de crédito">
+                    <i class="fas fa-sync-alt"></i>
+                  </button>
+                  <button class="btn btn-outline btn-sm" (click)="descargarPdfNotaCredito(n)"
+                          title="Descargar PDF de la nota de crédito">
+                    <i class="fas fa-file-pdf"></i> PDF NC
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" (click)="detalle = null">Cerrar</button>
-        <button class="btn btn-outline" (click)="sincronizar(detalle)">
+        <button class="btn btn-outline" (click)="sincronizar(detalle)" [disabled]="detalle.estado === 'ANULADO'">
           <i class="fas fa-sync-alt"></i> Sincronizar
         </button>
         <button class="btn btn-primary" (click)="descargarPdf(detalle)">
-          <i class="fas fa-file-pdf"></i> Descargar PDF
+          <i class="fas fa-file-pdf"></i> Descargar PDF factura
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal: emitir nota de crédito -->
+@if (notaCreditoAbierta && ncFactura; as factura) {
+  <div class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><i class="fas fa-file-circle-minus"></i> Emitir nota de crédito</h3>
+        <button class="modal-close" (click)="cerrarNotaCredito()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detalle-grid nc-factura-resumen">
+          <div>
+            <label>Factura afectada</label>
+            <span>{{ factura.serie }}-{{ factura.correlativo }}</span>
+          </div>
+          <div>
+            <label>Fecha de emisión NC</label>
+            <span>{{ hoyLimaDisplay }}</span>
+          </div>
+          <div>
+            <label>Empresa</label>
+            <span>{{ factura.empresaNombre }} (RUC {{ factura.empresaRuc }})</span>
+          </div>
+          <div>
+            <label>Importe a acreditar</label>
+            <span>{{ factura.total | currency:'USD':'symbol-narrow':'1.0-2' }}</span>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Código de motivo SUNAT (Catálogo 09) *</label>
+          <select [(ngModel)]="ncForm.codMotivo" (ngModelChange)="onMotivoNcChange()">
+            @for (m of motivosNc; track m.codigo) {
+              <option [value]="m.codigo">{{ m.codigo }} - {{ m.descripcion }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Descripción del motivo *</label>
+          <input type="text" [(ngModel)]="ncForm.desMotivo" maxlength="250"
+                 placeholder="Ej: Anulación por error en la emisión">
+          <small class="campo-ayuda">Máximo 250 caracteres. Por defecto se usa 01 (Anulación de la operación).</small>
+        </div>
+
+        <div class="aviso-nc">
+          <i class="fas fa-info-circle"></i>
+          <span>
+            Al aceptar SUNAT la nota de crédito, la factura <strong>{{ factura.serie }}-{{ factura.correlativo }}</strong>
+            pasará a estado <strong>ANULADO</strong>. La factura original y su PDF se conservan; la NC tendrá su propio PDF.
+          </span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cerrarNotaCredito()" [disabled]="emitiendoNc">Cancelar</button>
+        <button class="btn btn-primary" (click)="emitirNotaCredito()" [disabled]="emitiendoNc">
+          @if (emitiendoNc) {
+            <i class="fas fa-spinner fa-spin"></i> Enviando a SUNAT...
+          } @else {
+            <i class="fas fa-paper-plane"></i> Emitir nota de crédito
+          }
         </button>
       </div>
     </div>

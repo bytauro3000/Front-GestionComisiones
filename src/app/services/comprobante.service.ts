@@ -41,6 +41,27 @@ export interface ComprobanteListado {
   fechaRegistro?: string;
 }
 
+export interface NotaCreditoListado {
+  id: number;
+  idComprobanteAfectado: number;
+  idApiSunat?: string;
+  serie?: string;
+  correlativo?: string;
+  fechaEmision: string;
+  total: number;
+  codMotivo: string;
+  desMotivo: string;
+  estado: string;
+  sunatCodigo?: string | null;
+  sunatDescripcion?: string | null;
+  fechaRegistro?: string;
+}
+
+export interface NotaCreditoCrear {
+  codMotivo: string;
+  desMotivo: string;
+}
+
 export interface ComprobanteCrear {
   tipo: string;
   idEmpresa: number;
@@ -79,5 +100,21 @@ export class ComprobanteService {
   /** PDF por proxy (el backend usa las credenciales api-sunat del tenant). */
   descargarPdf(id: number): Observable<Blob> {
     return this.http.get(`${this.URL}/${id}/pdf`, { responseType: 'blob' });
+  }
+
+  listarNotasCredito(): Observable<NotaCreditoListado[]> {
+    return this.http.get<NotaCreditoListado[]>(`${this.URL}/notas-credito`);
+  }
+
+  emitirNotaCredito(idComprobante: number, dto: NotaCreditoCrear): Observable<NotaCreditoListado> {
+    return this.http.post<NotaCreditoListado>(`${this.URL}/${idComprobante}/nota-credito`, dto);
+  }
+
+  sincronizarNotaCredito(id: number): Observable<NotaCreditoListado> {
+    return this.http.post<NotaCreditoListado>(`${this.URL}/notas-credito/${id}/sincronizar`, {});
+  }
+
+  descargarPdfNotaCredito(id: number): Observable<Blob> {
+    return this.http.get(`${this.URL}/notas-credito/${id}/pdf`, { responseType: 'blob' });
   }
 }

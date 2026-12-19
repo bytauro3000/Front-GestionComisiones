@@ -2,12 +2,15 @@ import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
 import Swal from 'sweetalert2';
 import {
   ComprobanteService,
   ComprobanteListado,
   PagoDisponible,
-  ComprobanteCrear
+  ComprobanteCrear,
+  NotaCreditoListado,
+  NotaCreditoCrear
 } from '../../services/comprobante.service';
 import { IntegracionSunatService, IntegracionSunat } from '../../services/integracion-sunat.service';
 import { AlertService } from '../../services/alert.service';
@@ -39,10 +42,29 @@ function fechaHoyLima(): string {
 export class ComprobantesComponent implements OnInit, OnDestroy {
 
   comprobantes: ComprobanteListado[] = [];
+  notasCredito: NotaCreditoListado[] = [];
   private syncTimer: ReturnType<typeof setInterval> | null = null;
   private readonly syncEnCurso = new Set<number>();
+  private readonly ncSyncEnCurso = new Set<number>();
   pagosDisponibles: PagoDisponible[] = [];
   cargando = false;
+
+  // ── Nota de crédito ───────────────────────────────────────────────────────
+  readonly motivosNc = [
+    { codigo: '01', descripcion: 'Anulación de la operación' },
+    { codigo: '02', descripcion: 'Anulación por error en el RUC' },
+    { codigo: '03', descripcion: 'Corrección por error en la descripción' },
+    { codigo: '04', descripcion: 'Descuento global' },
+    { codigo: '05', descripcion: 'Descuento por ítem' },
+    { codigo: '06', descripcion: 'Devolución total/parcial' },
+    { codigo: '07', descripcion: 'Bonificación' },
+    { codigo: '08', descripcion: 'Disminución en el valor' },
+    { codigo: '09', descripcion: 'Otros' }
+  ];
+  notaCreditoAbierta = false;
+  ncFactura: ComprobanteListado | null = null;
+  ncForm: NotaCreditoCrear = { codMotivo: '01', desMotivo: 'Anulación por error en la emisión' };
+  emitiendoNc = false;
 
   // ── Emitir ────────────────────────────────────────────────────────────────
   emitirAbierto = false;
@@ -85,9 +107,16 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
 
   cargar(): void {
     this.cargando = true;
-    this.comprobanteService.listar().subscribe({
-      next: (data) => {
-        this.comprobantes = data;
+    forkJoin({
+      comprobantes: this.comprobanteService.listar(),
+      notas: this.comprobanteService.listarNotasCredito()
+    }).subscribe({
+      next: ({ comprobantes, notas }) => {
+        this.comprobantes = comprobantes;
+        this.notasCredito = notas;
+        if (this.detalle) {
+          this.detalle = comprobantes.find(c => c.id === this.detalle!.id) ?? this.detalle;
+        }
         this.cargando = false;
         this.actualizarPolling();
       },
@@ -96,6 +125,11 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
         this.alert.toastError('Error al cargar los comprobantes', 'Error');
       }
     });
+  }
+
+  get hoyLimaDisplay(): string {
+    const [anio, mes, dia] = this.hoy.split('-');
+    return `${dia}/${mes}/${anio}`;
   }
 
   get empresasConPagos(): EmpresaConPagos[] {
@@ -302,7 +336,8 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
 
   private actualizarPolling(): void {
     const hayPendientes = this.comprobantes.some(
-      c => c.estado === 'EN_PROCESO' || c.estado === 'EMITIDO');
+      c => c.estado === 'EN_PROCESO' || c.estado === 'EMITIDO')
+      || this.notasCredito.some(n => n.estado === 'EN_PROCESO');
     if (!hayPendientes) {
       this.detenerPolling();
       return;
@@ -313,7 +348,152 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
         x => x.estado === 'EN_PROCESO' || x.estado === 'EMITIDO')) {
         this.sincronizarInterno(c, true);
       }
+      for (const n of this.notasCredito.filter(x => x.estado === 'EN_PROCESO')) {
+        this.sincronizarNotaCredito(n, true);
+      }
     }, 5000);
+  }
+
+  // ── Notas de crédito ──────────────────────────────────────────────────────
+
+  notasDe(idComprobante: number): NotaCreditoListado[] {
+    return this.notasCredito.filter(n => n.idComprobanteAfectado === idComprobante);
+  }
+
+  puedeEmitirNota(c: ComprobanteListado): boolean {
+    return c.estado === 'ACEPTADO' && !this.notasCredito.some(
+      n => n.idComprobanteAfectado === c.id
+        && (n.estado === 'EN_PROCESO' || n.estado === 'ACEPTADO'));
+  }
+
+  abrirNotaCredito(c: ComprobanteListado): void {
+    if (!this.puedeEmitirNota(c)) return;
+    this.ncFactura = c;
+    this.ncForm = { codMotivo: '01', desMotivo: 'Anulación por error en la emisión' };
+    this.notaCreditoAbierta = true;
+  }
+
+  cerrarNotaCredito(): void {
+    if (this.emitiendoNc) return;
+    this.notaCreditoAbierta = false;
+    this.ncFactura = null;
+  }
+
+  onMotivoNcChange(): void {
+    const motivo = this.motivosNc.find(m => m.codigo === this.ncForm.codMotivo);
+    if (motivo) {
+      this.ncForm.desMotivo = motivo.descripcion;
+    }
+  }
+
+  emitirNotaCredito(): void {
+    if (!this.ncFactura || this.emitiendoNc) return;
+    if (!this.ncForm.desMotivo || !this.ncForm.desMotivo.trim()) {
+      this.alert.toastWarning('Indique la descripción del motivo');
+      return;
+    }
+    const factura = this.ncFactura;
+    const dto: NotaCreditoCrear = {
+      codMotivo: this.ncForm.codMotivo || '01',
+      desMotivo: this.ncForm.desMotivo.trim()
+    };
+    this.emitiendoNc = true;
+    this.comprobanteService.emitirNotaCredito(factura.id, dto).subscribe({
+      next: (nc) => {
+        this.emitiendoNc = false;
+        this.notaCreditoAbierta = false;
+        this.ncFactura = null;
+        const numero = nc.serie && nc.correlativo
+          ? `${nc.serie}-${nc.correlativo}` : `#${nc.id}`;
+        if (nc.estado === 'RECHAZADO') {
+          this.alert.toastError(
+            `Nota de crédito ${numero} rechazada: ${nc.sunatDescripcion || 'SUNAT rechazó la nota de crédito'}`,
+            'Nota de crédito rechazada', { timeOut: 8000 });
+        } else if (nc.estado === 'ACEPTADO') {
+          this.alert.success(`Nota de crédito ${numero} aceptada; factura anulada`, 'Nota de crédito aceptada');
+        } else {
+          this.alert.toastInfo(
+            `Nota de crédito ${numero} enviada. Verificando estado con SUNAT...`,
+            'En proceso');
+        }
+        this.cargar();
+      },
+      error: (err) => {
+        this.emitiendoNc = false;
+        this.alert.toastError(
+          err?.error?.mensaje || 'No se pudo emitir la nota de crédito',
+          'Error de emisión', { timeOut: 7000 });
+      }
+    });
+  }
+
+  sincronizarNotaCredito(n: NotaCreditoListado, silencioso = false): void {
+    if (this.ncSyncEnCurso.has(n.id)) return;
+    this.ncSyncEnCurso.add(n.id);
+    this.comprobanteService.sincronizarNotaCredito(n.id).subscribe({
+      next: (actualizada) => {
+        this.ncSyncEnCurso.delete(n.id);
+        const idx = this.notasCredito.findIndex(x => x.id === n.id);
+        const anterior = idx >= 0 ? this.notasCredito[idx].estado : n.estado;
+        if (idx >= 0) this.notasCredito[idx] = actualizada;
+        const numero = actualizada.serie && actualizada.correlativo
+          ? `${actualizada.serie}-${actualizada.correlativo}` : `#${actualizada.id}`;
+
+        if (actualizada.estado === 'ACEPTADO') {
+          const factura = this.comprobantes.find(c => c.id === actualizada.idComprobanteAfectado);
+          if (factura) {
+            factura.estado = 'ANULADO';
+            if (this.detalle?.id === factura.id) {
+              this.detalle = { ...factura };
+            }
+          }
+          if (!silencioso || anterior !== 'ACEPTADO') {
+            this.alert.success(
+              `Nota de crédito ${numero} aceptada; factura anulada`,
+              'Nota de crédito aceptada');
+          }
+        } else if (actualizada.estado === 'RECHAZADO') {
+          if (!silencioso || anterior !== 'RECHAZADO') {
+            this.alert.toastError(
+              `Nota de crédito ${numero} rechazada: ${actualizada.sunatDescripcion || 'SUNAT rechazó la nota de crédito'}`,
+              'Nota de crédito rechazada', { timeOut: 8000 });
+          }
+        } else if (!silencioso) {
+          this.alert.success(
+            `Estado: ${this.etiquetaEstado(actualizada.estado)}`,
+            'Sincronizado con SUNAT');
+        }
+        this.actualizarPolling();
+      },
+      error: (err) => {
+        this.ncSyncEnCurso.delete(n.id);
+        if (!silencioso) {
+          this.alert.toastError(
+            err?.error?.mensaje || 'No se pudo sincronizar la nota de crédito',
+            'Error');
+        }
+      }
+    });
+  }
+
+  descargarPdfNotaCredito(n: NotaCreditoListado): void {
+    this.comprobanteService.descargarPdfNotaCredito(n.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const nombre = `${n.serie || 'FC01'}-${n.correlativo || n.id}.pdf`;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nombre;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.alert.toastSuccess('PDF de nota de crédito descargado: ' + nombre);
+      },
+      error: (err) => {
+        this.alert.toastError(
+          err?.error?.mensaje || 'No se pudo descargar el PDF de la nota de crédito',
+          'Error');
+      }
+    });
   }
 
   private detenerPolling(): void {

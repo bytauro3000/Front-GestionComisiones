@@ -395,3 +395,91 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 .detalle-concepto.sunat-error-detalle p {
   color: #b91c1c;
 }
+
+/* ── Notas de crédito ─────────────────────────────────────── */
+.fila-nc {
+  background: rgba(180, 83, 9, 0.045);
+
+  td {
+    border-top: 1px dashed rgba(180, 83, 9, 0.3);
+  }
+
+  &:last-child td {
+    border-bottom: 1px solid $gray-200;
+  }
+}
+
+.nc-motivo {
+  white-space: normal;
+  max-width: 240px;
+}
+
+.btn-label {
+  margin-left: 4px;
+}
+
+.aviso-nc {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: rgba(180, 83, 9, 0.08);
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  border-radius: 10px;
+  color: $gray-700;
+  font-size: 0.82rem;
+  line-height: 1.45;
+
+  i {
+    color: #b45309;
+    margin-top: 2px;
+  }
+}
+
+.nc-factura-resumen {
+  margin-bottom: 16px;
+}
+
+.nc-detalle-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nc-detalle-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  background: rgba(180, 83, 9, 0.05);
+  border-radius: 10px;
+  padding: 10px 12px;
+
+  strong {
+    margin-right: 6px;
+    color: $dark;
+    font-size: 0.88rem;
+  }
+
+  .badge {
+    margin-right: 4px;
+  }
+}
+
+.nc-detalle-acciones {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: $bp-sm) {
+  .nc-detalle-item {
+    flex-direction: column;
+  }
+
+  .btn-label {
+    display: none;
+  }
+}
