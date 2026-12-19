@@ -474,6 +474,49 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
 }
 
+.check-tc {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  font-weight: 600;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+    flex-shrink: 0;
+    accent-color: #b45309;
+  }
+}
+
+.tc-manual {
+  margin-top: 10px;
+  max-width: 220px;
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: $gray-700;
+    margin-bottom: 3px;
+  }
+
+  input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid $gray-200;
+    border-radius: 8px;
+    font-size: 0.85rem;
+
+    &:disabled {
+      background: $gray-100;
+      color: $gray-500;
+    }
+  }
+}
+
 @media (max-width: $bp-sm) {
   .nc-detalle-item {
     flex-direction: column;

@@ -13,7 +13,7 @@ import {
   NotaCreditoCrear
 } from '../../services/comprobante.service';
 import { IntegracionSunatService, IntegracionSunat } from '../../services/integracion-sunat.service';
-import { TipoCambioService } from '../../services/tipo-cambio.service';
+import { TipoCambioService, TipoCambioVenta } from '../../services/tipo-cambio.service';
 import { AlertService } from '../../services/alert.service';
 
 interface EmpresaConPagos {
@@ -89,6 +89,10 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
   tcVenta: number | null = null;
   tcVentaFecha = '';
   tcVentaFuente = '';
+  tcVentaInfo: TipoCambioVenta | null = null;
+  tcVentaError = '';
+  permitirTcDesactualizado = false;
+  tcVentaManual: number | null = null;
 
   constructor(
     private comprobanteService: ComprobanteService,
@@ -178,19 +182,29 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
     return Math.round((this.totalSeleccionado - this.subtotalSeleccionado) * 100) / 100;
   }
 
+  get tcVentaEfectivo(): number | null {
+    if (this.permitirTcDesactualizado && this.tcVentaManual != null && this.tcVentaManual > 0) {
+      return this.tcVentaManual;
+    }
+    return this.tcVenta;
+  }
+
   /** Vista previa de detracción (misma regla que el backend, en soles). */
   get aplicaDetraccionSeleccionada(): boolean {
     const umbral = this.integ?.umbralDetraccion ?? 0;
-    if (!this.integ?.aplicarDetraccion || this.tcVenta == null) return false;
-    const totalPen = Math.round(this.totalSeleccionado * this.tcVenta * 100) / 100;
+    const tc = this.tcVentaEfectivo;
+    if (!this.integ?.aplicarDetraccion || tc == null) return false;
+    const totalPen = Math.round(this.totalSeleccionado * tc * 100) / 100;
     return totalPen > umbral;
   }
 
   get montoDetraccionSeleccionado(): number {
-    if (!this.aplicaDetraccionSeleccionada || this.tcVenta == null) return 0;
+    const tc = this.tcVentaEfectivo;
+    if (!this.aplicaDetraccionSeleccionada || tc == null) return 0;
     const pct = this.integ?.porcentajeDetraccion ?? 0;
-    const totalPen = Math.round(this.totalSeleccionado * this.tcVenta * 100) / 100;
-    return Math.round(totalPen * pct) / 100;
+    const totalPen = Math.round(this.totalSeleccionado * tc * 100) / 100;
+    // Monto en soles con un decimal (ej: S/ 156.3).
+    return Math.round(totalPen * pct / 10) / 10;
   }
 
   get montoDetraccionDetalle(): number {
@@ -198,15 +212,29 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
     return this.detalle.montoDetraccionPen ?? this.detalle.montoDetraccion ?? 0;
   }
 
+  get requiereConfirmarTc(): boolean {
+    return !!this.integ?.aplicarDetraccion
+      && !!this.tcVentaInfo?.requiereConfirmacion;
+  }
+
+  formatearFecha(iso?: string): string {
+    if (!iso) return '';
+    const [anio, mes, dia] = iso.split('-');
+    return dia && mes && anio ? `${dia}/${mes}/${anio}` : iso;
+  }
+
   // ── Emitir ─────────────────────────────────────────────────────────────────
 
   abrirEmitir(): void {
-    this.cargarConfigDetraccion();
     this.pagoIds = [];
     this.conceptoExtra = '';
     this.fechaEmision = this.hoy;
+    this.permitirTcDesactualizado = false;
+    this.tcVentaManual = null;
     this.idEmpresaSeleccionada = null;
     this.emitirAbierto = true;
+    this.cargarConfigDetraccion();
+    this.cargarTipoCambioVenta();
     this.consultandoPagos = true;
     this.comprobanteService.pagosDisponibles().subscribe({
       next: (pagos) => {
@@ -229,6 +257,12 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
 
   cerrarEmitir(): void {
     this.emitirAbierto = false;
+  }
+
+  onFechaEmisionChange(): void {
+    this.permitirTcDesactualizado = false;
+    this.tcVentaManual = null;
+    this.cargarTipoCambioVenta();
   }
 
   seleccionarEmpresa(idEmpresa: number): void {
@@ -259,13 +293,36 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
       this.alert.toastWarning('Indique la fecha de emisión');
       return;
     }
+    if (this.integ?.aplicarDetraccion) {
+      if (!this.tcVentaInfo) {
+        this.alert.toastWarning(
+          this.tcVentaError || 'No se pudo consultar el tipo de cambio venta SBS. Reintente.');
+        return;
+      }
+      if (this.tcVentaInfo.requiereConfirmacion && !this.permitirTcDesactualizado) {
+        this.alert.toastWarning(
+          `El BCRP aún no publica el TC venta del ${this.formatearFecha(this.tcVentaInfo.fechaEsperada)}. ` +
+          'Verifíquelo en SBS/SUNAT o confirme usar el último TC disponible.');
+        return;
+      }
+      if (this.tcVentaInfo.requiereConfirmacion && this.permitirTcDesactualizado
+          && (this.tcVentaManual == null || this.tcVentaManual <= 0)) {
+        this.alert.toastWarning('Ingrese el tipo de cambio venta SBS verificado (mayor a 0).');
+        return;
+      }
+    }
 
     const dto: ComprobanteCrear = {
       tipo: 'FACTURA',
       idEmpresa: this.idEmpresaSeleccionada,
       pagos: [...this.pagoIds],
       fechaEmision: this.fechaEmision,
-      concepto: this.conceptoExtra.trim() || undefined
+      concepto: this.conceptoExtra.trim() || undefined,
+      usarTipoCambioUltimo: undefined,
+      tipoCambioVentaManual: this.tcVentaInfo?.requiereConfirmacion
+        && this.permitirTcDesactualizado
+        ? this.tcVentaManual ?? undefined
+        : undefined
     };
 
     this.emitiendo = true;
@@ -541,18 +598,34 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
         error: () => { /* sin configuración no se previsualiza la detracción */ }
       });
     }
-    if (this.tcVenta == null) {
-      this.tipoCambioService.obtener().subscribe({
-        next: (tc) => {
-          if (tc?.venta) {
-            this.tcVenta = tc.venta;
-            this.tcVentaFecha = tc.fecha || '';
-            this.tcVentaFuente = tc.fuente || '';
-          }
-        },
-        error: () => { /* el backend volverá a consultar el TC venta al emitir */ }
-      });
+  }
+
+  private cargarTipoCambioVenta(): void {
+    if (!this.fechaEmision) {
+      this.tcVentaInfo = null;
+      this.tcVenta = null;
+      return;
     }
+    this.tcVentaError = '';
+    this.tipoCambioService.obtenerVenta(this.fechaEmision).subscribe({
+      next: (info) => {
+        this.tcVentaInfo = info;
+        this.tcVenta = info.venta;
+        this.tcVentaFecha = info.fechaVenta;
+        this.tcVentaFuente = info.fuente;
+        this.permitirTcDesactualizado = false;
+        this.tcVentaManual = null;
+      },
+      error: (err) => {
+        this.tcVentaInfo = null;
+        this.tcVenta = null;
+        this.tcVentaFecha = '';
+        this.tcVentaFuente = '';
+        this.permitirTcDesactualizado = false;
+        this.tcVentaManual = null;
+        this.tcVentaError = err?.error?.mensaje || 'No se pudo consultar el tipo de cambio venta SBS.';
+      }
+    });
   }
 
   // ── Integración SUNAT ─────────────────────────────────────────────────────

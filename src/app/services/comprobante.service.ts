@@ -70,6 +70,8 @@ export interface ComprobanteCrear {
   pagos: number[];
   fechaEmision: string;
   concepto?: string;
+  usarTipoCambioUltimo?: boolean;
+  tipoCambioVentaManual?: number;
 }
 
 @Injectable({ providedIn: 'root' })

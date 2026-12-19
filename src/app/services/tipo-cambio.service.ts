@@ -8,6 +8,15 @@ export interface TipoCambio {
   venta: number;
   fecha: string;
   fuente: string;
+  fechaVenta?: string;
+}
+
+export interface TipoCambioVenta {
+  venta: number;
+  fechaVenta: string;
+  fechaEsperada: string;
+  requiereConfirmacion: boolean;
+  fuente: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -19,5 +28,11 @@ export class TipoCambioService {
 
   obtener(): Observable<TipoCambio> {
     return this.http.get<TipoCambio>(this.URL);
+  }
+
+  obtenerVenta(fecha: string): Observable<TipoCambioVenta> {
+    return this.http.get<TipoCambioVenta>(`${this.URL}/venta`, {
+      params: { fecha }
+    });
   }
 }

@@ -175,7 +175,8 @@
             <div class="form-row">
               <div class="form-field">
                 <label>Fecha de emisión *</label>
-                <input type="date" [(ngModel)]="fechaEmision" [max]="hoy">
+                <input type="date" [(ngModel)]="fechaEmision" [max]="hoy"
+                       (ngModelChange)="onFechaEmisionChange()">
               </div>
               <div class="form-field">
                 <label>Descripción libre (opcional)</label>
@@ -183,6 +184,35 @@
                        placeholder="Ej: Plan de pagos mensual">
               </div>
             </div>
+
+            @if (requiereConfirmarTc && tcVentaInfo) {
+              <div class="aviso-nc aviso-tc">
+                <i class="fas fa-exclamation-triangle"></i>
+                <div>
+                  <strong>Falta el TC venta del {{ formatearFecha(tcVentaInfo.fechaEsperada) }}.</strong>
+                  El BCRP solo tiene el último disponible del
+                  {{ formatearFecha(tcVentaInfo.fechaVenta) }}
+                  (S/ {{ tcVentaInfo.venta | number:'1.3-3' }}).
+                  <label class="check-tc">
+                    <input type="checkbox" [(ngModel)]="permitirTcDesactualizado">
+                    Confirmo usar un TC venta verificado en SBS/SUNAT para esta factura.
+                  </label>
+                  <div class="tc-manual" [class.disabled]="!permitirTcDesactualizado">
+                    <label>TC venta SBS (S/ por US$)</label>
+                    <input type="number" min="0.0001" step="0.0001"
+                           [(ngModel)]="tcVentaManual"
+                           [disabled]="!permitirTcDesactualizado"
+                           placeholder="Ej: 3.475">
+                  </div>
+                </div>
+              </div>
+            }
+            @if (integ?.aplicarDetraccion && tcVentaError) {
+              <div class="aviso-nc aviso-tc">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>{{ tcVentaError }}</span>
+              </div>
+            }
 
             <label class="seccion-pagos">Pagos incluidos (1..N de esta empresa)</label>
             <div class="tabla-pagos">
@@ -237,8 +267,8 @@
               </div>
               @if (aplicaDetraccionSeleccionada) {
                 <div class="resumen-fila detraccion">
-                  <span>Detracción ({{ integ?.porcentajeDetraccion }}% · TC venta S/ {{ tcVenta | number:'1.3-3' }})</span>
-                  <strong>S/ {{ montoDetraccionSeleccionado | number:'1.2-2' }}</strong>
+                  <span>Detracción ({{ integ?.porcentajeDetraccion }}% · TC venta S/ {{ tcVentaEfectivo | number:'1.3-3' }})</span>
+                  <strong>S/ {{ montoDetraccionSeleccionado | number:'1.1-1' }}</strong>
                 </div>
                 <div class="resumen-fila nota">
                   <small>Se deposita aparte en soles; no integra el total de la factura.</small>
@@ -246,7 +276,7 @@
               }
               @else if (integ?.aplicarDetraccion && tcVenta == null) {
                 <div class="resumen-fila nota">
-                  <small>No se pudo cargar el tipo de cambio venta SBS; al emitir se volverá a calcular.</small>
+                  <small>No se pudo cargar el tipo de cambio venta SBS; reintente o verifique SBS/SUNAT.</small>
                 </div>
               }
             </div>
@@ -308,7 +338,7 @@
           @if (detalle.aplicaDetraccion) {
             <div class="detraccion">
               <span>Detracción (S/)</span>
-              <strong>S/ {{ montoDetraccionDetalle | number:'1.2-2' }}</strong>
+              <strong>S/ {{ montoDetraccionDetalle | number:'1.1-1' }}</strong>
             </div>
           }
         </div>
