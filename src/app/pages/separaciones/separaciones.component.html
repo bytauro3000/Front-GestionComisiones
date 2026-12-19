@@ -32,6 +32,11 @@
                   [class.aviso-vencida]="a.dias < 0"
                   (click)="navegarSeparacion(a)"
                   [attr.aria-label]="'Mz. ' + a.lote.manzana + ' Lt. ' + a.lote.numero + ' - ' + programaAbreviado(a.lote)">
+            <span class="aviso-vendedor"
+                  [title]="'Vendedor: ' + vendedorLabel(a.separacion)"
+                  [attr.aria-label]="'Vendedor: ' + vendedorLabel(a.separacion)">
+              {{ vendedorInicial(a.separacion) }}
+            </span>
             <strong class="aviso-lote">
               Mz. {{ a.lote.manzana }} Lt. {{ a.lote.numero }} - {{ programaAbreviado(a.lote) }}
             </strong>

@@ -88,6 +88,7 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .aviso-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -111,10 +112,37 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     border-color: #fca5a5;
     background: #fef2f2;
     color: #991b1b;
+
+    .aviso-vendedor {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
   }
 }
 
+.aviso-vendedor {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  border: 1px solid rgba(180, 83, 9, 0.35);
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: help;
+}
+
 .aviso-lote {
+  max-width: 100%;
+  padding-right: 27px;
   font-size: 0.82rem;
   font-weight: 800;
 }

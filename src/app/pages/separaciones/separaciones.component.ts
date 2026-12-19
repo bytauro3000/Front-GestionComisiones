@@ -880,6 +880,13 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     return s.ajena ? 'Vendedor externo' : (s.vendedorNombre || 'Yo (jefe)');
   }
 
+  vendedorInicial(s: Separacion): string {
+    const nombre = this.vendedorLabel(s).trim();
+    if (!nombre) return '?';
+    if (nombre.startsWith('Yo')) return 'J';
+    return nombre.charAt(0).toUpperCase();
+  }
+
   sinVencimiento(s: Separacion): boolean {
     return s.ajena || !s.fechaVence;
   }
