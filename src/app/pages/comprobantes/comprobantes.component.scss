@@ -380,3 +380,18 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     grid-template-columns: 1fr;
   }
 }
+
+.sunat-error {
+  display: block;
+  max-width: 280px;
+  margin-top: 4px;
+  color: #b91c1c;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detalle-concepto.sunat-error-detalle p {
+  color: #b91c1c;
+}

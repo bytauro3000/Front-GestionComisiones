@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { FormsModule } from '@angular/forms';
@@ -36,9 +36,11 @@ function fechaHoyLima(): string {
   templateUrl: './comprobantes.component.html',
   styleUrl: './comprobantes.component.scss'
 })
-export class ComprobantesComponent implements OnInit {
+export class ComprobantesComponent implements OnInit, OnDestroy {
 
   comprobantes: ComprobanteListado[] = [];
+  private syncTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly syncEnCurso = new Set<number>();
   pagosDisponibles: PagoDisponible[] = [];
   cargando = false;
 
@@ -72,6 +74,10 @@ export class ComprobantesComponent implements OnInit {
     this.cargar();
   }
 
+  ngOnDestroy(): void {
+    this.detenerPolling();
+  }
+
   @HostListener('window:app:data-changed')
   onRealtimeChange(): void {
     this.cargar();
@@ -83,6 +89,7 @@ export class ComprobantesComponent implements OnInit {
       next: (data) => {
         this.comprobantes = data;
         this.cargando = false;
+        this.actualizarPolling();
       },
       error: () => {
         this.cargando = false;
@@ -222,7 +229,17 @@ export class ComprobantesComponent implements OnInit {
         const numero = comprobante.serie && comprobante.correlativo
           ? `${comprobante.serie}-${comprobante.correlativo}`
           : `#${comprobante.id}`;
-        this.alert.success(`Factura ${numero} emitida y enviada a SUNAT`, 'Factura emitida');
+        if (comprobante.estado === 'RECHAZADO') {
+          this.alert.toastError(
+            `Factura ${numero} rechazada: ${comprobante.sunatDescripcion || 'SUNAT rechazó el comprobante'}`,
+            'Factura rechazada', { timeOut: 8000 });
+        } else if (comprobante.estado === 'ACEPTADO') {
+          this.alert.success(`Factura ${numero} aceptada por SUNAT`, 'Factura aceptada');
+        } else {
+          this.alert.toastInfo(
+            `Factura ${numero} enviada. Verificando estado con SUNAT...`,
+            'En proceso');
+        }
         this.cargar();
       },
       error: (err) => {
@@ -239,16 +256,71 @@ export class ComprobantesComponent implements OnInit {
   }
 
   sincronizar(c: ComprobanteListado): void {
+    this.sincronizarInterno(c, false);
+  }
+
+  private sincronizarInterno(c: ComprobanteListado, silencioso: boolean): void {
+    if (this.syncEnCurso.has(c.id)) return;
+    this.syncEnCurso.add(c.id);
     this.comprobanteService.sincronizar(c.id).subscribe({
       next: (actualizado) => {
+        this.syncEnCurso.delete(c.id);
         const idx = this.comprobantes.findIndex(x => x.id === c.id);
+        const anterior = idx >= 0 ? this.comprobantes[idx].estado : c.estado;
         if (idx >= 0) this.comprobantes[idx] = actualizado;
-        this.alert.success(`Estado: ${this.etiquetaEstado(actualizado.estado)}`, 'Sincronizado con SUNAT');
+        if (this.detalle?.id === actualizado.id) this.detalle = actualizado;
+
+        const numero = actualizado.serie && actualizado.correlativo
+          ? `${actualizado.serie}-${actualizado.correlativo}`
+          : `#${actualizado.id}`;
+
+        if (silencioso) {
+          if (anterior !== actualizado.estado && actualizado.estado === 'RECHAZADO') {
+            this.alert.toastError(
+              `Factura ${numero} rechazada: ${actualizado.sunatDescripcion || 'SUNAT rechazó el comprobante'}`,
+              'Factura rechazada', { timeOut: 8000 });
+          } else if (anterior !== actualizado.estado && actualizado.estado === 'ACEPTADO') {
+            this.alert.success(`Factura ${numero} aceptada por SUNAT`, 'Factura aceptada');
+          }
+        } else if (actualizado.estado === 'RECHAZADO') {
+          this.alert.toastError(
+            `Factura ${numero} rechazada: ${actualizado.sunatDescripcion || 'SUNAT rechazó el comprobante'}`,
+            'Factura rechazada', { timeOut: 8000 });
+        } else {
+          this.alert.success(`Estado: ${this.etiquetaEstado(actualizado.estado)}`, 'Sincronizado con SUNAT');
+        }
+        this.actualizarPolling();
       },
       error: (err) => {
-        this.alert.toastError(err?.error?.mensaje || 'No se pudo sincronizar con SUNAT', 'Error');
+        this.syncEnCurso.delete(c.id);
+        if (!silencioso) {
+          this.alert.toastError(err?.error?.mensaje || 'No se pudo sincronizar con SUNAT', 'Error');
+        }
       }
     });
+  }
+
+  private actualizarPolling(): void {
+    const hayPendientes = this.comprobantes.some(
+      c => c.estado === 'EN_PROCESO' || c.estado === 'EMITIDO');
+    if (!hayPendientes) {
+      this.detenerPolling();
+      return;
+    }
+    if (this.syncTimer) return;
+    this.syncTimer = setInterval(() => {
+      for (const c of this.comprobantes.filter(
+        x => x.estado === 'EN_PROCESO' || x.estado === 'EMITIDO')) {
+        this.sincronizarInterno(c, true);
+      }
+    }, 5000);
+  }
+
+  private detenerPolling(): void {
+    if (this.syncTimer) {
+      clearInterval(this.syncTimer);
+      this.syncTimer = null;
+    }
   }
 
   descargarPdf(c: ComprobanteListado): void {

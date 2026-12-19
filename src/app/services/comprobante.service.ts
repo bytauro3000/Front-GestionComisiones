@@ -35,6 +35,8 @@ export interface ComprobanteListado {
   aplicaDetraccion: boolean;
   montoDetraccion?: number;
   estado: string;
+  sunatCodigo?: string | null;
+  sunatDescripcion?: string | null;
   pagos: any[];
   fechaRegistro?: string;
 }

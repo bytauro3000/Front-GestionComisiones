@@ -72,6 +72,11 @@
                       <i class="fas fa-percentage"></i> Detracción
                     </span>
                   }
+                  @if (c.estado === 'RECHAZADO' && c.sunatDescripcion) {
+                    <small class="doc-secundario sunat-error" [title]="c.sunatDescripcion">
+                      {{ c.sunatCodigo ? c.sunatCodigo + ': ' : '' }}{{ c.sunatDescripcion }}
+                    </small>
+                  }
                 </div>
               </td>
               <td class="actions-cell cell-actions" data-label="Acciones">
@@ -231,6 +236,13 @@
           <div><label>Empresa</label><span>{{ detalle.empresaNombre }} (RUC {{ detalle.empresaRuc }})</span></div>
           <div><label>ID api-sunat</label><span>{{ formatoNumero(detalle.idApiSunat) }}</span></div>
         </div>
+
+        @if (detalle.sunatDescripcion) {
+          <div class="detalle-concepto sunat-error-detalle">
+            <label>Respuesta SUNAT {{ detalle.sunatCodigo ? '(' + detalle.sunatCodigo + ')' : '' }}</label>
+            <p>{{ detalle.sunatDescripcion }}</p>
+          </div>
+        }
 
         @if (detalle.concepto) {
           <div class="detalle-concepto">
