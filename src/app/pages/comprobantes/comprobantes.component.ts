@@ -18,6 +18,17 @@ interface EmpresaConPagos {
   total: number;
 }
 
+function fechaHoyLima(): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Lima',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const valor = (tipo: string) => partes.find(p => p.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+}
+
 @Component({
   selector: 'app-comprobantes',
   standalone: true,
@@ -35,7 +46,7 @@ export class ComprobantesComponent implements OnInit {
   emitirAbierto = false;
   emitiendo = false;
   consultandoPagos = false;
-  readonly hoy = new Date().toISOString().substring(0, 10);
+  readonly hoy = fechaHoyLima();
   fechaEmision = this.hoy;
   conceptoExtra = '';
   idEmpresaSeleccionada: number | null = null;
