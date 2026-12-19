@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 
 export interface TipoCambio {
   compra: number;
+  venta: number;
   fecha: string;
   fuente: string;
 }

@@ -13,6 +13,7 @@ import {
   NotaCreditoCrear
 } from '../../services/comprobante.service';
 import { IntegracionSunatService, IntegracionSunat } from '../../services/integracion-sunat.service';
+import { TipoCambioService } from '../../services/tipo-cambio.service';
 import { AlertService } from '../../services/alert.service';
 
 interface EmpresaConPagos {
@@ -85,10 +86,14 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
   integOriginal: IntegracionSunat | null = null;
   guardandoInteg = false;
   probando = false;
+  tcVenta: number | null = null;
+  tcVentaFecha = '';
+  tcVentaFuente = '';
 
   constructor(
     private comprobanteService: ComprobanteService,
     private integracionService: IntegracionSunatService,
+    private tipoCambioService: TipoCambioService,
     private alert: AlertService
   ) {}
 
@@ -173,16 +178,24 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
     return Math.round((this.totalSeleccionado - this.subtotalSeleccionado) * 100) / 100;
   }
 
-  /** Vista previa de detracción (misma regla que el backend). */
+  /** Vista previa de detracción (misma regla que el backend, en soles). */
   get aplicaDetraccionSeleccionada(): boolean {
     const umbral = this.integ?.umbralDetraccion ?? 0;
-    return !!this.integ?.aplicarDetraccion && this.totalSeleccionado > umbral;
+    if (!this.integ?.aplicarDetraccion || this.tcVenta == null) return false;
+    const totalPen = Math.round(this.totalSeleccionado * this.tcVenta * 100) / 100;
+    return totalPen > umbral;
   }
 
   get montoDetraccionSeleccionado(): number {
-    if (!this.aplicaDetraccionSeleccionada) return 0;
+    if (!this.aplicaDetraccionSeleccionada || this.tcVenta == null) return 0;
     const pct = this.integ?.porcentajeDetraccion ?? 0;
-    return Math.round(this.totalSeleccionado * pct) / 100;
+    const totalPen = Math.round(this.totalSeleccionado * this.tcVenta * 100) / 100;
+    return Math.round(totalPen * pct) / 100;
+  }
+
+  get montoDetraccionDetalle(): number {
+    if (!this.detalle) return 0;
+    return this.detalle.montoDetraccionPen ?? this.detalle.montoDetraccion ?? 0;
   }
 
   // ── Emitir ─────────────────────────────────────────────────────────────────
@@ -522,11 +535,24 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
   }
 
   private cargarConfigDetraccion(): void {
-    if (this.integ) return;
-    this.integracionService.obtener().subscribe({
-      next: (config) => { this.integ = config; },
-      error: () => { /* sin configuración no se previsualiza la detracción */ }
-    });
+    if (!this.integ) {
+      this.integracionService.obtener().subscribe({
+        next: (config) => { this.integ = config; },
+        error: () => { /* sin configuración no se previsualiza la detracción */ }
+      });
+    }
+    if (this.tcVenta == null) {
+      this.tipoCambioService.obtener().subscribe({
+        next: (tc) => {
+          if (tc?.venta) {
+            this.tcVenta = tc.venta;
+            this.tcVentaFecha = tc.fecha || '';
+            this.tcVentaFuente = tc.fuente || '';
+          }
+        },
+        error: () => { /* el backend volverá a consultar el TC venta al emitir */ }
+      });
+    }
   }
 
   // ── Integración SUNAT ─────────────────────────────────────────────────────

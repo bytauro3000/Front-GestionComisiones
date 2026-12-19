@@ -34,6 +34,8 @@ export interface ComprobanteListado {
   concepto?: string;
   aplicaDetraccion: boolean;
   montoDetraccion?: number;
+  montoDetraccionPen?: number;
+  tipoCambioVenta?: number;
   estado: string;
   sunatCodigo?: string | null;
   sunatDescripcion?: string | null;
