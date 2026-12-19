@@ -322,18 +322,35 @@ export class ComprobantesComponent implements OnInit {
   probarConexion(): void {
     if (!this.integ || this.probando) return;
     this.probando = true;
-    this.integracionService.probar().subscribe({
-      next: (res) => {
-        this.probando = false;
-        if (res.conectado) {
-          this.alert.success('Conexión exitosa con api-sunat', 'Conectado');
-        } else {
-          this.alert.toastError('api-sunat rechazó las credenciales o no responde', 'Sin conexión');
-        }
+    const integ = this.integ;
+    // "Probar" debe usar lo que está escrito en el modal, no una config vieja.
+    this.integracionService.guardar(integ).subscribe({
+      next: (guardado) => {
+        this.integ = {
+          ...guardado,
+          apiKey: integ.apiKey,
+          apiSecret: integ.apiSecret
+        };
+        this.integracionService.probar().subscribe({
+          next: (res) => {
+            this.probando = false;
+            if (res.conectado) {
+              this.alert.success('Conexión exitosa con api-sunat', 'Conectado');
+            } else {
+              this.alert.toastError(
+                'api-sunat rechazó las credenciales o no responde. Verifique la URL con /api/v1',
+                'Sin conexión');
+            }
+          },
+          error: (err) => {
+            this.probando = false;
+            this.alert.toastError(err?.error?.mensaje || 'No se pudo probar la conexión', 'Error');
+          }
+        });
       },
       error: (err) => {
         this.probando = false;
-        this.alert.toastError(err?.error?.mensaje || 'No se pudo probar la conexión', 'Error');
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo guardar la configuración', 'Error');
       }
     });
   }
