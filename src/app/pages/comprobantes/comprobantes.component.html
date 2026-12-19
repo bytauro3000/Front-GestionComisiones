@@ -302,14 +302,14 @@
           <div class="form-row">
             <div class="form-field">
               <label>API Key</label>
-              <input type="password" [(ngModel)]="integ.apiKey" placeholder="X-Api-Key">
+              <input type="password" [(ngModel)]="integ.apiKey" placeholder="X-Api-Key" autocomplete="new-password">
               @if (integ.apiKeyConfigurado && !integ.apiKey) {
                 <small class="campo-guardado"><i class="fas fa-lock"></i> Clave guardada (dejar vacío para mantener)</small>
               }
             </div>
             <div class="form-field">
               <label>API Secret</label>
-              <input type="password" [(ngModel)]="integ.apiSecret" placeholder="X-Api-Secret">
+              <input type="password" [(ngModel)]="integ.apiSecret" placeholder="X-Api-Secret" autocomplete="new-password">
               @if (integ.apiSecretConfigurado && !integ.apiSecret) {
                 <small class="campo-guardado"><i class="fas fa-lock"></i> Secreto guardado (dejar vacío para mantener)</small>
               }

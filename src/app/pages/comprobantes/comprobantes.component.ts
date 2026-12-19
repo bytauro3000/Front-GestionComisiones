@@ -321,9 +321,20 @@ export class ComprobantesComponent implements OnInit {
 
   probarConexion(): void {
     if (!this.integ || this.probando) return;
-    this.probando = true;
     const integ = this.integ;
-    // "Probar" debe usar lo que está escrito en el modal, no una config vieja.
+    const hayCredencialesNuevas = !!(integ.apiKey?.trim() || integ.apiSecret?.trim());
+    const faltanCredenciales = !integ.apiKeyConfigurado || !integ.apiSecretConfigurado;
+    const cambioUrlOSerie = integ.apiUrl !== this.integOriginal?.apiUrl
+      || integ.serieFactura !== this.integOriginal?.serieFactura;
+
+    if (!hayCredencialesNuevas && !faltanCredenciales && !cambioUrlOSerie) {
+      // Reabrir el modal deja los campos vacíos a propósito: el backend ya
+      // conserva el secret y debe probarse directamente sin reenviarlo vacío.
+      this.ejecutarPrueba();
+      return;
+    }
+
+    this.probando = true;
     this.integracionService.guardar(integ).subscribe({
       next: (guardado) => {
         this.integ = {
@@ -331,26 +342,31 @@ export class ComprobantesComponent implements OnInit {
           apiKey: integ.apiKey,
           apiSecret: integ.apiSecret
         };
-        this.integracionService.probar().subscribe({
-          next: (res) => {
-            this.probando = false;
-            if (res.conectado) {
-              this.alert.success('Conexión exitosa con api-sunat', 'Conectado');
-            } else {
-              this.alert.toastError(
-                res.mensaje || 'api-sunat rechazó las credenciales o no responde',
-                'Sin conexión');
-            }
-          },
-          error: (err) => {
-            this.probando = false;
-            this.alert.toastError(err?.error?.mensaje || 'No se pudo probar la conexión', 'Error');
-          }
-        });
+        this.ejecutarPrueba();
       },
       error: (err) => {
         this.probando = false;
         this.alert.toastError(err?.error?.mensaje || 'No se pudo guardar la configuración', 'Error');
+      }
+    });
+  }
+
+  private ejecutarPrueba(): void {
+    this.probando = true;
+    this.integracionService.probar().subscribe({
+      next: (res) => {
+        this.probando = false;
+        if (res.conectado) {
+          this.alert.success('Conexión exitosa con api-sunat', 'Conectado');
+        } else {
+          this.alert.toastError(
+            res.mensaje || 'api-sunat rechazó las credenciales o no responde',
+            'Sin conexión');
+        }
+      },
+      error: (err) => {
+        this.probando = false;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo probar la conexión', 'Error');
       }
     });
   }
