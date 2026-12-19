@@ -38,7 +38,7 @@ export class IntegracionSunatService {
     return this.http.put<IntegracionSunat>(this.URL, dto);
   }
 
-  probar(): Observable<{ conectado: boolean }> {
-    return this.http.post<{ conectado: boolean }>(`${this.URL}/probar`, {});
+  probar(): Observable<{ conectado: boolean; mensaje?: string }> {
+    return this.http.post<{ conectado: boolean; mensaje?: string }>(`${this.URL}/probar`, {});
   }
 }

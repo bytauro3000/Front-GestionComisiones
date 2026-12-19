@@ -338,7 +338,7 @@ export class ComprobantesComponent implements OnInit {
               this.alert.success('Conexión exitosa con api-sunat', 'Conectado');
             } else {
               this.alert.toastError(
-                'api-sunat rechazó las credenciales o no responde. Verifique la URL con /api/v1',
+                res.mensaje || 'api-sunat rechazó las credenciales o no responde',
                 'Sin conexión');
             }
           },
