@@ -184,13 +184,15 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly conteosLeyenda = computed(() => {
     const vacio = () => ({ vendidos: 0, separados: 0, jefe: 0, libres: 0, total: 0 });
-    const resultado = { vf: vacio(), pv: vacio() };
+    const resultado = { vf: vacio(), pv: vacio(), vi: vacio() };
 
     for (const lote of this._lotes()) {
       const programa = (lote.programa || '').toUpperCase();
-      if (programa !== 'VF' && programa !== 'PV') continue;
+      if (programa !== 'VF' && programa !== 'PV' && programa !== 'VI') continue;
 
-      const grupo = programa === 'VF' ? resultado.vf : resultado.pv;
+      const grupo = programa === 'VF'
+        ? resultado.vf
+        : programa === 'PV' ? resultado.pv : resultado.vi;
       const estado = String(lote.estado || '').toUpperCase();
       if (lote.ventaActiva || estado === 'VENDIDO') {
         grupo.vendidos++;
@@ -207,7 +209,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   });
 
   readonly mostrarLeyenda = computed(() =>
-    this.conteosLeyenda().vf.total > 0 && this.conteosLeyenda().pv.total > 0);
+    this.conteosLeyenda().vi.total > 0
+    || (this.conteosLeyenda().vf.total > 0 && this.conteosLeyenda().pv.total > 0));
   readonly zonas = computed<Zona[]>(() => {
     const geo = this.geo();
     const salida: Zona[] = [];
@@ -1109,10 +1112,15 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       bg.appendChild(g);
     };
 
-    dibujar(v[0] + margen, v[1] + margen,
-      'Villa Familia', c.vf, '#c7d2fe');
-    dibujar(v[0] + v[2] - ancho - margen,
-      v[1] + v[3] - alto - margen, 'Prudencia V', c.pv, '#fbcfe8');
+    if (c.vi.total > 0) {
+      dibujar(v[0] + margen, v[1] + margen,
+        'Viña Imperial', c.vi, '#bbf7d0');
+    } else {
+      dibujar(v[0] + margen, v[1] + margen,
+        'Villa Familia', c.vf, '#c7d2fe');
+      dibujar(v[0] + v[2] - ancho - margen,
+        v[1] + v[3] - alto - margen, 'Prudencia V', c.pv, '#fbcfe8');
+    }
   }
 
   /** Imagen PNG (data URL) del plano resaltando en azul los lotes cotizados. */

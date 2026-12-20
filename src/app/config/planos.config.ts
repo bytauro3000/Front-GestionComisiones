@@ -8,7 +8,7 @@ export interface PlanoCapa {
 export interface PlanoConfig {
   svg: string;
   json: string;
-  programa: 'VF' | 'PV';
+  programa: 'VF' | 'PV' | 'VI';
   /** Si se define, el plano solo muestra los lotes de ese proyecto. */
   proyecto?: string;
   /** Capas visuales alternativas; la primera es la que se muestra por defecto. */
@@ -25,6 +25,25 @@ const VILLA_FAMILIA_VISTAS_JSON = '/planos/villa-familia-vistas.json';
 
 const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796428788/planoprudvi.svg';
 const PRUDENCIA_IV_JSON = '/planos/prudencia-iv.json';
+
+const VINA_IMPERIAL_CLASICO_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1797770656/vi%C3%B1aimperial.svg';
+const VINA_IMPERIAL_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1797770656/vi%C3%B1aimperia3d.svg';
+const VINA_IMPERIAL_JSON = '/planos/vina-imperial.json';
+
+const VINA_IMPERIAL_CAPAS: PlanoCapa[] = [
+  {
+    id: 'vistas',
+    nombre: 'Vistas',
+    svg: VINA_IMPERIAL_VISTAS_SVG,
+    json: VINA_IMPERIAL_JSON
+  },
+  {
+    id: 'clasico',
+    nombre: 'Clásico',
+    svg: VINA_IMPERIAL_CLASICO_SVG,
+    json: VINA_IMPERIAL_JSON
+  }
+];
 
 const VILLA_FAMILIA_CAPAS: PlanoCapa[] = [
   {
@@ -61,6 +80,13 @@ const PRUDENCIA_IV: PlanoConfig = {
   programa: 'PV',
   proyecto: 'PRUDENCIA IV'
 };
+const VINA_IMPERIAL: PlanoConfig = {
+  svg: VINA_IMPERIAL_VISTAS_SVG,
+  json: VINA_IMPERIAL_JSON,
+  programa: 'VI',
+  proyecto: 'VIÑA IMPERIAL',
+  capas: VINA_IMPERIAL_CAPAS
+};
 
 /** Configuración compartida por la vista interna y el enlace público del plano. */
 export const PLANOS: Record<string, PlanoConfig> = {
@@ -72,12 +98,16 @@ export const PLANOS: Record<string, PlanoConfig> = {
   'PRUDENCIA 4': PRUDENCIA_IV,
   'PRUDENCIA 4 ETAPA': PRUDENCIA_IV,
   'PRUDENCIA 4TA': PRUDENCIA_IV,
-  'PRUDENCIA 4TA ETAPA': PRUDENCIA_IV
+  'PRUDENCIA 4TA ETAPA': PRUDENCIA_IV,
+  'VINA IMPERIAL': VINA_IMPERIAL,
+  'PROGRAMA VINA IMPERIAL': VINA_IMPERIAL,
+  'PROGRAMA RESIDENCIAL VINA IMPERIAL': VINA_IMPERIAL
 };
 
 export const PLANOS_POR_PROGRAMA: Record<string, PlanoConfig> = {
   VF: VILLA_FAMILIA,
-  PV: PRUDENCIA
+  PV: PRUDENCIA,
+  VI: VINA_IMPERIAL
 };
 
 export const normalizarProyecto = (nombre: string): string =>
@@ -95,6 +125,9 @@ export const planoParaProyecto = (nombre: string): PlanoConfig | null => {
 
   if (key.includes('PRUDENCIA') && /(\bIV\b|\b4\b|4TA|CUARTA)/.test(key)) {
     return PRUDENCIA_IV;
+  }
+  if (key.includes('VINA IMPERIAL')) {
+    return VINA_IMPERIAL;
   }
 
   return null;

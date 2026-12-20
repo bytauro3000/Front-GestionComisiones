@@ -21,6 +21,17 @@
   }
 
   @if (mostrarLeyenda()) {
+    @if (conteosLeyenda().vi.total > 0) {
+      <div class="plano-leyenda-interna leyenda-vi" (pointerdown)="$event.stopPropagation()">
+        <strong>Viña Imperial</strong>
+        <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().vi.vendidos }}</b></span>
+        <span><i class="punto separado"></i> Separados <b>{{ conteosLeyenda().vi.separados }}</b></span>
+        @if (conteosLeyenda().vi.jefe > 0) {
+          <span><i class="punto jefe"></i> Jefe <b>{{ conteosLeyenda().vi.jefe }}</b></span>
+        }
+        <span><i class="punto libre"></i> Disponibles <b>{{ conteosLeyenda().vi.libres }}</b></span>
+      </div>
+    } @else {
     <div class="plano-leyenda-interna leyenda-vf" (pointerdown)="$event.stopPropagation()">
       <strong>Villa Familia</strong>
       <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().vf.vendidos }}</b></span>
@@ -39,6 +50,7 @@
       }
       <span><i class="punto libre"></i> Disponibles <b>{{ conteosLeyenda().pv.libres }}</b></span>
     </div>
+    }
   }
 
   <div

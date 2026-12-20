@@ -254,7 +254,9 @@ export class LotesComponent implements OnInit, OnDestroy {
 
   get maxCuotasPermitidas(): number {
     const proyecto = this.proyectos.find(p => p.id === this.form.idProyecto);
-    return planoParaProyecto(proyecto?.nombre ?? '')?.proyecto ? 170 : 160;
+    return planoParaProyecto(proyecto?.nombre ?? '')?.proyecto?.toUpperCase().includes('PRUDENCIA')
+      ? 170
+      : 160;
   }
 
   get planActual(): PlanoConfig | null {

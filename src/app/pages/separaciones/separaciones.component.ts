@@ -22,7 +22,7 @@ import {
   SelectOption
 } from '../../components/searchable-select/searchable-select.component';
 import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
-import { PLANOS, normalizarProyecto, PlanoConfig } from '../../config/planos.config';
+import { planoParaProyecto, PlanoConfig } from '../../config/planos.config';
 
 interface FilaSep {
   idProyecto: number | null;
@@ -203,7 +203,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
 
   get planActual(): PlanoConfig | null {
     const p = this.proyectoFiltro;
-    return p ? (PLANOS[normalizarProyecto(p.nombre)] ?? null) : null;
+    return p ? planoParaProyecto(p.nombre) : null;
   }
 
   get lotesParaPlano(): LoteEstado[] {
@@ -217,7 +217,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     if (idProyecto == null) return null;
     const proyecto = this.proyectos.find(p => p.id === idProyecto);
     if (!proyecto) return null;
-    return PLANOS[normalizarProyecto(proyecto.nombre)]?.programa ?? null;
+    return planoParaProyecto(proyecto.nombre)?.programa ?? null;
   }
 
   get xFiltradas(): Separacion[] {
