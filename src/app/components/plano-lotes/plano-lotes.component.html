@@ -1,4 +1,4 @@
-<div class="plano-viewport" #viewport [class.solo-lectura]="!interactivo">
+<div class="plano-viewport" #viewport [class.solo-lectura]="!interactivo" [class.sin-info]="!permitirInfoLote">
   @if (cargando()) {
     <div class="plano-msg">Cargando plano…</div>
   }

@@ -9,11 +9,6 @@ export interface LotePublico {
   manzana: string;
   numero: string;
   estado: string;
-  areaM2?: number | null;
-  precioM2?: number | null;
-  precio?: number | null;
-  inicial?: number | null;
-  numCuotas?: number | null;
 }
 
 export interface PlanoPublico {

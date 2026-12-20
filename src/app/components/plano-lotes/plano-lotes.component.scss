@@ -84,12 +84,26 @@ circle {
   cursor: pointer;
 }
 
+.plano-viewport.sin-info {
+  polygon,
+  circle {
+    cursor: grab;
+  }
+}
+
 .plano-viewport.solo-lectura {
   cursor: grab;
 
   polygon,
   circle {
     cursor: pointer;
+  }
+
+  &.sin-info {
+    polygon,
+    circle {
+      cursor: grab;
+    }
   }
 }
 

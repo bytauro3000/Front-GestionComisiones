@@ -122,6 +122,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() nombrePrograma = '';
   @Input() modoPunto = false;
   @Input() interactivo = true;
+  @Input() permitirInfoLote = true;
   @Input() editable = false;
   @Input() enlaceCompartir: string | null = null;
   @Input() permitirSeleccionProforma = false;
@@ -619,6 +620,10 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   };
 
   seleccionar(event: Event, id: string, loteId?: number): void {
+    if (!this.permitirInfoLote) {
+      this.suprimirClick = false;
+      return;
+    }
     if (this.suprimirClick) {
       this.suprimirClick = false;
       return;
@@ -1225,8 +1230,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: 'Plano de lotes',
-          text: 'Te comparto el plano actualizado de lotes.',
+          title: 'Plano de lotes actualizado | Closure',
+          text: 'Plano actualizado de lotes.',
           url
         });
         return;

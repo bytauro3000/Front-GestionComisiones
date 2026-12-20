@@ -598,8 +598,8 @@ export class LotesComponent implements OnInit, OnDestroy {
 
     if (navigator.share) {
       navigator.share({
-        title: 'Plano de lotes actualizado',
-        text: 'Te comparto el plano actualizado de lotes.',
+        title: 'Plano de lotes actualizado | Closure',
+        text: 'Plano actualizado de lotes.',
         url: this.enlaceCompartir
       }).catch(() => {
         // El usuario canceló el menú nativo.
