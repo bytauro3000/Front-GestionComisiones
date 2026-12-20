@@ -1,7 +1,7 @@
 {
   "name": "Closure",
   "short_name": "Closure",
-  "description": "Sistema de control de comisiones para vendedores de lotes",
+  "description": "Sistema para la gestión de stock de lotes disponibles",
   "lang": "es",
   "dir": "ltr",
   "start_url": "/",

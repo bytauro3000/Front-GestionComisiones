@@ -1230,8 +1230,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: 'Plano de lotes actualizado | Closure',
-          text: 'Plano actualizado de lotes.',
+          title: 'Closure | Plano Actualizado',
+          text: 'Sistema para la gestión de stock de lotes disponibles.',
           url
         });
         return;

@@ -544,7 +544,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     this.proyectoService.obtenerTokenPlanoPublico(proyecto.id).subscribe({
       next: ({ token }) => {
         this.generandoEnlace = false;
-        this.enlaceCompartir = `${window.location.origin}/plano/${token}`;
+        this.enlaceCompartir = `${window.location.origin}/plano/${token}?v=2`;
         this.telefonoCompartir = '';
         this.compartirAbierto = true;
       },
@@ -598,8 +598,8 @@ export class LotesComponent implements OnInit, OnDestroy {
 
     if (navigator.share) {
       navigator.share({
-        title: 'Plano de lotes actualizado | Closure',
-        text: 'Plano actualizado de lotes.',
+        title: 'Closure | Plano Actualizado',
+        text: 'Sistema para la gestión de stock de lotes disponibles.',
         url: this.enlaceCompartir
       }).catch(() => {
         // El usuario canceló el menú nativo.
