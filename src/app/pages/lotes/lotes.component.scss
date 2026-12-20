@@ -178,6 +178,12 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 // ── Switch de estado (marcar VENDIDO desde la fila) ──────────────────────────
+.badge.badge-jefe {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+
 .estado-switch {
   display: flex;
   align-items: center;

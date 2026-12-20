@@ -25,12 +25,18 @@
       <strong>Villa Familia</strong>
       <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().vf.vendidos }}</b></span>
       <span><i class="punto separado"></i> Separados <b>{{ conteosLeyenda().vf.separados }}</b></span>
+      @if (conteosLeyenda().vf.jefe > 0) {
+        <span><i class="punto jefe"></i> Jefe <b>{{ conteosLeyenda().vf.jefe }}</b></span>
+      }
       <span><i class="punto libre"></i> Disponibles <b>{{ conteosLeyenda().vf.libres }}</b></span>
     </div>
     <div class="plano-leyenda-interna leyenda-pv" (pointerdown)="$event.stopPropagation()">
       <strong>Prudencia V</strong>
       <span><i class="punto vendido"></i> Vendidos <b>{{ conteosLeyenda().pv.vendidos }}</b></span>
       <span><i class="punto separado"></i> Separados <b>{{ conteosLeyenda().pv.separados }}</b></span>
+      @if (conteosLeyenda().pv.jefe > 0) {
+        <span><i class="punto jefe"></i> Jefe <b>{{ conteosLeyenda().pv.jefe }}</b></span>
+      }
       <span><i class="punto libre"></i> Disponibles <b>{{ conteosLeyenda().pv.libres }}</b></span>
     </div>
   }

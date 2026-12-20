@@ -33,6 +33,7 @@
         <option value="">Todos los estados</option>
         <option value="DISPONIBLE">DISPONIBLE</option>
         <option value="RESERVADO">RESERVADO</option>
+        <option value="RESERVADO_JEFE">RESERVADO JEFE</option>
         <option value="VENDIDO">VENDIDO</option>
       </select>
 
@@ -83,9 +84,10 @@
                   <span class="badge"
                         [class.badge-activo]="l.estado === 'DISPONIBLE'"
                         [class.badge-warning]="l.estado === 'RESERVADO'"
+                        [class.badge-jefe]="l.estado === 'RESERVADO_JEFE'"
                         [class.badge-inactivo]="l.estado === 'VENDIDO'"
                         [title]="l.motivoEstado ? 'Motivo: ' + l.motivoEstado : ''">
-                    {{ l.estado || 'DISPONIBLE' }}
+                    {{ l.estado === 'RESERVADO_JEFE' ? 'RESERVADO JEFE' : (l.estado || 'DISPONIBLE') }}
                   </span>
                   @if (l.ventaActiva) {
                     <span class="estado-lock"
@@ -107,6 +109,13 @@
               </td>
               <td class="actions-cell cell-actions" data-label="Acciones">
                 @if (!esAsociado) {
+                  @if (!l.ventaActiva && (l.estado === 'DISPONIBLE' || l.estado === 'RESERVADO_JEFE')) {
+                    <button class="btn btn-outline btn-sm" (click)="alternarJefe(l)"
+                            [disabled]="procesandoId === l.id"
+                            [title]="l.estado === 'RESERVADO_JEFE' ? 'Liberar reserva de jefe' : 'Reservar para jefe (control interno)'">
+                      <i class="fas fa-user-shield"></i>
+                    </button>
+                  }
                   <button class="btn btn-outline btn-sm" (click)="abrirEditar(l)" title="Editar">
                     <i class="fas fa-pen"></i>
                   </button>
@@ -226,6 +235,7 @@
             <select [(ngModel)]="form.estado">
               <option value="DISPONIBLE">DISPONIBLE</option>
               <option value="RESERVADO">RESERVADO</option>
+              <option value="RESERVADO_JEFE">RESERVADO JEFE (control interno)</option>
               <option value="VENDIDO">VENDIDO</option>
             </select>
           </div>

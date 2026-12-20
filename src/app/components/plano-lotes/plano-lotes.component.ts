@@ -37,7 +37,7 @@ interface PlanoJson {
   parques?: unknown[];
 }
 
-type EstadoPlano = 'DISPONIBLE' | 'RESERVADO' | 'VENDIDO' | 'SEPARADO';
+type EstadoPlano = 'DISPONIBLE' | 'RESERVADO' | 'RESERVADO_JEFE' | 'VENDIDO' | 'SEPARADO';
 
 export interface LoteEstado {
   id?: number;
@@ -71,7 +71,8 @@ interface Zona {
 
 const COLORES: Record<string, { fill: string; stroke: string }> = {
   VENDIDO: { fill: 'rgba(220,38,38,0.45)', stroke: '#b91c1c' },
-  RESERVADO: { fill: 'rgba(249,115,22,0.50)', stroke: '#ea580c' }
+  RESERVADO: { fill: 'rgba(249,115,22,0.50)', stroke: '#ea580c' },
+  RESERVADO_JEFE: { fill: 'rgba(22,163,74,0.42)', stroke: '#15803d' }
 };
 
 const sinAcentos = (v: string) =>
@@ -182,7 +183,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   });
 
   readonly conteosLeyenda = computed(() => {
-    const vacio = () => ({ vendidos: 0, separados: 0, libres: 0, total: 0 });
+    const vacio = () => ({ vendidos: 0, separados: 0, jefe: 0, libres: 0, total: 0 });
     const resultado = { vf: vacio(), pv: vacio() };
 
     for (const lote of this._lotes()) {
@@ -193,6 +194,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       const estado = String(lote.estado || '').toUpperCase();
       if (lote.ventaActiva || estado === 'VENDIDO') {
         grupo.vendidos++;
+      } else if (estado === 'RESERVADO_JEFE') {
+        grupo.jefe++;
       } else if (estado === 'RESERVADO' || estado === 'SEPARADO') {
         grupo.separados++;
       } else {
@@ -1033,11 +1036,11 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     const NS = 'http://www.w3.org/2000/svg';
     const margen = 24;
     const ancho = Math.min(285, Math.max(220, v[2] * 0.27));
-    const alto = 104;
+    const alto = 122;
     const c = this.conteosLeyenda();
 
     const dibujar = (x: number, y: number, titulo: string,
-                     datos: { vendidos: number; separados: number; libres: number },
+                     datos: { vendidos: number; separados: number; jefe: number; libres: number },
                      borde: string) => {
       const g = doc.createElementNS(NS, 'g');
       g.setAttribute('font-family', 'Arial, sans-serif');
@@ -1067,6 +1070,9 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
       }> = [
         { label: 'Vendidos', value: datos.vendidos, color: '#dc2626' },
         { label: 'Separados', value: datos.separados, color: '#f97316' },
+        ...(datos.jefe > 0
+          ? [{ label: 'Jefe', value: datos.jefe, color: '#16a34a' }]
+          : []),
         { label: 'Disponibles', value: datos.libres, color: '#16a34a', hollow: true }
       ];
       filas.forEach((fila, i) => {

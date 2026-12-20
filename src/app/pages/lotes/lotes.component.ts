@@ -50,7 +50,7 @@ export class LotesComponent implements OnInit, OnDestroy {
   filtroProyecto: '' | number = '';
   filtroMz = '';
   filtroLt = '';
-  filtroEstado: '' | 'DISPONIBLE' | 'RESERVADO' | 'VENDIDO' = '';
+  filtroEstado: '' | 'DISPONIBLE' | 'RESERVADO' | 'RESERVADO_JEFE' | 'VENDIDO' = '';
   procesandoId: number | null = null;
 
   // Plano de lotes
@@ -310,7 +310,7 @@ export class LotesComponent implements OnInit, OnDestroy {
       }
       const estado = String(l.estado || '').toUpperCase();
       if (l.ventaActiva || estado === 'VENDIDO') vendidos++;
-      else if (estado === 'RESERVADO' || estado === 'SEPARADO') separados++;
+      else if (estado === 'RESERVADO' || estado === 'SEPARADO' || estado === 'RESERVADO_JEFE') separados++;
       else libres++;
     }
     return { vendidos, separados, libres };
@@ -954,6 +954,30 @@ export class LotesComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Marca/libera un lote como reservado por la jefa (control interno, verde).
+   * Solo lo usa el jefe del grupo; no crea separación ni cliente.
+   */
+  alternarJefe(lote: Lote): void {
+    if (this.esAsociado || lote.ventaActiva) return;
+    const esJefe = lote.estado === 'RESERVADO_JEFE';
+    Swal.fire({
+      title: esJefe ? 'Liberar reserva de jefe' : 'Reservar para jefe',
+      html: `Lote <strong>${lote.proyecto} Mz.${lote.manzana} Lt.${lote.numero}</strong><br>` +
+            `<small>${esJefe
+              ? 'El lote volverá a estar disponible para los vendedores.'
+              : 'Se verá en verde solo en el plano interno; los vendedores no podrán venderlo ni separarlo.'}</small>`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: esJefe ? 'Sí, liberar' : 'Sí, reservar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: esJefe ? '#4f46e5' : '#16a34a'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      this.aplicarCambioEstado(lote, esJefe ? 'DISPONIBLE' : 'RESERVADO_JEFE');
+    });
+  }
+
   private aplicarCambioEstado(lote: Lote, estado: string, motivo?: string): void {
     this.procesandoId = lote.id ?? null;
     this.loteService.cambiarEstado(lote.id!, estado, motivo).subscribe({
@@ -961,8 +985,12 @@ export class LotesComponent implements OnInit, OnDestroy {
         this.procesandoId = null;
         this.lotes = this.lotes.map(l => l.id === actualizado.id ? actualizado : l);
         this.lotesVersion++;
-        this.alert.success(
-          estado === 'VENDIDO' ? 'Lote marcado como VENDIDO' : 'Lote devuelto a DISPONIBLE');
+        const mensaje = estado === 'VENDIDO'
+          ? 'Lote marcado como VENDIDO'
+          : estado === 'RESERVADO_JEFE'
+            ? 'Lote reservado para jefe (control interno)'
+            : 'Lote devuelto a DISPONIBLE';
+        this.alert.success(mensaje);
       },
       error: (err) => {
         this.procesandoId = null;
@@ -988,8 +1016,8 @@ export class LotesComponent implements OnInit, OnDestroy {
 
   /** Abre el diálogo de separación para un lote disponible. */
   abrirSeparar(lote: Lote): void {
-    if (lote.estado === 'VENDIDO' || lote.ventaActiva) {
-      this.alert.toastWarning('Ese lote ya está vendido o tiene una venta activa');
+    if (lote.estado === 'VENDIDO' || lote.estado === 'RESERVADO_JEFE' || lote.ventaActiva) {
+      this.alert.toastWarning('Ese lote no está disponible para separar');
       return;
     }
     this.loteSeparando = lote;
