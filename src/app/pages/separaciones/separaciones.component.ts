@@ -207,7 +207,18 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   }
 
   get lotesParaPlano(): LoteEstado[] {
+    const plan = this.planActual;
+    if (!plan) return [];
     return this.lotes.flatMap(l => {
+      const planLote = planoParaProyecto(l.proyecto);
+      if (plan.incluirTodos) {
+        // Plano combinado VF+PV: excluye proyectos con plano propio (Prudencia IV, Viña Imperial).
+        if (planLote?.proyecto) return [];
+      } else if (plan.proyecto) {
+        if (planLote !== plan) return [];
+      } else if (planLote?.proyecto) {
+        return [];
+      }
       const programa = this.programaDeProyecto(l.idProyecto);
       return programa ? [{ ...l, programa, programaNombre: l.proyecto }] : [];
     });
