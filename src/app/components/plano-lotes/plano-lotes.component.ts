@@ -132,7 +132,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly seleccionadosProforma = signal<LoteProformaSeleccion[]>([]);
 
   readonly logoUrl =
-    'https://res.cloudinary.com/kqee6exq/image/upload/v1797204401/file_00000000d010820ea9751c028eb0755f.png';
+    'https://res.cloudinary.com/kqee6exq/image/upload/w_700,c_limit,q_auto,f_png/v1797204401/file_00000000d010820ea9751c028eb0755f.png';
   private logoDataUrlCache: string | null | undefined;
 
   private readonly programaActual = signal('');

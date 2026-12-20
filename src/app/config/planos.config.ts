@@ -26,8 +26,10 @@ const VILLA_FAMILIA_VISTAS_JSON = '/planos/villa-familia-vistas.json';
 const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796428788/planoprudvi.svg';
 const PRUDENCIA_IV_JSON = '/planos/prudencia-iv.json';
 
-const VINA_IMPERIAL_CLASICO_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1797770656/vi%C3%B1aimperial.svg';
-const VINA_IMPERIAL_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1797770656/vi%C3%B1aimperia3d.svg';
+// Copias locales optimizadas: se simplificó el clip-path del SVG original
+// (5,667 vértices -> 391) para que el plano no trabe el navegador.
+const VINA_IMPERIAL_CLASICO_SVG = '/planos/vina-imperial-clasico.svg';
+const VINA_IMPERIAL_VISTAS_SVG = '/planos/vina-imperial-vistas.svg';
 const VINA_IMPERIAL_JSON = '/planos/vina-imperial.json';
 
 const VINA_IMPERIAL_CAPAS: PlanoCapa[] = [
