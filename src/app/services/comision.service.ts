@@ -16,6 +16,7 @@ export interface PagoComision {
   referencia?: string;
   notas?: string;
   fechaRegistro?: string;
+  facturadoExterno?: boolean;
 }
 
 export interface RepartoComision {
@@ -89,5 +90,12 @@ export class ComisionService {
 
   revertir(id: number, idPago: number): Observable<ComisionListado> {
     return this.http.post<ComisionListado>(`${this.URL}/${id}/pagos/${idPago}/revertir`, {});
+  }
+
+  marcarFacturadoExterno(id: number, idPago: number, facturadoExterno: boolean): Observable<ComisionListado> {
+    return this.http.post<ComisionListado>(
+      `${this.URL}/${id}/pagos/${idPago}/facturado-externo`,
+      { facturadoExterno }
+    );
   }
 }

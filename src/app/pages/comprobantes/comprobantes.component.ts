@@ -14,6 +14,7 @@ import {
 } from '../../services/comprobante.service';
 import { IntegracionSunatService, IntegracionSunat } from '../../services/integracion-sunat.service';
 import { TipoCambioService, TipoCambioVenta } from '../../services/tipo-cambio.service';
+import { ComisionService } from '../../services/comision.service';
 import { AlertService } from '../../services/alert.service';
 
 interface EmpresaConPagos {
@@ -49,6 +50,7 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
   private readonly ncSyncEnCurso = new Set<number>();
   private readonly ncXmlAutoDescargadas = new Set<number>();
   pagosDisponibles: PagoDisponible[] = [];
+  marcandoExterno = new Set<number>();
   cargando = false;
 
   // ── Nota de crédito ───────────────────────────────────────────────────────
@@ -99,6 +101,7 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
     private comprobanteService: ComprobanteService,
     private integracionService: IntegracionSunatService,
     private tipoCambioService: TipoCambioService,
+    private comisionService: ComisionService,
     private alert: AlertService
   ) {}
 
@@ -278,6 +281,29 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
     } else {
       this.pagoIds = [...this.pagoIds, idPago];
     }
+  }
+
+  marcarPagoFacturadoExterno(p: PagoDisponible): void {
+    if (this.marcandoExterno.has(p.idPago)) return;
+    this.marcandoExterno.add(p.idPago);
+    this.comisionService.marcarFacturadoExterno(p.idComision, p.idPago, true).subscribe({
+      next: () => {
+        this.marcandoExterno.delete(p.idPago);
+        this.pagosDisponibles = this.pagosDisponibles.filter(x => x.idPago !== p.idPago);
+        this.pagoIds = this.pagoIds.filter(id => id !== p.idPago);
+        if (this.idEmpresaSeleccionada != null
+            && !this.pagosDisponibles.some(x => x.idEmpresa === this.idEmpresaSeleccionada)) {
+          this.idEmpresaSeleccionada = null;
+        }
+        this.alert.toastSuccess(
+          'Pago marcado como ya facturado en SOL; ya no aparecerá para facturar',
+          'Pago excluido');
+      },
+      error: (err) => {
+        this.marcandoExterno.delete(p.idPago);
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo marcar el pago', 'Error');
+      }
+    });
   }
 
   emitir(): void {

@@ -225,6 +225,7 @@
                     <th>Lote</th>
                     <th>Fecha pago</th>
                     <th style="text-align: right;">Monto</th>
+                    <th style="width: 120px;"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -243,6 +244,14 @@
                       <td data-label="Lote">{{ p.loteEtiqueta }}</td>
                       <td data-label="Fecha pago">{{ p.fechaPago | date:'dd/MM/yyyy' }}</td>
                       <td data-label="Monto" style="text-align: right;">{{ p.monto | currency:'USD':'symbol-narrow':'1.0-2' }}</td>
+                      <td data-label="No facturar" style="text-align: right;">
+                        <button type="button" class="btn btn-outline btn-sm"
+                                (click)="marcarPagoFacturadoExterno(p)"
+                                [disabled]="marcandoExterno.has(p.idPago)"
+                                title="Ya fue facturado en SOL; no debe aparecer para facturar">
+                          <i class="fas fa-check"></i> Ya facturado
+                        </button>
+                      </td>
                     </tr>
                   }
                 </tbody>

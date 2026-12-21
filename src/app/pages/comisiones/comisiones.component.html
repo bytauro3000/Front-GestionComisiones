@@ -228,11 +228,19 @@
                         } @else { }
                       </td>
                       <td data-label="Estado">
-                        <span class="badge"
-                              [class.badge-activo]="p.estado === 'PAGADO'"
-                              [class.badge-warning]="p.estado !== 'PAGADO'">
-                          {{ p.estado === 'PAGADO' ? 'Pagado' : 'Pendiente' }}
-                        </span>
+                        <div class="cell-value">
+                          <span class="badge"
+                                [class.badge-activo]="p.estado === 'PAGADO'"
+                                [class.badge-warning]="p.estado !== 'PAGADO'">
+                            {{ p.estado === 'PAGADO' ? 'Pagado' : 'Pendiente' }}
+                          </span>
+                          @if (p.estado === 'PAGADO' && p.facturadoExterno) {
+                            <span class="badge badge-info" style="margin-left: 4px;"
+                                  title="Ya facturado fuera del sistema; no aparece en Emitir factura">
+                              Facturado SOL
+                            </span>
+                          }
+                        </div>
                       </td>
                       <td data-label="Forma / Referencia">
                         @if (p.formaPago || p.referencia) {
@@ -247,6 +255,14 @@
                       <td class="actions-cell cell-actions"
                           [class.celda-vacia]="p.estado !== 'PAGADO'"
                           [attr.data-label]="p.estado === 'PAGADO' ? 'Acción' : null">
+                        @if (p.estado === 'PAGADO' && !esAsociado) {
+                          <button class="btn btn-outline btn-sm" (click)="marcarFacturadoExterno(p)"
+                                  [disabled]="procesandoId === p.id"
+                                  [title]="p.facturadoExterno ? 'Habilitar nuevamente para facturación' : 'Marcar como ya facturado en SOL (no facturar)'">
+                            <i class="fas" [ngClass]="p.facturadoExterno ? 'fa-times' : 'fa-check'"></i>
+                            {{ p.facturadoExterno ? 'Quitar' : 'Facturado SOL' }}
+                          </button>
+                        }
                         @if (p.estado === 'PAGADO' && !esAsociado) {
                           <button class="btn btn-outline btn-sm" (click)="revertir(p)"
                                   [disabled]="procesandoId === p.id" title="Revertir pago">

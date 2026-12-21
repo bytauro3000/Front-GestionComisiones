@@ -272,6 +272,33 @@ export class ComisionesComponent implements OnInit {
     });
   }
 
+  // ── Marcar pago como ya facturado en SOL (no facturar) ────────────────────
+
+  marcarFacturadoExterno(p: PagoComision): void {
+    const det = this.detalle;
+    if (!det || this.procesandoId != null) return;
+    const nuevoEstado = !p.facturadoExterno;
+    this.procesandoId = p.id;
+    this.comisionService.marcarFacturadoExterno(det.id, p.id, nuevoEstado).subscribe({
+      next: (actualizada) => {
+        this.procesandoId = null;
+        this.detalle = actualizada;
+        const idx = this.comisiones.findIndex(c => c.id === actualizada.id);
+        if (idx >= 0) this.comisiones[idx] = actualizada;
+        this.alert.toastSuccess(
+          nuevoEstado
+            ? 'Pago marcado como ya facturado en SOL (no aparecerá para facturar)'
+            : 'Pago habilitado nuevamente para facturación',
+          'Facturación'
+        );
+      },
+      error: (err) => {
+        this.procesandoId = null;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo actualizar el pago', 'Error');
+      }
+    });
+  }
+
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   hoy(): string {
