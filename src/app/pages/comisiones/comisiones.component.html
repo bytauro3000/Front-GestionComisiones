@@ -7,9 +7,20 @@
   </div>
 
   <div class="toolbar">
-    <div class="search-box">
-      <i class="fas fa-search"></i>
-      <input type="text" placeholder="Buscar por lote, cliente o empresa..." [(ngModel)]="terminoBusqueda">
+    <div class="filtros-comision">
+      <select class="filtro-select filtro-proyecto" [(ngModel)]="filtroProyecto"
+              aria-label="Filtrar por proyecto">
+        <option [ngValue]="''">Todos los proyectos</option>
+        @for (p of proyectosFiltro; track p.id) {
+          <option [ngValue]="p.id">{{ p.nombre }}</option>
+        }
+      </select>
+      <div class="filtros-mzlt">
+        <input class="filtro-input filtro-mz" [(ngModel)]="filtroMz"
+               placeholder="Mz" maxlength="10" aria-label="Manzana">
+        <input class="filtro-input filtro-lt" [(ngModel)]="filtroLt"
+               placeholder="Lt" maxlength="10" aria-label="Lote">
+      </div>
     </div>
 
     <select [(ngModel)]="filtroEstado" class="filter-select">

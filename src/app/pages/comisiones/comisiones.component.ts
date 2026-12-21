@@ -10,6 +10,8 @@ import {
   RepartoComision
 } from '../../services/comision.service';
 import { AlertService } from '../../services/alert.service';
+import { LoteService, Lote } from '../../services/lote.service';
+import { ProyectoService, Proyecto } from '../../services/proyecto.service';
 import { TokenService } from '../../auth/token.service';
 
 @Component({
@@ -23,8 +25,12 @@ export class ComisionesComponent implements OnInit {
 
   comisiones: ComisionListado[] = [];
   cargando = false;
-  terminoBusqueda = '';
   filtroEstado = '';
+  filtroProyecto: '' | number = '';
+  filtroMz = '';
+  filtroLt = '';
+  proyectos: Proyecto[] = [];
+  lotes: Lote[] = [];
   procesandoId: number | null = null;
 
   // Detalle / cobro
@@ -43,6 +49,8 @@ export class ComisionesComponent implements OnInit {
 
   constructor(
     private comisionService: ComisionService,
+    private loteService: LoteService,
+    private proyectoService: ProyectoService,
     private alert: AlertService,
     tokenService: TokenService
   ) {
@@ -51,12 +59,25 @@ export class ComisionesComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    this.cargarCatalogos();
     this.fechaPago = this.hoy();
   }
 
   @HostListener('window:app:data-changed')
   onRealtimeChange(): void {
     this.cargar();
+    this.cargarCatalogos();
+  }
+
+  private cargarCatalogos(): void {
+    this.proyectoService.listar().subscribe({
+      next: (d) => (this.proyectos = d),
+      error: () => undefined
+    });
+    this.loteService.listar().subscribe({
+      next: (d) => (this.lotes = d),
+      error: () => undefined
+    });
   }
 
   cargar(): void {
@@ -73,6 +94,11 @@ export class ComisionesComponent implements OnInit {
     });
   }
 
+  get proyectosFiltro(): Proyecto[] {
+    return [...this.proyectos].sort((a, b) =>
+      (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' }));
+  }
+
   get comisionesFiltradas(): ComisionListado[] {
     let lista = this.comisiones;
 
@@ -80,16 +106,26 @@ export class ComisionesComponent implements OnInit {
       lista = lista.filter((c) => c.estado === this.filtroEstado);
     }
 
-    const t = this.terminoBusqueda.trim().toLowerCase();
-    if (t) {
-      lista = lista.filter((c) =>
-        (c.loteEtiqueta || '').toLowerCase().includes(t) ||
-        (c.clienteNombre || '').toLowerCase().includes(t) ||
-        (c.empresaNombre || '').toLowerCase().includes(t)
-      );
+    if (this.filtroProyecto !== '' && this.filtroProyecto != null) {
+      const idProyecto = Number(this.filtroProyecto);
+      lista = lista.filter((c) => this.loteDe(c.idLote)?.idProyecto === idProyecto);
+    }
+
+    const mz = this.filtroMz.trim().toUpperCase();
+    if (mz) {
+      lista = lista.filter((c) => (this.loteDe(c.idLote)?.manzana || '').trim().toUpperCase() === mz);
+    }
+
+    const lt = this.filtroLt.trim().toUpperCase();
+    if (lt) {
+      lista = lista.filter((c) => (this.loteDe(c.idLote)?.numero || '').trim().toUpperCase() === lt);
     }
 
     return lista;
+  }
+
+  private loteDe(idLote: number): Lote | undefined {
+    return this.lotes.find((l) => l.id === idLote);
   }
 
   // ── Detalle ───────────────────────────────────────────────────────────────
