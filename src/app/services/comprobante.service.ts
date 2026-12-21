@@ -121,4 +121,8 @@ export class ComprobanteService {
   descargarPdfNotaCredito(id: number): Observable<Blob> {
     return this.http.get(`${this.URL}/notas-credito/${id}/pdf`, { responseType: 'blob' });
   }
+
+  descargarXmlNotaCredito(id: number): Observable<Blob> {
+    return this.http.get(`${this.URL}/notas-credito/${id}/xml`, { responseType: 'blob' });
+  }
 }

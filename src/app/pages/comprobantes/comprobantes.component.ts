@@ -47,6 +47,7 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
   private syncTimer: ReturnType<typeof setInterval> | null = null;
   private readonly syncEnCurso = new Set<number>();
   private readonly ncSyncEnCurso = new Set<number>();
+  private readonly ncXmlAutoDescargadas = new Set<number>();
   pagosDisponibles: PagoDisponible[] = [];
   cargando = false;
 
@@ -481,6 +482,7 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
             'Nota de crédito rechazada', { timeOut: 8000 });
         } else if (nc.estado === 'ACEPTADO') {
           this.alert.success(`Nota de crédito ${numero} aceptada; factura anulada`, 'Nota de crédito aceptada');
+          this.autoDescargarXmlNotaCredito(nc);
         } else {
           this.alert.toastInfo(
             `Nota de crédito ${numero} enviada. Verificando estado con SUNAT...`,
@@ -516,6 +518,9 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
             if (this.detalle?.id === factura.id) {
               this.detalle = { ...factura };
             }
+          }
+          if (anterior !== 'ACEPTADO') {
+            this.autoDescargarXmlNotaCredito(actualizada);
           }
           if (!silencioso || anterior !== 'ACEPTADO') {
             this.alert.success(
@@ -564,6 +569,41 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
           'Error');
       }
     });
+  }
+
+  descargarXmlNotaCredito(n: NotaCreditoListado, silencioso = false): void {
+    this.comprobanteService.descargarXmlNotaCredito(n.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const nombre = this.nombreXmlNotaCredito(n);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = nombre;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (!silencioso) {
+          this.alert.toastSuccess('XML de nota de crédito descargado: ' + nombre);
+        }
+      },
+      error: () => {
+        if (!silencioso) {
+          this.alert.toastError('No se pudo descargar el XML de la nota de crédito', 'Error');
+        }
+      }
+    });
+  }
+
+  private autoDescargarXmlNotaCredito(n: NotaCreditoListado): void {
+    if (this.ncXmlAutoDescargadas.has(n.id)) return;
+    this.ncXmlAutoDescargadas.add(n.id);
+    this.descargarXmlNotaCredito(n, true);
+  }
+
+  private nombreXmlNotaCredito(n: NotaCreditoListado): string {
+    const correlativo = String(n.correlativo ?? n.id).padStart(6, '0');
+    return `${n.serie || 'FC01'}-${correlativo}.xml`;
   }
 
   private detenerPolling(): void {
