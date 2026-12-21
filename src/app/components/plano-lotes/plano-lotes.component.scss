@@ -311,7 +311,8 @@ circle {
 }
 
 .leyenda-vf,
-.leyenda-vi {
+.leyenda-vi,
+.leyenda-vm {
   top: 10px;
   left: 10px;
 }
@@ -393,7 +394,8 @@ circle {
 
 @media (max-width: 600px) {
   .leyenda-vf,
-  .leyenda-vi {
+  .leyenda-vi,
+  .leyenda-vm {
     top: 60px;
   }
 

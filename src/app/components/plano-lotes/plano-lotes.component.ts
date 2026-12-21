@@ -188,15 +188,17 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
 
   readonly conteosLeyenda = computed(() => {
     const vacio = () => ({ vendidos: 0, separados: 0, jefe: 0, libres: 0, total: 0 });
-    const resultado = { vf: vacio(), pv: vacio(), vi: vacio() };
+    const resultado = { vf: vacio(), pv: vacio(), vi: vacio(), vm: vacio() };
 
     for (const lote of this._lotes()) {
       const programa = (lote.programa || '').toUpperCase();
-      if (programa !== 'VF' && programa !== 'PV' && programa !== 'VI') continue;
+      if (programa !== 'VF' && programa !== 'PV' && programa !== 'VI' && programa !== 'VM') continue;
 
       const grupo = programa === 'VF'
         ? resultado.vf
-        : programa === 'PV' ? resultado.pv : resultado.vi;
+        : programa === 'PV'
+          ? resultado.pv
+          : programa === 'VI' ? resultado.vi : resultado.vm;
       const estado = String(lote.estado || '').toUpperCase();
       if (lote.ventaActiva || estado === 'VENDIDO') {
         grupo.vendidos++;
@@ -213,7 +215,8 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
   });
 
   readonly mostrarLeyenda = computed(() =>
-    this.conteosLeyenda().vi.total > 0
+    this.conteosLeyenda().vm.total > 0
+    || this.conteosLeyenda().vi.total > 0
     || (this.conteosLeyenda().vf.total > 0 && this.conteosLeyenda().pv.total > 0));
   readonly zonas = computed<Zona[]>(() => {
     const geo = this.geo();
@@ -1137,7 +1140,10 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
       bg.appendChild(g);
     };
 
-    if (c.vi.total > 0) {
+    if (c.vm.total > 0) {
+      dibujar(v[0] + margen, v[1] + margen,
+        'Villas de la Molina', c.vm, '#fde68a');
+    } else if (c.vi.total > 0) {
       dibujar(v[0] + margen, v[1] + margen,
         'Viña Imperial', c.vi, '#bbf7d0');
     } else {

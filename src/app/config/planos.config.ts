@@ -8,7 +8,7 @@ export interface PlanoCapa {
 export interface PlanoConfig {
   svg: string;
   json: string;
-  programa: 'VF' | 'PV' | 'VI';
+  programa: 'VF' | 'PV' | 'VI' | 'VM';
   /** Si se define, el plano solo muestra los lotes de ese proyecto. */
   proyecto?: string;
   /** Capas visuales alternativas; la primera es la que se muestra por defecto. */
@@ -31,6 +31,9 @@ const PRUDENCIA_IV_JSON = '/planos/prudencia-iv.json';
 const VINA_IMPERIAL_CLASICO_SVG = '/planos/vina-imperial-clasico.svg';
 const VINA_IMPERIAL_VISTAS_SVG = '/planos/vina-imperial-vistas.svg';
 const VINA_IMPERIAL_JSON = '/planos/vina-imperial.json';
+
+const VILLAS_MOLINA_SVG = '/planos/villas-molina-ii.svg';
+const VILLAS_MOLINA_JSON = '/planos/villas-molina-ii.json';
 
 const VINA_IMPERIAL_CAPAS: PlanoCapa[] = [
   {
@@ -89,6 +92,12 @@ const VINA_IMPERIAL: PlanoConfig = {
   proyecto: 'VIÑA IMPERIAL',
   capas: VINA_IMPERIAL_CAPAS
 };
+const VILLAS_MOLINA: PlanoConfig = {
+  svg: VILLAS_MOLINA_SVG,
+  json: VILLAS_MOLINA_JSON,
+  programa: 'VM',
+  proyecto: 'VILLAS DE LA MOLINA'
+};
 
 /** Configuración compartida por la vista interna y el enlace público del plano. */
 export const PLANOS: Record<string, PlanoConfig> = {
@@ -103,13 +112,18 @@ export const PLANOS: Record<string, PlanoConfig> = {
   'PRUDENCIA 4TA ETAPA': PRUDENCIA_IV,
   'VINA IMPERIAL': VINA_IMPERIAL,
   'PROGRAMA VINA IMPERIAL': VINA_IMPERIAL,
-  'PROGRAMA RESIDENCIAL VINA IMPERIAL': VINA_IMPERIAL
+  'PROGRAMA RESIDENCIAL VINA IMPERIAL': VINA_IMPERIAL,
+  'VILLAS DE LA MOLINA': VILLAS_MOLINA,
+  'VILLAS DE LA MOLINA II': VILLAS_MOLINA,
+  'PROGRAMA VILLAS DE LA MOLINA': VILLAS_MOLINA,
+  'PROGRAMA DE VIVIENDA VILLAS DE LA MOLINA': VILLAS_MOLINA
 };
 
 export const PLANOS_POR_PROGRAMA: Record<string, PlanoConfig> = {
   VF: VILLA_FAMILIA,
   PV: PRUDENCIA,
-  VI: VINA_IMPERIAL
+  VI: VINA_IMPERIAL,
+  VM: VILLAS_MOLINA
 };
 
 export const normalizarProyecto = (nombre: string): string =>
@@ -130,6 +144,9 @@ export const planoParaProyecto = (nombre: string): PlanoConfig | null => {
   }
   if (key.includes('VINA IMPERIAL')) {
     return VINA_IMPERIAL;
+  }
+  if (key.includes('VILLAS DE LA MOLINA') || key.includes('VILLA DE LA MOLINA')) {
+    return VILLAS_MOLINA;
   }
 
   return null;
