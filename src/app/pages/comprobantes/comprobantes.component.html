@@ -269,7 +269,7 @@
               @if (aplicaDetraccionSeleccionada) {
                 <div class="resumen-fila detraccion">
                   <span>Detracción ({{ integ?.porcentajeDetraccion }}% · TC venta S/ {{ tcVentaEfectivo | number:'1.3-3' }})</span>
-                  <strong>S/ {{ montoDetraccionSeleccionado | number:'1.1-1' }}</strong>
+                  <strong>S/ {{ montoDetraccionSeleccionado | number:'1.0-0' }}</strong>
                 </div>
                 <div class="resumen-fila nota">
                   <small>Se deposita aparte en soles; no integra el total de la factura.</small>
@@ -339,7 +339,7 @@
           @if (detalle.aplicaDetraccion) {
             <div class="detraccion">
               <span>Detracción (S/)</span>
-              <strong>S/ {{ montoDetraccionDetalle | number:'1.1-1' }}</strong>
+              <strong>S/ {{ montoDetraccionDetalle | number:'1.0-0' }}</strong>
             </div>
           }
         </div>

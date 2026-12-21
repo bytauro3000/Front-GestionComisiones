@@ -203,8 +203,8 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
     if (!this.aplicaDetraccionSeleccionada || tc == null) return 0;
     const pct = this.integ?.porcentajeDetraccion ?? 0;
     const totalPen = Math.round(this.totalSeleccionado * tc * 100) / 100;
-    // Monto en soles con un decimal (ej: S/ 156.3).
-    return Math.round(totalPen * pct / 10) / 10;
+    // Monto en soles redondeado sin decimales (ej: S/ 157).
+    return Math.round(totalPen * pct / 100);
   }
 
   get montoDetraccionDetalle(): number {
