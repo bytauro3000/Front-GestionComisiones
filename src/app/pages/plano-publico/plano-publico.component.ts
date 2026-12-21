@@ -17,8 +17,8 @@ import { PLANOS_POR_PROGRAMA, PlanoConfig, planoParaProyecto } from '../../confi
   styleUrl: './plano-publico.component.scss'
 })
 export class PlanoPublicoComponent implements OnInit, OnDestroy {
-  readonly token: string;
-  readonly enlacePublico = typeof window !== 'undefined' ? window.location.href : '';
+  token = '';
+  enlacePublico = typeof window !== 'undefined' ? window.location.href : '';
   proyecto = '';
   programa = '';
   plan: PlanoConfig | null = null;
@@ -29,18 +29,44 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
   actualizadoEn = '';
 
   private realtimeSub?: Subscription;
+  private routeSub?: Subscription;
+  private cargaId = 0;
 
   constructor(
     private route: ActivatedRoute,
     private planoService: PlanoPublicoService,
     private realtime: RealtimeService,
     private meta: Meta
-  ) {
-    this.token = this.route.snapshot.paramMap.get('token') || '';
-  }
+  ) { }
 
   ngOnInit(): void {
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    this.routeSub = this.route.paramMap.subscribe(params => {
+      this.cargarToken(params.get('token') || '');
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+    this.realtimeSub?.unsubscribe();
+    this.realtime.disconnect();
+  }
+
+  private cargarToken(token: string): void {
+    this.realtimeSub?.unsubscribe();
+    this.realtimeSub = undefined;
+    this.realtime.disconnect();
+
+    this.token = token;
+    this.enlacePublico = typeof window !== 'undefined' ? window.location.href : '';
+    this.proyecto = '';
+    this.programa = '';
+    this.plan = null;
+    this.lotes = [];
+    this.error = '';
+    this.cargando = true;
+    this.actualizadoEn = '';
+
     if (!this.token) {
       this.error = 'Este enlace no es válido.';
       this.cargando = false;
@@ -52,19 +78,19 @@ export class PlanoPublicoComponent implements OnInit, OnDestroy {
     this.realtimeSub = this.realtime.changes$.subscribe(() => this.cargar(false));
   }
 
-  ngOnDestroy(): void {
-    this.realtimeSub?.unsubscribe();
-    this.realtime.disconnect();
-  }
-
   private cargar(mostrarCargando = true): void {
     if (mostrarCargando) {
       this.cargando = true;
     }
 
+    const peticion = ++this.cargaId;
     this.planoService.obtener(this.token).subscribe({
-      next: (data) => this.aplicar(data),
+      next: (data) => {
+        if (peticion !== this.cargaId) return;
+        this.aplicar(data);
+      },
       error: () => {
+        if (peticion !== this.cargaId) return;
         this.error = 'El enlace no existe o ya no está disponible.';
         this.cargando = false;
       }

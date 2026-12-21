@@ -337,6 +337,9 @@ export class LotesComponent implements OnInit, OnDestroy {
       this.alert.toastWarning('Este proyecto todavía no tiene plano');
       return;
     }
+    this.enlaceCompartir = '';
+    this.telefonoCompartir = '';
+    this.compartirAbierto = false;
     this.planoAbierto = true;
   }
 
@@ -544,6 +547,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     if (!proyecto?.id || this.generandoEnlace) return;
 
     this.generandoEnlace = true;
+    this.enlaceCompartir = '';
     this.proyectoService.obtenerTokenPlanoPublico(proyecto.id).subscribe({
       next: ({ token }) => {
         this.generandoEnlace = false;
