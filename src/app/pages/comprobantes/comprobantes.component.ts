@@ -122,10 +122,10 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
       notas: this.comprobanteService.listarNotasCredito()
     }).subscribe({
       next: ({ comprobantes, notas }) => {
-        this.comprobantes = comprobantes;
+        this.comprobantes = this.ordenarComprobantes(comprobantes);
         this.notasCredito = notas;
         if (this.detalle) {
-          this.detalle = comprobantes.find(c => c.id === this.detalle!.id) ?? this.detalle;
+          this.detalle = this.comprobantes.find(c => c.id === this.detalle!.id) ?? this.detalle;
         }
         this.cargando = false;
         this.actualizarPolling();
@@ -799,5 +799,20 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
   formatoNumero(valor: string | undefined): string {
     if (!valor) return '';
     return valor;
+  }
+
+  /** Ordena las facturas por serie y correlativo (más reciente primero). */
+  private ordenarComprobantes(lista: ComprobanteListado[]): ComprobanteListado[] {
+    return [...lista].sort((a, b) => {
+      const serieA = (a.serie || '').trim().toUpperCase();
+      const serieB = (b.serie || '').trim().toUpperCase();
+      if (serieA !== serieB) return serieA.localeCompare(serieB);
+      const numA = parseInt(String(a.correlativo ?? ''), 10);
+      const numB = parseInt(String(b.correlativo ?? ''), 10);
+      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
+        return numB - numA;
+      }
+      return String(b.correlativo ?? '').localeCompare(String(a.correlativo ?? ''));
+    });
   }
 }
