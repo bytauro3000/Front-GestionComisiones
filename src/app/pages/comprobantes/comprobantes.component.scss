@@ -165,6 +165,15 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   border-radius: 10px;
   overflow: auto;
   max-height: 260px;
+
+  /* La tabla ya viene con borde/sombra propios: dentro del wrapper
+     se anulan para que no se vea un contenedor dentro de otro. */
+  .data-table {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
 }
 
 /* ── Resumen de montos ─────────────────────────────────────── */
@@ -378,6 +387,15 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 
   .detalle-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* En móvil cada pago ya es una tarjeta: el wrapper no debe encerrarlas */
+  .tabla-pagos {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    max-height: none;
   }
 }
 
