@@ -21,12 +21,14 @@
         }
       </select>
 
-      <input type="text" class="filtro-input filtro-mz" [(ngModel)]="filtroMz"
-             (ngModelChange)="alCambiarFiltro()"
-             placeholder="Mz" maxlength="10" autocomplete="off" title="Manzana">
-      <input type="text" class="filtro-input filtro-lt" [(ngModel)]="filtroLt"
-             (ngModelChange)="alCambiarFiltro()"
-             placeholder="Lt" maxlength="10" autocomplete="off" title="Lote">
+      <div class="filtros-mzlt">
+        <input type="text" class="filtro-input filtro-mz" [(ngModel)]="filtroMz"
+               (ngModelChange)="alCambiarFiltro()"
+               placeholder="Mz" maxlength="10" autocomplete="off" title="Manzana">
+        <input type="text" class="filtro-input filtro-lt" [(ngModel)]="filtroLt"
+               (ngModelChange)="alCambiarFiltro()"
+               placeholder="Lt" maxlength="10" autocomplete="off" title="Lote">
+      </div>
 
       <select class="filtro-select" [(ngModel)]="filtroEstado"
               (ngModelChange)="alCambiarFiltro()">
