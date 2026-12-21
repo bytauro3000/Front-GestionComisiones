@@ -285,6 +285,27 @@ export class ComprobantesComponent implements OnInit, OnDestroy {
 
   marcarPagoFacturadoExterno(p: PagoDisponible): void {
     if (this.marcandoExterno.has(p.idPago)) return;
+    const tipo = p.tipo === 'ANTICIPO' ? 'Anticipo'
+      : (p.tipo === 'CUOTA' ? 'Cuota #' + p.numeroCuota : 'Total');
+    Swal.fire({
+      title: '¿Ya fue facturado en SOL?',
+      html: `El pago de <strong>${tipo}</strong> por <strong>$ ${p.monto.toFixed(2)}</strong>
+             se excluirá de los pagos disponibles para facturar.<br><br>
+             <small>No se emitirá ninguna factura. Podrás restaurarlo desde <strong>Comisiones → detalle → Quitar</strong>.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, marcar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#d97706'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.aplicarMarcarFacturadoExterno(p);
+      }
+    });
+  }
+
+  private aplicarMarcarFacturadoExterno(p: PagoDisponible): void {
+    if (this.marcandoExterno.has(p.idPago)) return;
     this.marcandoExterno.add(p.idPago);
     this.comisionService.marcarFacturadoExterno(p.idComision, p.idPago, true).subscribe({
       next: () => {

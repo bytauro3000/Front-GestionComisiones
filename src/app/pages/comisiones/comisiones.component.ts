@@ -278,6 +278,28 @@ export class ComisionesComponent implements OnInit {
     const det = this.detalle;
     if (!det || this.procesandoId != null) return;
     const nuevoEstado = !p.facturadoExterno;
+    if (!nuevoEstado) {
+      this.aplicarFacturadoExterno(det, p, false);
+      return;
+    }
+    Swal.fire({
+      title: '¿Marcar como ya facturado en SOL?',
+      html: `El pago de <strong>${this.etiquetaTipoPago(p)}</strong> por <strong>${this.moneda(p.monto)}</strong>
+             dejará de aparecer en <strong>Emitir factura</strong>.<br><br>
+             <small>No se generará ninguna factura. Puedes deshacerlo con <strong>Quitar</strong> en esta misma tabla.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, marcar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#d97706'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.aplicarFacturadoExterno(det, p, true);
+      }
+    });
+  }
+
+  private aplicarFacturadoExterno(det: ComisionListado, p: PagoComision, nuevoEstado: boolean): void {
     this.procesandoId = p.id;
     this.comisionService.marcarFacturadoExterno(det.id, p.id, nuevoEstado).subscribe({
       next: (actualizada) => {
