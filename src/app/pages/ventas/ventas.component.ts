@@ -22,7 +22,7 @@ import { Asociado, AsociadoService } from '../../services/asociado.service';
 import { TokenService } from '../../auth/token.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
-import { PLANOS, normalizarProyecto, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
+import { normalizarProyecto, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
 
 interface VentaForm {
   idEmpresa: number | null;
@@ -206,12 +206,15 @@ export class VentasComponent implements OnInit {
 
   get maxCuotasVenta(): number {
     const proyecto = this.proyectos.find(p => p.id === this.form.idProyecto);
-    return planoParaProyecto(proyecto?.nombre ?? '')?.proyecto ? 170 : 160;
+    const plan = planoParaProyecto(proyecto?.nombre ?? '');
+    return plan?.proyecto && (plan.programa === 'PV' || plan.programa === 'VI')
+      ? 170
+      : 160;
   }
 
   get planActual(): PlanoConfig | null {
     const p = this.proyectoFiltro;
-    return p ? (PLANOS[normalizarProyecto(p.nombre)] ?? null) : null;
+    return p ? planoParaProyecto(p.nombre) : null;
   }
 
   get lotesParaPlano(): LoteEstado[] {
@@ -233,7 +236,7 @@ export class VentasComponent implements OnInit {
     if (idProyecto == null) return null;
     const proyecto = this.proyectos.find(p => p.id === idProyecto);
     if (!proyecto) return null;
-    return PLANOS[normalizarProyecto(proyecto.nombre)]?.programa ?? null;
+    return planoParaProyecto(proyecto.nombre)?.programa ?? null;
   }
 
   get ventasFiltradas(): VentaListado[] {

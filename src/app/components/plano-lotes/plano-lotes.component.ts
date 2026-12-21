@@ -7,8 +7,10 @@ import {
   Input,
   NgZone,
   Output,
+  OnChanges,
   OnDestroy,
   OnInit,
+  SimpleChanges,
   ViewChild,
   computed,
   effect,
@@ -116,7 +118,7 @@ const clamp = (v: number, min: number, max: number) =>
   templateUrl: './plano-lotes.component.html',
   styleUrl: './plano-lotes.component.scss'
 })
-export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
+export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
   @Input({ required: true }) svgUrl!: string;
   @Input() jsonUrl = 'planos/villa-familia.json';
   @Input() capas: PlanoCapa[] = [];
@@ -137,6 +139,8 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly programaActual = signal('');
   private capaRequest = 0;
+  private planKey = '';
+  private iniciado = false;
 
   readonly capaActual = signal<PlanoCapa | null>(null);
   readonly svgActual = signal('');
@@ -319,15 +323,33 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    const inicial = this.capas[0];
-    if (inicial) {
-      this.capaActual.set(inicial);
-      this.svgActual.set(inicial.svg);
-      this.cargarGeometria(inicial.json);
-      return;
+    this.cargarPlanDesdeInputs();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!this.iniciado) return;
+    if (changes['svgUrl'] || changes['jsonUrl'] || changes['capas']) {
+      this.cargarPlanDesdeInputs();
     }
-    this.svgActual.set(this.svgUrl);
-    this.cargarGeometria(this.jsonUrl);
+  }
+
+  private cargarPlanDesdeInputs(): void {
+    const capas = this.capas ?? [];
+    const inicial = capas[0] ?? null;
+    const svg = inicial?.svg || this.svgUrl;
+    const json = inicial?.json || this.jsonUrl;
+    const key = `${svg}|${json}|${capas.map(c => `${c.id}:${c.svg}:${c.json}`).join('|')}`;
+    if (key === this.planKey) return;
+
+    this.planKey = key;
+    this.iniciado = true;
+    this.cerrarInfo();
+    this.capaActual.set(inicial);
+    this.svgActual.set(svg);
+    this.svgAnterior.set('');
+    this.capaTransicionando.set(false);
+    if (this.canvas) this.resetZoom();
+    this.cargarGeometria(json);
   }
 
   cambiarCapa(capa: PlanoCapa): void {
@@ -383,6 +405,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private cargarGeometria(jsonUrl: string): void {
+    const peticion = ++this.capaRequest;
     this.cargando.set(true);
     this.error.set(null);
     this.geo.set(new Map());
@@ -390,6 +413,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.http.get<PlanoJson>(jsonUrl).subscribe({
       next: (j) => {
+        if (peticion !== this.capaRequest) return;
         if (!j.viewBox || j.viewBox.length !== 4) {
           this.error.set('El JSON del plano no tiene un viewBox válido.');
           this.cargando.set(false);
@@ -408,6 +432,7 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cargando.set(false);
       },
       error: (e) => {
+        if (peticion !== this.capaRequest) return;
         console.error(e);
         this.error.set('No se pudo cargar la geometría del plano.');
         this.cargando.set(false);
@@ -1241,11 +1266,12 @@ export class PlanoLotesComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const url = this.enlaceCompartir;
+    const nombre = this.nombrePrograma || this.programaActual() || 'proyecto';
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({
           title: 'Closure | Plano Actualizado',
-          text: 'Sistema para la gestión de stock de lotes disponibles.',
+          text: `Plano Actualizado del ${nombre}:`,
           url
         });
         return;

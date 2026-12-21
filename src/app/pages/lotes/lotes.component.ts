@@ -254,7 +254,8 @@ export class LotesComponent implements OnInit, OnDestroy {
 
   get maxCuotasPermitidas(): number {
     const proyecto = this.proyectos.find(p => p.id === this.form.idProyecto);
-    return planoParaProyecto(proyecto?.nombre ?? '')?.proyecto?.toUpperCase().includes('PRUDENCIA')
+    const plan = planoParaProyecto(proyecto?.nombre ?? '');
+    return plan?.proyecto && (plan.programa === 'PV' || plan.programa === 'VI')
       ? 170
       : 160;
   }
@@ -584,8 +585,9 @@ export class LotesComponent implements OnInit, OnDestroy {
     if (!this.enlaceCompartir) return;
 
     const telefono = this.telefonoCompartir.replace(/\D/g, '');
+    const nombre = this.proyectoFiltro?.nombre || 'proyecto';
     const mensaje = encodeURIComponent(
-      `Hola, te comparto el plano actualizado de lotes: ${this.enlaceCompartir}`
+      `Plano Actualizado del ${nombre}: ${this.enlaceCompartir}`
     );
     const destino = telefono
       ? `https://wa.me/${telefono}?text=${mensaje}`
@@ -599,9 +601,10 @@ export class LotesComponent implements OnInit, OnDestroy {
     if (!this.enlaceCompartir) return;
 
     if (navigator.share) {
+      const nombre = this.proyectoFiltro?.nombre || 'proyecto';
       navigator.share({
         title: 'Closure | Plano Actualizado',
-        text: 'Sistema para la gestión de stock de lotes disponibles.',
+        text: `Plano Actualizado del ${nombre}:`,
         url: this.enlaceCompartir
       }).catch(() => {
         // El usuario canceló el menú nativo.
