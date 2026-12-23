@@ -110,6 +110,8 @@
         <button class="modal-close" (click)="cerrarDetalle()">&times;</button>
       </div>
       <div class="modal-body">
+        <input #inputFacturaPago type="file" accept="application/pdf,.pdf" hidden
+               (change)="onFacturaPagoSeleccionada($event)">
         @if (cargandoDetalle) {
           <div class="cargando-detalle">
             <i class="fas fa-spinner fa-spin"></i> Cargando comisión...
@@ -256,6 +258,23 @@
                           [class.celda-vacia]="p.estado !== 'PAGADO'"
                           [attr.data-label]="p.estado === 'PAGADO' ? 'Acción' : null">
                         @if (p.estado === 'PAGADO' && !esAsociado) {
+                          @if (p.idFacturaExterna) {
+                            <button class="btn btn-outline btn-sm" (click)="verFacturaExterna(p)"
+                                    [disabled]="subiendoFacturaPagoId === p.id"
+                                    title="Ver factura emitida en SUNAT SOL">
+                              <i class="fas fa-file-pdf"></i> Factura SOL
+                            </button>
+                          } @else {
+                            <button class="btn btn-outline btn-sm"
+                                    (click)="seleccionarFacturaPago(p, inputFacturaPago)"
+                                    [disabled]="subiendoFacturaPagoId === p.id"
+                                    title="Registrar el PDF de la factura emitida en SUNAT SOL">
+                              <i class="fas" [ngClass]="subiendoFacturaPagoId === p.id ? 'fa-spinner fa-spin' : 'fa-file-upload'"></i>
+                              Subir PDF SOL
+                            </button>
+                          }
+                        }
+                        @if (p.estado === 'PAGADO' && !esAsociado) {
                           <button class="btn btn-outline btn-sm" (click)="marcarFacturadoExterno(p)"
                                   [disabled]="procesandoId === p.id"
                                   [title]="p.facturadoExterno ? 'Habilitar nuevamente para facturación' : 'Marcar como ya facturado en SOL (no facturar)'">
@@ -294,6 +313,7 @@
                     <option value="EFECTIVO">Efectivo</option>
                     <option value="YAPE">Yape</option>
                     <option value="PLIN">Plin</option>
+                    <option value="CHEQUE">Cheque</option>
                     <option value="OTRO">Otro</option>
                   </select>
                 </div>
@@ -307,6 +327,20 @@
               <div class="form-field">
                 <label>Notas</label>
                 <textarea rows="2" [(ngModel)]="notas" placeholder="Observaciones (opcional)"></textarea>
+              </div>
+
+              <div class="form-field">
+                <label>Factura emitida en SUNAT SOL (PDF, opcional)</label>
+                <input class="input-file" type="file" accept="application/pdf,.pdf"
+                       (change)="onFacturaSolSeleccionada($event)">
+                @if (facturaSolArchivo) {
+                  <span class="factura-sol-nombre">
+                    <i class="fas fa-file-pdf"></i> {{ facturaSolArchivo.name }}
+                  </span>
+                }
+                <small class="campo-ayuda">
+                  Si adjunta el PDF, los pagos seleccionados quedarán marcados como ya facturados en SOL.
+                </small>
               </div>
 
               <button class="btn btn-primary btn-block" (click)="cobrar()"

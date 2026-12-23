@@ -17,6 +17,7 @@ export interface PagoComision {
   notas?: string;
   fechaRegistro?: string;
   facturadoExterno?: boolean;
+  idFacturaExterna?: number | null;
 }
 
 export interface RepartoComision {
@@ -97,5 +98,16 @@ export class ComisionService {
       `${this.URL}/${id}/pagos/${idPago}/facturado-externo`,
       { facturadoExterno }
     );
+  }
+
+  registrarFacturaExterna(id: number, pagos: number[], archivo: File): Observable<ComisionListado> {
+    const form = new FormData();
+    pagos.forEach(idPago => form.append('pagos', String(idPago)));
+    form.append('archivo', archivo, archivo.name);
+    return this.http.post<ComisionListado>(`${this.URL}/${id}/factura-externa`, form);
+  }
+
+  descargarFacturaExterna(idFactura: number): Observable<Blob> {
+    return this.http.get(`${this.URL}/facturas-externas/${idFactura}/pdf`, { responseType: 'blob' });
   }
 }

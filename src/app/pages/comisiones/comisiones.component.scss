@@ -362,3 +362,29 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   font-size: 0.78rem;
 }
 
+
+.input-file {
+  width: 100%;
+  font-size: 0.82rem;
+  color: $gray-700;
+}
+
+.factura-sol-nombre {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: $gray-500;
+
+  i {
+    color: $red;
+    margin-right: 4px;
+  }
+}
+
+.campo-ayuda {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: $gray-500;
+}
+

@@ -45,6 +45,9 @@ export class ComisionesComponent implements OnInit {
   formaPago = 'TRANSFERENCIA';
   referencia = '';
   notas = '';
+  facturaSolArchivo: File | null = null;
+  pagoParaFactura: PagoComision | null = null;
+  subiendoFacturaPagoId: number | null = null;
   readonly esAsociado: boolean;
 
   constructor(
@@ -138,6 +141,8 @@ export class ComisionesComponent implements OnInit {
     this.formaPago = 'TRANSFERENCIA';
     this.referencia = '';
     this.notas = '';
+    this.facturaSolArchivo = null;
+    this.pagoParaFactura = null;
     this.cargarDetalle(c.id);
   }
 
@@ -145,6 +150,8 @@ export class ComisionesComponent implements OnInit {
     this.detalleAbierto = false;
     this.detalle = null;
     this.pagosSeleccionados = [];
+    this.facturaSolArchivo = null;
+    this.pagoParaFactura = null;
   }
 
   private cargarDetalle(id: number): void {
@@ -219,22 +226,116 @@ export class ComisionesComponent implements OnInit {
     };
 
     const idComision = det.id;
+    const archivoFactura = this.facturaSolArchivo;
+    const pagosCobrados = [...this.pagosSeleccionados];
     this.cobrando = true;
     this.comisionService.cobrar(idComision, dto).subscribe({
       next: () => {
-        this.cobrando = false;
-        this.alert.success('Cobro registrado');
         this.pagosSeleccionados = [];
         this.fechaPago = this.hoy();
         this.formaPago = 'TRANSFERENCIA';
         this.referencia = '';
         this.notas = '';
-        this.cargar();
-        this.recargarDetalle(idComision);
+        if (!archivoFactura) {
+          this.cobrando = false;
+          this.alert.success('Cobro registrado');
+          this.cargar();
+          this.recargarDetalle(idComision);
+          return;
+        }
+        this.comisionService.registrarFacturaExterna(idComision, pagosCobrados, archivoFactura).subscribe({
+          next: (actualizada) => {
+            this.cobrando = false;
+            this.facturaSolArchivo = null;
+            this.detalle = actualizada;
+            const idx = this.comisiones.findIndex(c => c.id === actualizada.id);
+            if (idx >= 0) this.comisiones[idx] = actualizada;
+            this.alert.success('Cobro registrado con factura SOL adjunta', 'Cobro registrado');
+            this.cargar();
+          },
+          error: (err) => {
+            this.cobrando = false;
+            this.facturaSolArchivo = null;
+            this.alert.toastError(
+              (err?.error?.mensaje || 'No se pudo registrar el PDF de la factura SOL')
+                + ' (el cobro sí quedó registrado)',
+              'Aviso', { timeOut: 8000 });
+            this.cargar();
+            this.recargarDetalle(idComision);
+          }
+        });
       },
       error: (err) => {
         this.cobrando = false;
         this.alert.toastError(err?.error?.mensaje || 'No se pudo registrar el cobro', 'Error');
+      }
+    });
+  }
+
+  onFacturaSolSeleccionada(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files.length ? input.files[0] : null;
+    if (file && !file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+      input.value = '';
+      this.facturaSolArchivo = null;
+      this.alert.toastWarning('Seleccione un archivo PDF');
+      return;
+    }
+    this.facturaSolArchivo = file;
+  }
+
+  // ── Factura SOL (PDF) por pago ya cobrado ─────────────────────────────────
+
+  seleccionarFacturaPago(p: PagoComision, input: HTMLInputElement): void {
+    if (this.subiendoFacturaPagoId != null) return;
+    this.pagoParaFactura = p;
+    input.value = '';
+    input.click();
+  }
+
+  onFacturaPagoSeleccionada(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files && input.files.length ? input.files[0] : null;
+    const p = this.pagoParaFactura;
+    this.pagoParaFactura = null;
+    if (!file || !p || !this.detalle) return;
+    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+      this.alert.toastWarning('Seleccione un archivo PDF');
+      return;
+    }
+    this.subirFacturaPago(this.detalle.id, p, file);
+  }
+
+  private subirFacturaPago(idComision: number, p: PagoComision, file: File): void {
+    this.subiendoFacturaPagoId = p.id;
+    this.comisionService.registrarFacturaExterna(idComision, [p.id], file).subscribe({
+      next: (actualizada) => {
+        this.subiendoFacturaPagoId = null;
+        this.detalle = actualizada;
+        const idx = this.comisiones.findIndex(c => c.id === actualizada.id);
+        if (idx >= 0) this.comisiones[idx] = actualizada;
+        this.alert.toastSuccess('Factura SOL registrada: ' + file.name, 'Factura SOL');
+      },
+      error: (err) => {
+        this.subiendoFacturaPagoId = null;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo registrar la factura SOL', 'Error');
+      }
+    });
+  }
+
+  verFacturaExterna(p: PagoComision): void {
+    if (!p.idFacturaExterna || this.subiendoFacturaPagoId != null) return;
+    this.subiendoFacturaPagoId = p.id;
+    this.comisionService.descargarFacturaExterna(p.idFacturaExterna).subscribe({
+      next: (blob) => {
+        this.subiendoFacturaPagoId = null;
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      },
+      error: (err) => {
+        this.subiendoFacturaPagoId = null;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo abrir la factura SOL', 'Error');
       }
     });
   }
