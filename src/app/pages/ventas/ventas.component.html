@@ -145,6 +145,13 @@
         <button class="modal-close" (click)="cerrarModal()">&times;</button>
       </div>
       <div class="modal-body">
+        @if (separacionOrigen) {
+          <div class="nota-info conversion-sep-info">
+            <i class="fas fa-file-signature"></i>
+            Convirtiendo la separación <strong>{{ separacionOrigen.numero }}</strong>.
+            Su depósito de {{ formatearMoneda(separacionOrigen.monto || 0) }} se aplicará al registrar la venta.
+          </div>
+        }
         @if (cargandoCatalogos) {
           <div class="cargando-catalogos">
             <i class="fas fa-spinner fa-spin"></i> Cargando empresas, programas y clientes...

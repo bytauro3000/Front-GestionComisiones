@@ -1,6 +1,7 @@
 import { Component, OnInit, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import Swal from 'sweetalert2';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -20,6 +21,7 @@ import { PagoComision } from '../../services/comision.service';
 import { AlertService } from '../../services/alert.service';
 import { Asociado, AsociadoService } from '../../services/asociado.service';
 import { TokenService } from '../../auth/token.service';
+import { Separacion, SeparacionService } from '../../services/separacion.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
 import { normalizarProyecto, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
@@ -87,6 +89,7 @@ export class VentasComponent implements OnInit {
   cargandoCatalogos = false;
   modalAbierto = false;
   guardando = false;
+  separacionOrigen: Separacion | null = null;
   form: VentaForm = this.formVacio();
 
   // Selects con búsqueda (mismo patrón que la vista "registrar contrato")
@@ -127,7 +130,10 @@ export class VentasComponent implements OnInit {
     private parametroService: ParametroComisionService,
     private asociadoService: AsociadoService,
     private tokenService: TokenService,
-    private alert: AlertService
+    private alert: AlertService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private separacionService: SeparacionService
   ) { }
 
   @HostListener('document:click', ['$event'])
@@ -153,6 +159,10 @@ export class VentasComponent implements OnInit {
     this.cargarDatosPlano();
     if (!this.esAsociado) {
       this.cargarAsociados();
+    }
+    const separacionId = Number(this.route.snapshot.queryParamMap.get('separacionId'));
+    if (Number.isFinite(separacionId) && separacionId > 0) {
+      void this.abrirCrear(separacionId);
     }
   }
 
@@ -263,8 +273,9 @@ export class VentasComponent implements OnInit {
 
   // ── Nueva venta ───────────────────────────────────────────────────────────
 
-  async abrirCrear(): Promise<void> {
+  async abrirCrear(separacionId?: number): Promise<void> {
     this.form = this.formVacio();
+    this.separacionOrigen = null;
     this.lotesSeleccionados = [];
     this.clientesSeleccionados = [];
     this.repartos = [];
@@ -297,6 +308,9 @@ export class VentasComponent implements OnInit {
       this.socios = vendedores.filter(a => a.estado === 'activo');
       // Las listas se calculan al enfocar cada campo (focus),
       // así el modal NO se abre con los desplegables ya visibles.
+      if (separacionId && separacionId > 0) {
+        await this.precargarSeparacion(separacionId);
+      }
     } catch (err: any) {
       this.modalAbierto = false;
       this.alert.toastError(err?.error?.mensaje || 'No se pudieron cargar empresas, programas y clientes', 'Error');
@@ -307,6 +321,107 @@ export class VentasComponent implements OnInit {
 
   cerrarModal(): void {
     this.modalAbierto = false;
+    this.separacionOrigen = null;
+    if (this.route.snapshot.queryParamMap.has('separacionId')) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    }
+  }
+
+  /** Precarga el formulario de venta con los datos de una separación vigente. */
+  private async precargarSeparacion(id: number): Promise<void> {
+    try {
+      const sep = await firstValueFrom(this.separacionService.obtener(id));
+      if (sep.ajena) {
+        this.alert.toastWarning('La separación externa no se puede convertir en venta');
+        return;
+      }
+      const estado = String(sep.estado || '').toUpperCase();
+      if (estado !== 'RESERVADA' && estado !== 'EN_PROCESO') {
+        this.alert.toastWarning('La separación ya no está vigente');
+        return;
+      }
+      const idsLotes = (sep.lotes || []).map(l => l.idLote);
+      if (!idsLotes.length) {
+        this.alert.toastWarning('La separación no tiene lotes');
+        return;
+      }
+
+      const todosLotes = await firstValueFrom(this.loteService.listar());
+      const seleccionados = idsLotes
+        .map(idLote => todosLotes.find(l => l.id === idLote))
+        .filter((l): l is Lote => !!l);
+      if (seleccionados.length !== idsLotes.length) {
+        this.alert.toastWarning('No se encontraron todos los lotes de la separación');
+        return;
+      }
+
+      const primerLote = seleccionados[0];
+      const empresa = this.empresas.find(e => e.id === primerLote.idEmpresa);
+      if (empresa?.id != null) {
+        this.form.idEmpresa = empresa.id;
+        this.filtroEmpresa = empresa.nombreComercial?.trim() || empresa.razonSocial;
+        this.cargarParametro(empresa.id);
+      }
+      const proyecto = this.proyectos.find(p => p.id === primerLote.idProyecto);
+      if (proyecto?.id != null) {
+        this.form.idProyecto = proyecto.id;
+        this.filtroProyecto = proyecto.nombre;
+      }
+      this.lotes = todosLotes.filter(l =>
+        l.idProyecto === primerLote.idProyecto && l.estado !== 'VENDIDO' && !l.ventaActiva);
+      this.lotesFiltrados = [];
+      this.lotesSeleccionados = seleccionados;
+
+      let cliente: Cliente | undefined;
+      if (sep.idCliente != null) {
+        cliente = this.clientes.find(c => c.id === sep.idCliente);
+        if (!cliente) {
+          try {
+            cliente = await firstValueFrom(this.clienteService.obtener(sep.idCliente));
+          } catch {
+            cliente = undefined;
+          }
+        }
+      } else if (sep.clienteDocumento) {
+        const doc = sep.clienteDocumento.trim();
+        cliente = this.clientes.find(c => (c.numDocumento || '').trim() === doc);
+        if (!cliente) {
+          try {
+            cliente = await firstValueFrom(this.clienteService.buscarPorDocumento(doc));
+          } catch {
+            cliente = undefined;
+          }
+        }
+      }
+      if (cliente?.id != null) {
+        if (!this.clientes.some(c => c.id === cliente!.id)) {
+          this.clientes = [...this.clientes, cliente];
+        }
+        this.clientesSeleccionados = [cliente];
+      } else {
+        this.alert.toastWarning('La separación no tiene un cliente vinculado; agréguelo para continuar');
+      }
+
+      const totalPrecio = (sep.lotes || []).reduce((sum, l) => sum + (Number(l.precio) || 0), 0);
+      const totalInicial = (sep.lotes || []).reduce((sum, l) => sum + (Number(l.inicial) || 0), 0);
+      this.form.precioVenta = totalPrecio > 0 ? totalPrecio : null;
+      this.form.montoInicial = totalInicial > 0 ? totalInicial : null;
+      this.form.numCuotas = sep.lotes?.[0]?.numCuotas ?? null;
+      this.form.modalidad = totalPrecio > 0 && totalInicial >= totalPrecio ? 'CONTADO' : 'FINANCIADO';
+      this.form.notas = sep.nota || '';
+      if (!this.esAsociado && sep.idVendedorAsociado != null
+          && sep.idVendedorAsociado !== this.tokenService.getIdUsuario()) {
+        this.form.idVendedorAsociado = sep.idVendedorAsociado;
+      }
+
+      this.separacionOrigen = sep;
+      this.recalcularRepartos();
+      this.alert.toastInfo(
+        `Separación ${sep.numero} precargada. Revise los datos y confirme la venta.`,
+        'Convertir separación');
+    } catch (err: any) {
+      this.alert.toastError(err?.error?.mensaje || 'No se pudo cargar la separación', 'Error');
+    }
   }
 
   // ── Empresa (paso 1 de la cascada) ────────────────────────────────────────

@@ -15,6 +15,8 @@ export interface Cliente {
   correo?: string;
   direccion?: string;
   prospecto?: boolean;
+  creadoEnSeparacion?: boolean;
+  archivado?: boolean;
   estadoSeguimiento?: string;
   notaSeguimiento?: string;
   proximoContacto?: string;

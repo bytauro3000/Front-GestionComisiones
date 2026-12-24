@@ -152,6 +152,12 @@
                 <button class="btn btn-outline btn-sm" (click)="compartirWhatsApp(s)" title="Enviar por WhatsApp">
                   <i class="fab fa-whatsapp"></i>
                 </button>
+                @if (!s.ajena && puedeEditar(s)) {
+                  <button class="btn btn-primary btn-sm" (click)="convertirAVenta(s)"
+                          title="Convertir separación en venta">
+                    <i class="fas fa-file-signature"></i> Convertir
+                  </button>
+                }
                 @if (!esAsociado && puedeEditar(s)) {
                   <button class="btn btn-outline btn-sm" (click)="abrirEditar(s)" title="Editar separación">
                     <i class="fas fa-pen"></i>
@@ -181,42 +187,42 @@
       <div class="modal-body">
 
         @if (mostrarDatosCliente) {
-        <h4 class="seccion-titulo">Cliente</h4>
-        <div class="form-row form-row-single">
-          <div class="form-field">
-            <label>DNI</label>
-            <div class="input-accion">
-              <input type="text" [(ngModel)]="form.clienteDocumento" maxlength="8"
-                     placeholder="8 dígitos" autocomplete="off">
-              <button type="button" class="btn-buscar-doc" (click)="buscarDni()"
-                      [disabled]="buscandoDni" title="Buscar en RENIEC" aria-label="Buscar en RENIEC">
-                @if (buscandoDni) {
-                  <i class="fas fa-spinner fa-spin"></i>
-                } @else {
-                  <i class="fas fa-search"></i>
-                }
-              </button>
+          <h4 class="seccion-titulo">Cliente</h4>
+          <div class="form-row form-row-single">
+            <div class="form-field">
+              <label>Cliente *</label>
+              <div class="cliente-select-row">
+                <select [ngModel]="form.idCliente" (ngModelChange)="onClienteSeleccionado($event)">
+                  <option [ngValue]="null">Seleccionar cliente...</option>
+                  @for (c of clientesDisponibles; track c.id) {
+                    <option [ngValue]="c.id">{{ etiquetaCliente(c) }}</option>
+                  }
+                </select>
+                <button type="button" class="btn btn-primary btn-nuevo-cliente"
+                        (click)="abrirNuevoCliente()" title="Registrar nuevo cliente">
+                  <i class="fas fa-user-plus"></i>
+                </button>
+              </div>
+              @if (form.idCliente == null && modoEdicion && separacionEditando?.idCliente == null
+                   && (form.clienteNombres || form.clienteDocumento)) {
+                <small class="field-hint">Separación antigua: conserva el cliente registrado. Puede vincularlo a un cliente de la lista.</small>
+              } @else if (form.idCliente == null && !modoEdicion) {
+                <small class="field-hint">Seleccione un cliente o regístrelo con el botón +.</small>
+              }
             </div>
           </div>
-        </div>
 
-        <div class="form-row">
-          <div class="form-field">
-            <label>Nombres</label>
-            <input type="text" [(ngModel)]="form.clienteNombres" maxlength="150" placeholder="Nombres">
-          </div>
-          <div class="form-field">
-            <label>Apellidos</label>
-            <input type="text" [(ngModel)]="form.clienteApellidos" maxlength="150" placeholder="Apellidos">
-          </div>
-        </div>
-
-        <div class="form-row form-row-single">
-          <div class="form-field">
-            <label>Celular (WhatsApp)</label>
-            <input type="tel" [(ngModel)]="form.clienteTelefono" maxlength="20" placeholder="Ej. 987654321">
-          </div>
-        </div>
+          @if (form.idCliente != null || form.clienteNombres || form.clienteDocumento) {
+            <div class="cliente-resumen">
+              <span><strong>{{ form.clienteNombres }} {{ form.clienteApellidos }}</strong></span>
+              @if (form.clienteDocumento) {
+                <span><i class="fas fa-id-card"></i> {{ form.clienteDocumento }}</span>
+              }
+              @if (form.clienteTelefono) {
+                <span><i class="fab fa-whatsapp"></i> {{ form.clienteTelefono }}</span>
+              }
+            </div>
+          }
         }
 
         @if (!esAsociado) {
@@ -417,6 +423,85 @@
             <i class="fas fa-spinner fa-spin"></i> Guardando...
           } @else {
             <i class="fas fa-hourglass-half"></i> {{ modoEdicion ? 'Guardar cambios' : 'Separar' }}
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Submodal: nuevo cliente desde la separación -->
+@if (clienteModalAbierto) {
+  <div class="modal-overlay modal-overlay-nested" (click)="cerrarNuevoCliente()">
+    <div class="modal-card modal-cliente" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3><i class="fas fa-user-plus"></i> Nuevo cliente</h3>
+        <button class="modal-close" (click)="cerrarNuevoCliente()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row tipo-doc-row">
+          <div class="form-field">
+            <label>Tipo documento</label>
+            <select [(ngModel)]="nuevoCliente.tipoDocumento">
+              <option value="DNI">DNI</option>
+              <option value="CE">CE</option>
+              <option value="RUC">RUC</option>
+              <option value="OTRO">OTRO</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>N° documento</label>
+            <div class="input-accion">
+              <input type="text" [(ngModel)]="nuevoCliente.numDocumento" maxlength="15"
+                     placeholder="N° de documento" autocomplete="off">
+              @if (nuevoCliente.tipoDocumento === 'DNI') {
+                <button type="button" class="btn-buscar-doc" (click)="buscarDniCliente()"
+                        [disabled]="buscandoDniCliente" title="Buscar en RENIEC" aria-label="Buscar en RENIEC">
+                  @if (buscandoDniCliente) {
+                    <i class="fas fa-spinner fa-spin"></i>
+                  } @else {
+                    <i class="fas fa-search"></i>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>Nombres / Razón social *</label>
+            <input type="text" [(ngModel)]="nuevoCliente.nombres" maxlength="200" placeholder="Nombres">
+          </div>
+          <div class="form-field">
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="nuevoCliente.apellidos" maxlength="150" placeholder="Apellidos">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>Celular (WhatsApp)</label>
+            <input type="tel" [(ngModel)]="nuevoCliente.telefono" maxlength="20" placeholder="Ej. 987654321">
+          </div>
+          <div class="form-field">
+            <label>Correo</label>
+            <input type="email" [(ngModel)]="nuevoCliente.correo" placeholder="Opcional">
+          </div>
+        </div>
+
+        <p class="nota-info nota-cliente-sep">
+          <i class="fas fa-info-circle"></i>
+          Este cliente se crea desde la separación. Si la separación vence o se anula sin generar venta, se archivará y dejará de aparecer en la lista de clientes.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cerrarNuevoCliente()" [disabled]="guardandoCliente">Cancelar</button>
+        <button class="btn btn-primary" (click)="guardarNuevoCliente()" [disabled]="guardandoCliente">
+          @if (guardandoCliente) {
+            <i class="fas fa-spinner fa-spin"></i> Guardando...
+          } @else {
+            <i class="fas fa-check"></i> Registrar y seleccionar
           }
         </button>
       </div>

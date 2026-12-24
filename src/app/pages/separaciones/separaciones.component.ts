@@ -16,6 +16,7 @@ import {
   SeparacionService
 } from '../../services/separacion.service';
 import { Asociado, AsociadoService } from '../../services/asociado.service';
+import { Cliente, ClienteService } from '../../services/cliente.service';
 import { TokenService } from '../../auth/token.service';
 import {
   SearchableSelectComponent,
@@ -43,6 +44,7 @@ interface AvisoSeparacion {
 interface SeparacionForm {
   fechaSeparacion: string;
   fechaVence: string;
+  idCliente: number | null;
   clienteNombres: string;
   clienteApellidos: string;
   clienteDocumento: string;
@@ -77,15 +79,32 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   proyectos: Proyecto[] = [];
   lotes: Lote[] = [];
   asociados: Asociado[] = [];
+  clientes: Cliente[] = [];
 
   readonly esAsociado: boolean;
   readonly idJefe: number | null;
+  readonly idUsuario: number | null;
   modalAbierto = false;
   modoEdicion = false;
   separacionEditando: Separacion | null = null;
   guardando = false;
-  buscandoDni = false;
   form: SeparacionForm = this.formVacio();
+
+  clienteModalAbierto = false;
+  guardandoCliente = false;
+  buscandoDniCliente = false;
+  nuevoCliente: Cliente = {
+    tipoDocumento: 'DNI',
+    numDocumento: '',
+    nombres: '',
+    apellidos: '',
+    telefono: '',
+    correo: '',
+    direccion: '',
+    prospecto: false,
+    creadoEnSeparacion: true,
+    idVendedorAsociado: null
+  };
 
   readonly diasAviso = 7;
   private recargaTimer: ReturnType<typeof setTimeout> | null = null;
@@ -110,6 +129,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     private decolectaService: DeclectaService,
     private separacionService: SeparacionService,
     private asociadoService: AsociadoService,
+    private clienteService: ClienteService,
     tokenService: TokenService,
     private alert: AlertService,
     private router: Router,
@@ -117,6 +137,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
   ) {
     this.esAsociado = tokenService.esAsociado();
     this.idJefe = tokenService.esVendedorJefe() ? tokenService.getIdUsuario() : null;
+    this.idUsuario = tokenService.getIdUsuario();
   }
 
   ngOnInit(): void {
@@ -163,6 +184,13 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     this.empresaService.listar().subscribe({ next: (d) => (this.empresas = d), error: () => undefined });
     this.proyectoService.listar().subscribe({ next: (d) => (this.proyectos = d), error: () => undefined });
     this.loteService.listar().subscribe({ next: (d) => (this.lotes = d), error: () => undefined });
+    this.clienteService.listar().subscribe({
+      next: (d) => {
+        this.clientes = d;
+        this.intentarVincularClienteLegacy();
+      },
+      error: () => undefined
+    });
     if (!this.esAsociado) {
       this.asociadoService.listar().subscribe({
         next: (d) => (this.asociados = d.filter(a => a.estado === 'activo')),
@@ -317,6 +345,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     this.form.fechaSeparacion = this.hoy();
     this.form.idVendedorAsociado = this.esAsociado ? null : this.idJefe;
     this.form.ajena = false;
+    this.clienteModalAbierto = false;
     this.onVendedorChange();
     this.aplicarPreset(this.presets[1]);
     this.modalAbierto = true;
@@ -329,6 +358,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     this.form = {
       fechaSeparacion: s.fechaSeparacion || this.hoy(),
       fechaVence: s.fechaVence || '',
+      idCliente: s.idCliente ?? null,
       clienteNombres: nombre.nombres,
       clienteApellidos: nombre.apellidos,
       clienteDocumento: s.clienteDocumento || '',
@@ -352,14 +382,178 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     if (!this.form.filas.length) {
       this.form.filas = [this.filaVacia()];
     }
+    this.clienteModalAbierto = false;
+    this.intentarVincularClienteLegacy();
     this.modalAbierto = true;
   }
 
   cerrarModal(): void {
     this.modalAbierto = false;
+    this.clienteModalAbierto = false;
     if (this.abiertaDesdeRuta) {
       this.volverALista();
     }
+  }
+
+  // ── Cliente: selector + nuevo cliente ─────────────────────────────────────
+
+  get clientesOrdenados(): Cliente[] {
+    return [...this.clientes].sort((a, b) =>
+      this.etiquetaCliente(a).localeCompare(this.etiquetaCliente(b), 'es', { sensitivity: 'base' }));
+  }
+
+  /** Clientes que puede usar la separación según el vendedor asignado. */
+  get clientesDisponibles(): Cliente[] {
+    const idAsociado = this.idAsociadoParaCliente();
+    if (idAsociado == null) {
+      return this.clientesOrdenados;
+    }
+    return this.clientesOrdenados.filter(c => c.idVendedorAsociado === idAsociado);
+  }
+
+  etiquetaCliente(c: Cliente): string {
+    const nombre = `${c.nombres || ''} ${c.apellidos || ''}`.trim() || 'Sin nombre';
+    return c.numDocumento ? `${nombre} — ${c.numDocumento}` : nombre;
+  }
+
+  onClienteSeleccionado(idCliente: number | null): void {
+    if (idCliente == null) {
+      this.form.idCliente = null;
+      this.form.clienteNombres = '';
+      this.form.clienteApellidos = '';
+      this.form.clienteDocumento = '';
+      this.form.clienteTelefono = '';
+      return;
+    }
+    const cliente = this.clientes.find(c => c.id === idCliente);
+    if (cliente) {
+      this.aplicarCliente(cliente);
+    }
+  }
+
+  private aplicarCliente(c: Cliente): void {
+    this.form.idCliente = c.id ?? null;
+    this.form.clienteNombres = c.nombres || '';
+    this.form.clienteApellidos = c.apellidos || '';
+    this.form.clienteDocumento = c.numDocumento || '';
+    this.form.clienteTelefono = c.telefono || '';
+  }
+
+  /** Para separaciones antiguas: intenta enlazar por documento con un cliente existente. */
+  private intentarVincularClienteLegacy(): void {
+    if (!this.modalAbierto || this.modoEdicion === false) return;
+    if (this.form.idCliente != null || !this.form.clienteDocumento) return;
+    const doc = this.form.clienteDocumento.trim();
+    const match = this.clientes.find(c => (c.numDocumento || '').trim() === doc);
+    if (match) {
+      this.form.idCliente = match.id ?? null;
+    }
+  }
+
+  abrirNuevoCliente(): void {
+    this.nuevoCliente = this.clienteVacio();
+    this.clienteModalAbierto = true;
+  }
+
+  cerrarNuevoCliente(): void {
+    if (this.guardandoCliente) return;
+    this.clienteModalAbierto = false;
+  }
+
+  private clienteVacio(): Cliente {
+    return {
+      tipoDocumento: 'DNI',
+      numDocumento: '',
+      nombres: '',
+      apellidos: '',
+      telefono: '',
+      correo: '',
+      direccion: '',
+      prospecto: false,
+      creadoEnSeparacion: true,
+      idVendedorAsociado: this.idAsociadoParaCliente()
+    };
+  }
+
+  private idAsociadoParaCliente(): number | null {
+    if (this.esAsociado) return this.idUsuario;
+    const asociado = this.form.idVendedorAsociado;
+    if (asociado == null) return null;
+    if (this.idJefe != null && asociado === this.idJefe) return null;
+    return asociado;
+  }
+
+  buscarDniCliente(): void {
+    if (this.buscandoDniCliente) return;
+    const dni = (this.nuevoCliente.numDocumento || '').trim();
+    if (!/^\d{8}$/.test(dni)) {
+      this.alert.toastWarning('El DNI debe tener 8 dígitos');
+      return;
+    }
+    this.buscandoDniCliente = true;
+    this.decolectaService.dni(dni).subscribe({
+      next: (data) => {
+        this.buscandoDniCliente = false;
+        if (data.first_name) this.nuevoCliente.nombres = data.first_name;
+        const apellidos = [data.first_last_name, data.second_last_name]
+          .filter(Boolean).join(' ');
+        if (apellidos) this.nuevoCliente.apellidos = apellidos;
+        this.alert.toastSuccess('Datos completados desde RENIEC');
+      },
+      error: () => {
+        this.buscandoDniCliente = false;
+        this.alert.toastWarning('No se encontró información para ese DNI');
+      }
+    });
+  }
+
+  guardarNuevoCliente(): void {
+    if (this.guardandoCliente) return;
+    if (!this.nuevoCliente.nombres?.trim()) {
+      this.alert.toastWarning('Los nombres / razón social son obligatorios');
+      return;
+    }
+    const payload: Cliente = {
+      ...this.nuevoCliente,
+      nombres: this.nuevoCliente.nombres.trim(),
+      apellidos: this.nuevoCliente.apellidos?.trim() || undefined,
+      numDocumento: this.nuevoCliente.numDocumento?.trim() || '',
+      telefono: this.nuevoCliente.telefono?.trim() || undefined,
+      creadoEnSeparacion: true,
+      idVendedorAsociado: this.idAsociadoParaCliente()
+    };
+    this.guardandoCliente = true;
+    this.clienteService.crear(payload).subscribe({
+      next: (creado) => {
+        this.guardandoCliente = false;
+        const idx = this.clientes.findIndex(c => c.id === creado.id);
+        if (idx >= 0) {
+          this.clientes[idx] = creado;
+        } else {
+          this.clientes = [...this.clientes, creado];
+        }
+        this.clienteModalAbierto = false;
+        this.aplicarCliente(creado);
+        this.alert.toastSuccess('Cliente registrado y seleccionado');
+      },
+      error: (err) => {
+        this.guardandoCliente = false;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo registrar el cliente', 'Error');
+      }
+    });
+  }
+
+  // ── Conversión a venta ────────────────────────────────────────────────────
+
+  convertirAVenta(s: Separacion): void {
+    this.router.navigate([this.baseVentas()], { queryParams: { separacionId: s.id } });
+  }
+
+  private baseVentas(): string {
+    const url = this.router.url;
+    if (url.startsWith('/secretaria-menu')) return '/secretaria-menu/ventas';
+    if (url.startsWith('/vendedor-menu')) return '/vendedor-menu/ventas';
+    return '/vendedor/ventas';
   }
 
   private dividirNombreCompleto(nombre?: string | null): {
@@ -442,30 +636,6 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     fila.precioM2 = null;
   }
 
-  buscarDni(): void {
-    if (this.buscandoDni) return;
-    const dni = (this.form.clienteDocumento || '').trim();
-    if (!/^\d{8}$/.test(dni)) {
-      this.alert.toastWarning('El DNI debe tener 8 dígitos');
-      return;
-    }
-    this.buscandoDni = true;
-    this.decolectaService.dni(dni).subscribe({
-      next: (data) => {
-        this.buscandoDni = false;
-        if (data.first_name) this.form.clienteNombres = data.first_name;
-        const apellidos = [data.first_last_name, data.second_last_name]
-          .filter(Boolean).join(' ');
-        if (apellidos) this.form.clienteApellidos = apellidos;
-        this.alert.toastSuccess('Datos completados desde RENIEC');
-      },
-      error: () => {
-        this.buscandoDni = false;
-        this.alert.toastWarning('No se encontró información para ese DNI');
-      }
-    });
-  }
-
   onLoteSeleccionado(indice: number, valor: number | null): void {
     const fila = this.form.filas[indice];
     fila.idLote = valor;
@@ -509,6 +679,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     const externa = this.form.idVendedorAsociado == null;
     this.form.ajena = externa;
     if (externa) {
+      this.form.idCliente = null;
       this.form.clienteNombres = '';
       this.form.clienteApellidos = '';
       this.form.clienteDocumento = '';
@@ -519,6 +690,16 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       this.plazoEnMeses = 0;
     } else if (!this.form.fechaVence) {
       this.aplicarPreset(this.presets[0]);
+    }
+
+    if (!externa && this.form.idCliente != null
+        && !this.clientesDisponibles.some(c => c.id === this.form.idCliente)) {
+      // El cliente elegido no pertenece al vendedor asignado: se limpia la selección.
+      this.form.idCliente = null;
+      this.form.clienteNombres = '';
+      this.form.clienteApellidos = '';
+      this.form.clienteDocumento = '';
+      this.form.clienteTelefono = '';
     }
   }
 
@@ -601,10 +782,16 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.mostrarDatosCliente
-        && (!this.form.clienteNombres?.trim() || !this.form.clienteApellidos?.trim())) {
-      this.alert.toastWarning('Los nombres y apellidos del cliente son obligatorios');
-      return;
+    if (this.mostrarDatosCliente && !this.form.idCliente) {
+      const legacyEdicion = this.modoEdicion && this.separacionEditando?.idCliente == null;
+      if (!legacyEdicion) {
+        this.alert.toastWarning('Seleccione o registre un cliente');
+        return;
+      }
+      if (!this.form.clienteNombres?.trim() || !this.form.clienteApellidos?.trim()) {
+        this.alert.toastWarning('Los nombres y apellidos del cliente son obligatorios');
+        return;
+      }
     }
 
     const fechaBase = this.form.fechaSeparacion || this.hoy();
@@ -651,6 +838,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       this.separacionService.editar(this.separacionEditando.id, {
         fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
         fechaVence: this.form.ajena ? undefined : this.form.fechaVence,
+        idCliente: this.form.ajena ? null : this.form.idCliente,
         clienteNombres,
         clienteDocumento,
         clienteTelefono,
@@ -697,6 +885,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     this.separacionService.crear({
       fechaSeparacion: this.form.fechaSeparacion || this.hoy(),
       fechaVence: this.form.ajena ? undefined : this.form.fechaVence,
+      idCliente: this.form.ajena ? null : this.form.idCliente,
       clienteNombres,
       clienteDocumento,
       clienteTelefono,
@@ -987,6 +1176,7 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
     return {
       fechaSeparacion: this.hoy(),
       fechaVence: '',
+      idCliente: null,
       clienteNombres: '',
       clienteApellidos: '',
       clienteDocumento: '',

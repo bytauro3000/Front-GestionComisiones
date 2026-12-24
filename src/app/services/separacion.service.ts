@@ -22,6 +22,7 @@ export interface Separacion {
   numero: string;
   fechaSeparacion: string;
   fechaVence: string | null;
+  idCliente?: number | null;
   clienteNombres?: string | null;
   clienteDocumento?: string | null;
   clienteTelefono?: string | null;
@@ -48,6 +49,7 @@ export interface SeparacionLoteCrear {
 export interface SeparacionCrear {
   fechaSeparacion?: string | null;
   fechaVence?: string | null;
+  idCliente?: number | null;
   clienteNombres?: string | null;
   clienteDocumento?: string | null;
   clienteTelefono?: string | null;
@@ -63,6 +65,7 @@ export interface SeparacionCrear {
 export interface SeparacionEditar {
   fechaSeparacion?: string | null;
   fechaVence?: string | null;
+  idCliente?: number | null;
   clienteNombres?: string | null;
   clienteDocumento?: string | null;
   clienteTelefono?: string | null;
