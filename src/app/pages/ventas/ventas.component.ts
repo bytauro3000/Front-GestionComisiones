@@ -31,6 +31,7 @@ interface VentaForm {
   idEmpresa: number | null;
   idProyecto: number | null;
   idVendedorAsociado: number | null;
+  participaJefe: boolean;
   fechaVenta: string;
   precioVenta: number | null;
   modalidad: string;
@@ -271,7 +272,9 @@ export class VentasComponent implements OnInit {
     if (this.filtroVendedor === 'YO') {
       lista = lista.filter(v => v.idVendedorAsociado == null);
     } else if (typeof this.filtroVendedor === 'number') {
-      lista = lista.filter(v => v.idVendedorAsociado === this.filtroVendedor);
+      lista = lista.filter(v =>
+        v.idVendedorAsociado === this.filtroVendedor
+        || (v.idsVendedoresAsociados || []).includes(this.filtroVendedor as number));
     }
 
     const proyecto = this.proyectoFiltro;
@@ -672,6 +675,9 @@ export class VentasComponent implements OnInit {
 
   private idAsociadoParaClienteVenta(): number | null {
     if (this.esAsociado) return null;
+    if (!this.form.participaJefe) {
+      return this.repartos.find(r => r.idSocio != null)?.idSocio ?? null;
+    }
     return this.form.idVendedorAsociado ?? null;
   }
 
@@ -813,7 +819,7 @@ export class VentasComponent implements OnInit {
 
   agregarReparto(): void {
     if (this.repartos.length >= 2) {
-      this.alert.toastInfo('Máximo 2 socios (tú + 2 = 3 partes)');
+      this.alert.toastInfo('Máximo 2 vendedores en el reparto');
       return;
     }
     this.repartos.push({
@@ -827,6 +833,24 @@ export class VentasComponent implements OnInit {
       porcentajeCuotas: 50,
       montoCuotaSocio: this.calcularMontoCuota(50)
     });
+  }
+
+  onParticipaJefeChange(participaJefe: boolean): void {
+    this.form.participaJefe = participaJefe;
+    if (participaJefe) {
+      this.repartos = [];
+      this.recalcularRepartos();
+      return;
+    }
+    const principal = this.form.idVendedorAsociado;
+    this.repartos = [];
+    this.agregarReparto();
+    this.agregarReparto();
+    if (principal != null) {
+      this.repartos[0].idSocio = principal;
+    }
+    this.form.idVendedorAsociado = null;
+    this.recalcularRepartos();
   }
 
   quitarReparto(indice: number): void {
@@ -993,13 +1017,15 @@ export class VentasComponent implements OnInit {
     }
 
     const modalidad = this.form.modalidad;
+    const participaJefe = this.form.participaJefe !== false;
     const dto: VentaCrear = {
       idsLotes: this.lotesSeleccionados.map(l => l.id!),
       idsClientes: this.clientesSeleccionados.map(c => c.id!),
       fechaVenta,
       precioVenta: precio,
       modalidad,
-      idVendedorAsociado: this.form.idVendedorAsociado
+      idVendedorAsociado: this.form.idVendedorAsociado,
+      participaJefe
     };
 
     if (modalidad === 'FINANCIADO') {
@@ -1036,6 +1062,12 @@ export class VentasComponent implements OnInit {
       this.alert.toastWarning('Seleccione el socio en cada reparto o quítelo');
       return;
     }
+    if (!participaJefe) {
+      if (repartosActivos.length !== 2) {
+        this.alert.toastWarning('Si el jefe no participa, debe repartir entre dos vendedores asociados');
+        return;
+      }
+    }
     const idsSocios = repartosActivos.map(r => r.idSocio!);
     if (new Set(idsSocios).size !== idsSocios.length) {
       this.alert.toastWarning('No puede repetir el mismo socio');
@@ -1049,6 +1081,19 @@ export class VentasComponent implements OnInit {
         && this.sumaCuotaSocios() > this.cuotaBaseCalc + 0.01) {
       this.alert.toastWarning('El reparto por letra supera el monto de la cuota');
       return;
+    }
+    if (!participaJefe) {
+      if (this.inicialTotalCalc > 0
+          && Math.abs(this.sumaInicialSocios() - this.inicialTotalCalc) > 0.01) {
+        this.alert.toastWarning('El reparto del pago inicial entre los vendedores debe sumar el 100%');
+        return;
+      }
+      if (modalidad === 'FINANCIADO'
+          && Math.abs(this.sumaCuotaSocios() - this.cuotaBaseCalc) > 0.01) {
+        this.alert.toastWarning('El reparto de las letras entre los vendedores debe sumar el 100%');
+        return;
+      }
+      dto.idVendedorAsociado = repartosActivos[0].idSocio;
     }
     if (repartosActivos.length > 0) {
       dto.socios = repartosActivos.map((r): ComisionRepartoSocio => ({
@@ -1268,6 +1313,7 @@ export class VentasComponent implements OnInit {
       idEmpresa: null,
       idProyecto: null,
       idVendedorAsociado: null,
+      participaJefe: true,
       fechaVenta: this.hoy(),
       precioVenta: null,
       modalidad: 'CONTADO',

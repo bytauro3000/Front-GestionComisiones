@@ -21,6 +21,8 @@ export interface VentaCrear {
 
   /** Asociado al que se atribuye la venta (opcional; null = jefe). */
   idVendedorAsociado?: number | null;
+  /** false = caso excepcional: jefe fuera; reparto 100% entre 2 asociados. */
+  participaJefe?: boolean;
   fechaVenta: string;
   /** Total de la venta (suma de precios de lista, editable por descuento). */
   precioVenta: number;
@@ -49,7 +51,9 @@ export interface VentaListado {
   idEmpresa: number;
   empresaNombre: string;
   idVendedorAsociado?: number | null;
+  idsVendedoresAsociados?: number[] | null;
   vendedorAsociado?: string | null;
+  participaJefe?: boolean;
   comisionTotal?: number;
   comisionPagada?: number;
   comisionEstado?: string;

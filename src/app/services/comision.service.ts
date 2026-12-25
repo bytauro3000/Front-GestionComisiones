@@ -52,6 +52,7 @@ export interface ComisionListado {
   vendedorAsociado?: string | null;
   montoJefe?: number;
   montoAsociado?: number;
+  participaJefe?: boolean;
   pagosPendientes: number;
   montoPendiente: number;
   repartos?: RepartoComision[];

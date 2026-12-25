@@ -51,7 +51,7 @@ export interface LoteEstado {
   numero: string | number;
   estado?: EstadoPlano | string;
   ventaActiva?: boolean;
-  /** Vendedor asociado responsable (solo plano interno). */
+  /** Vendedor(es) asociado(s) responsable(s), separados por coma (solo plano interno). */
   vendedorAsociadoNombre?: string | null;
   areaM2?: number;
   precioM2?: number;
@@ -815,13 +815,31 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
 
   readonly radioInicial = computed(() => this.tamanoInicial() * 0.95);
 
-  inicialVendedor(lote: LoteEstado): string {
+  private inicialesVendedor(lote: LoteEstado): string[] {
     const nombre = (lote.vendedorAsociadoNombre || '').trim();
-    return nombre ? nombre.charAt(0).toUpperCase() : '';
+    if (!nombre) return [];
+    return nombre
+      .split(',')
+      .map(n => n.trim())
+      .filter(Boolean)
+      .map(n => n.charAt(0).toUpperCase());
   }
 
-  /** Color por vendedor: Jeny (J) rosa, Ivan (I) verde, resto paleta. */
+  inicialVendedor(lote: LoteEstado): string {
+    return this.inicialesVendedor(lote).join('');
+  }
+
+  /** Si hay dos vendedores, reduce la letra para que quepan ambas iniciales. */
+  tamanoTextoInicial(lote: LoteEstado): number {
+    return this.inicialesVendedor(lote).length > 1
+      ? this.tamanoInicial() * 0.62
+      : this.tamanoInicial();
+  }
+
+  /** Color por vendedor: Jeny (J) rosa, Ivan (I) verde; dos vendedores: índigo. */
   colorVendedor(lote: LoteEstado): string {
+    const iniciales = this.inicialesVendedor(lote);
+    if (iniciales.length > 1) return '#4338ca';
     const nombre = (lote.vendedorAsociadoNombre || '').trim().toUpperCase();
     if (nombre.startsWith('J')) return '#ec4899';
     if (nombre.startsWith('I')) return '#16a34a';
@@ -985,7 +1003,7 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
         text.setAttribute('text-anchor', 'middle');
         text.setAttribute('dominant-baseline', 'central');
         text.setAttribute('fill', this.colorVendedor(z.lote));
-        text.setAttribute('font-size', String(this.tamanoInicial()));
+        text.setAttribute('font-size', String(this.tamanoTextoInicial(z.lote)));
         text.setAttribute('font-weight', '800');
         text.setAttribute('font-family', 'Arial, sans-serif');
         text.textContent = inicial;

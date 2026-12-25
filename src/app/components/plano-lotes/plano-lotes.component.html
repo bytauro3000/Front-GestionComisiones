@@ -119,7 +119,7 @@
               text-anchor="middle"
               dominant-baseline="central"
               [attr.fill]="colorVendedor(z.lote)"
-              [attr.font-size]="tamanoInicial()"
+              [attr.font-size]="tamanoTextoInicial(z.lote)"
               font-weight="800"
               font-family="Arial, sans-serif"
               pointer-events="none">
@@ -146,6 +146,12 @@
         <span>Mz. / Lt.:</span>
         <strong>Mz.{{ l.manzana }} Lt.{{ l.numero }}</strong>
       </div>
+      @if (l.vendedorAsociadoNombre) {
+        <div class="lote-info-row">
+          <span>Vendedor(es):</span>
+          <strong>{{ l.vendedorAsociadoNombre }}</strong>
+        </div>
+      }
       <div class="lote-info-row">
         <span>Área:</span>
         <strong>{{ formatearArea(l.areaM2) }}</strong>

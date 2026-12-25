@@ -329,16 +329,23 @@
           </div>
 
           @if (!esAsociado) {
-            <div class="form-field">
-              <label>Vendedor asociado</label>
-              <select [(ngModel)]="form.idVendedorAsociado">
-                <option [ngValue]="null">Venta directa del jefe (100% jefe)</option>
-                @for (a of asociados; track a.id) {
-                  <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }} (50/50)</option>
-                }
-              </select>
-              <small class="field-hint">Si eliges un asociado, la comisión se muestra 50% jefe / 50% asociado.</small>
-            </div>
+            @if (form.participaJefe) {
+              <div class="form-field">
+                <label>Vendedor asociado</label>
+                <select [(ngModel)]="form.idVendedorAsociado">
+                  <option [ngValue]="null">Venta directa del jefe (100% jefe)</option>
+                  @for (a of asociados; track a.id) {
+                    <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }} (50/50)</option>
+                  }
+                </select>
+                <small class="field-hint">Si eliges un asociado, la comisión se muestra 50% jefe / 50% asociado.</small>
+              </div>
+            } @else {
+              <div class="nota-info reparto-jefe-nota">
+                <i class="fas fa-users"></i>
+                El jefe no participa: la venta se repartirá 100% entre dos vendedores asociados.
+              </div>
+            }
           }
 
           <div class="form-field">
@@ -426,6 +433,18 @@
           @if (!esAsociado) {
           <hr class="reparto-sep">
           <h4 class="seccion-titulo"><i class="fas fa-user-friends"></i> Reparto con socios (opcional)</h4>
+          @if (socios.length >= 2) {
+            <div class="reparto-jefe-toggle">
+              <label class="check-label">
+                <input type="checkbox" [(ngModel)]="form.participaJefe"
+                       (ngModelChange)="onParticipaJefeChange($event)">
+                <span>El jefe no participa (100% entre vendedores)</span>
+              </label>
+              <small class="field-hint">
+                Caso excepcional: la comisión se reparte solo entre dos vendedores asociados.
+              </small>
+            </div>
+          }
           @if (socios.length === 0) {
             <p class="nota-info">
               <i class="fas fa-info-circle"></i>
@@ -499,9 +518,14 @@
 
             @if (repartos.length > 0) {
               <div class="reparto-preview">
-                <span>Tu parte del inicial: <strong>{{ formatearMoneda(miParteInicial()) }}</strong></span>
-                @if (form.modalidad === 'FINANCIADO') {
-                  <span>Tu parte por letra: <strong>{{ formatearMoneda(miParteCuota()) }}</strong></span>
+                @if (form.participaJefe) {
+                  <span>Tu parte del inicial: <strong>{{ formatearMoneda(miParteInicial()) }}</strong></span>
+                  @if (form.modalidad === 'FINANCIADO') {
+                    <span>Tu parte por letra: <strong>{{ formatearMoneda(miParteCuota()) }}</strong></span>
+                  }
+                } @else {
+                  <span>Jefe: <strong>{{ formatearMoneda(0) }}</strong> (no participa)</span>
+                  <span>Reparto entre vendedores: <strong>100%</strong></span>
                 }
               </div>
             }

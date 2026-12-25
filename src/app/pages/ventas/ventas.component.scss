@@ -402,6 +402,51 @@ $green-bg:  #ecfdf5;
   max-width: 560px;
 }
 
+.reparto-jefe-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid $gray-200;
+  border-radius: 10px;
+  background: $gray-100;
+
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: $dark;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    input {
+      width: 17px;
+      height: 17px;
+      accent-color: $primary;
+    }
+  }
+
+  .field-hint {
+    margin: 0;
+  }
+}
+
+.reparto-jefe-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+
+  i {
+    margin-top: 2px;
+    color: $primary;
+  }
+}
+
 .tipo-doc-row {
   grid-template-columns: 130px minmax(0, 1fr);
 }
