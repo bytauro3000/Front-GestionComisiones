@@ -24,7 +24,7 @@ import { TokenService } from '../../auth/token.service';
 import { Separacion, SeparacionService } from '../../services/separacion.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { PlanoLotesComponent, LoteEstado } from '../../components/plano-lotes/plano-lotes.component';
-import { normalizarProyecto, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
+import { maxCuotasProyecto, normalizarProyecto, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
 
 interface VentaForm {
   idEmpresa: number | null;
@@ -216,10 +216,7 @@ export class VentasComponent implements OnInit {
 
   get maxCuotasVenta(): number {
     const proyecto = this.proyectos.find(p => p.id === this.form.idProyecto);
-    const plan = planoParaProyecto(proyecto?.nombre ?? '');
-    return plan?.proyecto && (plan.programa === 'PV' || plan.programa === 'VI')
-      ? 170
-      : 160;
+    return maxCuotasProyecto(proyecto?.nombre ?? '');
   }
 
   get planActual(): PlanoConfig | null {

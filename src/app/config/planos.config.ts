@@ -135,6 +135,15 @@ export const normalizarProyecto = (nombre: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** Máximo de letras/cuotas permitido según el proyecto. */
+export const maxCuotasProyecto = (nombre: string): number => {
+  const key = normalizarProyecto(nombre);
+  const ampliado = key.includes('VILLA FAMILIA')
+    || key.includes('VINA IMPERIAL')
+    || (key.includes('PRUDENCIA') && /(\bIV\b|\b4\b|4TA|CUARTA)/.test(key));
+  return ampliado ? 170 : 160;
+};
+
 export const planoParaProyecto = (nombre: string): PlanoConfig | null => {
   const key = normalizarProyecto(nombre);
   if (PLANOS[key]) return PLANOS[key];

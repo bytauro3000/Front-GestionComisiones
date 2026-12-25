@@ -17,7 +17,7 @@ import {
   PlanoLotesComponent,
   LoteEstado
 } from '../../components/plano-lotes/plano-lotes.component';
-import { PlanoConfig, planoParaProyecto } from '../../config/planos.config';
+import { maxCuotasProyecto, PlanoConfig, planoParaProyecto } from '../../config/planos.config';
 import type { LoteProformaSeleccion } from '../../services/proforma-ui.service';
 import { ProformaService, Proforma } from '../../services/proforma.service';
 import { ClienteService } from '../../services/cliente.service';
@@ -254,10 +254,7 @@ export class LotesComponent implements OnInit, OnDestroy {
 
   get maxCuotasPermitidas(): number {
     const proyecto = this.proyectos.find(p => p.id === this.form.idProyecto);
-    const plan = planoParaProyecto(proyecto?.nombre ?? '');
-    return plan?.proyecto && (plan.programa === 'PV' || plan.programa === 'VI')
-      ? 170
-      : 160;
+    return maxCuotasProyecto(proyecto?.nombre ?? '');
   }
 
   get planActual(): PlanoConfig | null {
