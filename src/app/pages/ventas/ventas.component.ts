@@ -13,6 +13,7 @@ import {
 } from '../../services/venta.service';
 import { LoteService, Lote } from '../../services/lote.service';
 import { ClienteService, Cliente } from '../../services/cliente.service';
+import { DeclectaService } from '../../services/decolecta.service';
 import { EmpresaService, Empresa } from '../../services/empresa.service';
 import { ProyectoService, Proyecto } from '../../services/proyecto.service';
 
@@ -116,6 +117,22 @@ export class VentasComponent implements OnInit {
   mostrarClientes = false;
   clientesFiltrados: Cliente[] = [];
 
+  clienteModalAbierto = false;
+  guardandoCliente = false;
+  buscandoDniCliente = false;
+  nuevoCliente: Cliente = {
+    tipoDocumento: 'DNI',
+    numDocumento: '',
+    nombres: '',
+    apellidos: '',
+    telefono: '',
+    correo: '',
+    direccion: '',
+    prospecto: false,
+    creadoEnSeparacion: false,
+    idVendedorAsociado: null
+  };
+
   // Detalle
   detalleAbierto = false;
   cargandoDetalle = false;
@@ -125,6 +142,7 @@ export class VentasComponent implements OnInit {
     private ventaService: VentaService,
     private loteService: LoteService,
     private clienteService: ClienteService,
+    private decolectaService: DeclectaService,
     private empresaService: EmpresaService,
     private proyectoService: ProyectoService,
     private parametroService: ParametroComisionService,
@@ -273,6 +291,7 @@ export class VentasComponent implements OnInit {
   async abrirCrear(separacionId?: number): Promise<void> {
     this.form = this.formVacio();
     this.separacionOrigen = null;
+    this.clienteModalAbierto = false;
     this.lotesSeleccionados = [];
     this.clientesSeleccionados = [];
     this.repartos = [];
@@ -318,6 +337,7 @@ export class VentasComponent implements OnInit {
 
   cerrarModal(): void {
     this.modalAbierto = false;
+    this.clienteModalAbierto = false;
     this.separacionOrigen = null;
     if (this.route.snapshot.queryParamMap.has('separacionId')) {
       this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
@@ -613,6 +633,99 @@ export class VentasComponent implements OnInit {
 
   etiquetaCliente(c: Cliente): string {
     return `${c.nombres || ''} ${c.apellidos || ''}`.trim();
+  }
+
+  // ── Registrar cliente desde el modal de venta ─────────────────────────────
+
+  abrirNuevoCliente(): void {
+    this.mostrarClientes = false;
+    this.nuevoCliente = this.clienteVacio();
+    this.clienteModalAbierto = true;
+  }
+
+  cerrarNuevoCliente(): void {
+    if (this.guardandoCliente) return;
+    this.clienteModalAbierto = false;
+  }
+
+  private clienteVacio(): Cliente {
+    return {
+      tipoDocumento: 'DNI',
+      numDocumento: '',
+      nombres: '',
+      apellidos: '',
+      telefono: '',
+      correo: '',
+      direccion: '',
+      prospecto: false,
+      creadoEnSeparacion: false,
+      idVendedorAsociado: this.idAsociadoParaClienteVenta()
+    };
+  }
+
+  private idAsociadoParaClienteVenta(): number | null {
+    if (this.esAsociado) return null;
+    return this.form.idVendedorAsociado ?? null;
+  }
+
+  buscarDniCliente(): void {
+    if (this.buscandoDniCliente) return;
+    const dni = (this.nuevoCliente.numDocumento || '').trim();
+    if (!/^\d{8}$/.test(dni)) {
+      this.alert.toastWarning('El DNI debe tener 8 dígitos');
+      return;
+    }
+    this.buscandoDniCliente = true;
+    this.decolectaService.dni(dni).subscribe({
+      next: (data) => {
+        this.buscandoDniCliente = false;
+        if (data.first_name) this.nuevoCliente.nombres = data.first_name;
+        const apellidos = [data.first_last_name, data.second_last_name]
+          .filter(Boolean).join(' ');
+        if (apellidos) this.nuevoCliente.apellidos = apellidos;
+        this.alert.toastSuccess('Datos completados desde RENIEC');
+      },
+      error: () => {
+        this.buscandoDniCliente = false;
+        this.alert.toastWarning('No se encontró información para ese DNI');
+      }
+    });
+  }
+
+  guardarNuevoCliente(): void {
+    if (this.guardandoCliente) return;
+    if (!this.nuevoCliente.nombres?.trim()) {
+      this.alert.toastWarning('Los nombres / razón social son obligatorios');
+      return;
+    }
+    const payload: Cliente = {
+      ...this.nuevoCliente,
+      nombres: this.nuevoCliente.nombres.trim(),
+      apellidos: this.nuevoCliente.apellidos?.trim() || undefined,
+      numDocumento: this.nuevoCliente.numDocumento?.trim() || '',
+      telefono: this.nuevoCliente.telefono?.trim() || undefined,
+      creadoEnSeparacion: false,
+      idVendedorAsociado: this.idAsociadoParaClienteVenta()
+    };
+    this.guardandoCliente = true;
+    this.clienteService.crear(payload).subscribe({
+      next: (creado) => {
+        this.guardandoCliente = false;
+        const idx = this.clientes.findIndex(c => c.id === creado.id);
+        if (idx >= 0) {
+          this.clientes[idx] = creado;
+        } else {
+          this.clientes = [...this.clientes, creado];
+        }
+        this.clienteModalAbierto = false;
+        this.seleccionarCliente(creado);
+        this.alert.toastSuccess('Cliente registrado y seleccionado');
+      },
+      error: (err) => {
+        this.guardandoCliente = false;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo registrar el cliente', 'Error');
+      }
+    });
   }
 
   // ── Parámetro vigente + reparto con socios ──────────────────────────────────

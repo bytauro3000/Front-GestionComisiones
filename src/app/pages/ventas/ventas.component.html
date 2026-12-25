@@ -258,25 +258,31 @@
             </div>
             <div class="form-field">
               <label>Agregar cliente * ({{ clientesSeleccionados.length }})</label>
-              <div class="custom-select-container" #clienteBusquedaContainer>
-                <input type="text" class="custom-select-input" placeholder="Buscar por nombre o DNI"
-                  [(ngModel)]="filtroCliente" (input)="filtrarClientes()" (focus)="filtrarClientes()"
-                  autocomplete="off">
-                <i class="fas fa-chevron-down select-arrow"></i>
-                @if (mostrarClientes) {
-                  <ul class="custom-select-list">
-                    @for (c of clientesFiltrados; track c.id) {
-                      <li (mousedown)="seleccionarCliente(c)">
-                        <span class="list-item-main">
-                          <i class="fas fa-user"></i> {{ etiquetaCliente(c) }}
-                        </span>
-                        <span class="list-badge">{{ c.tipoDocumento || 'DNI' }} {{ c.numDocumento }}</span>
-                      </li>
-                    } @empty {
-                      <li class="no-data"><i class="fas fa-search"></i> No se encontraron clientes</li>
-                    }
-                  </ul>
-                }
+              <div class="cliente-select-row">
+                <div class="custom-select-container" #clienteBusquedaContainer>
+                  <input type="text" class="custom-select-input" placeholder="Buscar por nombre o DNI"
+                    [(ngModel)]="filtroCliente" (input)="filtrarClientes()" (focus)="filtrarClientes()"
+                    autocomplete="off">
+                  <i class="fas fa-chevron-down select-arrow"></i>
+                  @if (mostrarClientes) {
+                    <ul class="custom-select-list">
+                      @for (c of clientesFiltrados; track c.id) {
+                        <li (mousedown)="seleccionarCliente(c)">
+                          <span class="list-item-main">
+                            <i class="fas fa-user"></i> {{ etiquetaCliente(c) }}
+                          </span>
+                          <span class="list-badge">{{ c.tipoDocumento || 'DNI' }} {{ c.numDocumento }}</span>
+                        </li>
+                      } @empty {
+                        <li class="no-data"><i class="fas fa-search"></i> No se encontraron clientes</li>
+                      }
+                    </ul>
+                  }
+                </div>
+                <button type="button" class="btn btn-primary btn-nuevo-cliente"
+                        (click)="abrirNuevoCliente()" title="Registrar nuevo cliente">
+                  <i class="fas fa-user-plus"></i>
+                </button>
               </div>
               @if (clientesSeleccionados.length > 0) {
                 <ul class="selected-items-list">
@@ -491,6 +497,85 @@
             <i class="fas fa-spinner fa-spin"></i> Registrando...
           } @else {
             <i class="fas fa-save"></i> Registrar venta
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Submodal: nuevo cliente desde la venta -->
+@if (clienteModalAbierto) {
+  <div class="modal-overlay modal-overlay-nested" (click)="cerrarNuevoCliente()">
+    <div class="modal-card modal-cliente" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3><i class="fas fa-user-plus"></i> Nuevo cliente</h3>
+        <button class="modal-close" (click)="cerrarNuevoCliente()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row tipo-doc-row">
+          <div class="form-field">
+            <label>Tipo documento</label>
+            <select [(ngModel)]="nuevoCliente.tipoDocumento">
+              <option value="DNI">DNI</option>
+              <option value="CE">CE</option>
+              <option value="RUC">RUC</option>
+              <option value="OTRO">OTRO</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>N° documento</label>
+            <div class="input-doc-cliente">
+              <input type="text" [(ngModel)]="nuevoCliente.numDocumento" maxlength="15"
+                     placeholder="N° de documento" autocomplete="off">
+              @if (nuevoCliente.tipoDocumento === 'DNI') {
+                <button type="button" class="btn-buscar-doc-venta" (click)="buscarDniCliente()"
+                        [disabled]="buscandoDniCliente" title="Buscar en RENIEC" aria-label="Buscar en RENIEC">
+                  @if (buscandoDniCliente) {
+                    <i class="fas fa-spinner fa-spin"></i>
+                  } @else {
+                    <i class="fas fa-search"></i>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>Nombres / Razón social *</label>
+            <input type="text" [(ngModel)]="nuevoCliente.nombres" maxlength="200" placeholder="Nombres">
+          </div>
+          <div class="form-field">
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="nuevoCliente.apellidos" maxlength="150" placeholder="Apellidos">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>Celular (WhatsApp)</label>
+            <input type="tel" [(ngModel)]="nuevoCliente.telefono" maxlength="20" placeholder="Ej. 987654321">
+          </div>
+          <div class="form-field">
+            <label>Correo</label>
+            <input type="email" [(ngModel)]="nuevoCliente.correo" placeholder="Opcional">
+          </div>
+        </div>
+
+        <p class="nota-info nota-cliente-venta">
+          <i class="fas fa-info-circle"></i>
+          Al registrarlo se agregará automáticamente como cliente de esta venta.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cerrarNuevoCliente()" [disabled]="guardandoCliente">Cancelar</button>
+        <button class="btn btn-primary" (click)="guardarNuevoCliente()" [disabled]="guardandoCliente">
+          @if (guardandoCliente) {
+            <i class="fas fa-spinner fa-spin"></i> Guardando...
+          } @else {
+            <i class="fas fa-check"></i> Registrar y seleccionar
           }
         </button>
       </div>
