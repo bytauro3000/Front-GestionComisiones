@@ -395,7 +395,24 @@
         <button class="modal-close" (click)="cerrarPdfModal()">&times;</button>
       </div>
       <div class="modal-body pdf-modal-body">
-        <iframe class="pdf-frame" [src]="pdfModalUrl" title="Vista previa de factura PDF"></iframe>
+        @if (pdfModalCargando) {
+          <div class="pdf-estado">
+            <i class="fas fa-spinner fa-spin"></i> Preparando vista previa...
+          </div>
+        } @else if (pdfPaginas.length > 0) {
+          <div class="pdf-paginas">
+            @for (pagina of pdfPaginas; track $index) {
+              <img class="pdf-pagina" [src]="pagina"
+                   [alt]="'Factura PDF página ' + ($index + 1)">
+            }
+          </div>
+        } @else if (pdfModalError) {
+          <div class="pdf-estado pdf-error">
+            <i class="fas fa-triangle-exclamation"></i> {{ pdfModalError }}
+          </div>
+        } @else if (pdfModalUrl) {
+          <iframe class="pdf-frame" [src]="pdfModalUrl" title="Vista previa de factura PDF"></iframe>
+        }
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" (click)="abrirPdfNuevaPestana()">

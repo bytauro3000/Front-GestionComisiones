@@ -55,7 +55,11 @@ export class ComisionesComponent implements OnInit {
   pdfModalAbierto = false;
   pdfModalTitulo = '';
   pdfModalUrl: SafeResourceUrl | null = null;
+  pdfModalCargando = false;
+  pdfModalError = '';
+  pdfPaginas: string[] = [];
   private pdfModalRawUrl: string | null = null;
+  private pdfModalRequest = 0;
 
   constructor(
     private comisionService: ComisionService,
@@ -296,31 +300,77 @@ export class ComisionesComponent implements OnInit {
 
   verFacturaSolSeleccionada(): void {
     if (!this.facturaSolArchivo) return;
-    this.abrirPdfModal(this.facturaSolArchivo, this.facturaSolArchivo.name);
+    void this.abrirPdfModal(this.facturaSolArchivo, this.facturaSolArchivo.name);
   }
 
   quitarFacturaSolSeleccionada(): void {
     this.facturaSolArchivo = null;
   }
 
-  private abrirPdfModal(archivo: Blob, titulo: string): void {
-    if (this.pdfModalRawUrl) {
-      URL.revokeObjectURL(this.pdfModalRawUrl);
-    }
+  private async abrirPdfModal(archivo: Blob, titulo: string): Promise<void> {
+    const peticion = ++this.pdfModalRequest;
+    this.limpiarPdfActual();
+    this.pdfModalAbierto = true;
+    this.pdfModalTitulo = titulo;
+    this.pdfModalCargando = true;
     this.pdfModalRawUrl = URL.createObjectURL(archivo);
     this.pdfModalUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.pdfModalRawUrl);
-    this.pdfModalTitulo = titulo;
-    this.pdfModalAbierto = true;
+
+    try {
+      const pdfjs = await import('pdfjs-dist');
+      if (peticion !== this.pdfModalRequest) return;
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+      const datos = await archivo.arrayBuffer();
+      const documento = await pdfjs.getDocument({ data: new Uint8Array(datos) }).promise;
+      const paginas: string[] = [];
+      const anchoCss = Math.min(960, Math.max(280, window.innerWidth - 48));
+      const dpr = Math.min(2.5, Math.max(1.5, window.devicePixelRatio || 1));
+
+      for (let num = 1; num <= documento.numPages; num++) {
+        const pagina = await documento.getPage(num);
+        const base = pagina.getViewport({ scale: 1 });
+        const escala = Math.min(3.5, Math.max(1.2, (anchoCss / base.width) * dpr));
+        const viewport = pagina.getViewport({ scale: escala });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas no disponible');
+        await pagina.render({ canvasContext: ctx, viewport }).promise;
+        paginas.push(canvas.toDataURL('image/jpeg', 0.95));
+        canvas.width = 1;
+        canvas.height = 1;
+        if (peticion !== this.pdfModalRequest) return;
+      }
+
+      if (peticion !== this.pdfModalRequest) return;
+      this.pdfPaginas = paginas;
+      this.pdfModalCargando = false;
+    } catch (e) {
+      console.warn('[Comisiones] No se pudo renderizar el PDF:', e);
+      if (peticion === this.pdfModalRequest) {
+        this.pdfModalCargando = false;
+        this.pdfModalError = 'No se pudo renderizar la vista previa. Usa "Abrir en nueva pestaña".';
+      }
+    }
   }
 
-  cerrarPdfModal(): void {
-    this.pdfModalAbierto = false;
-    this.pdfModalTitulo = '';
+  private limpiarPdfActual(): void {
+    this.pdfPaginas = [];
+    this.pdfModalError = '';
+    this.pdfModalCargando = false;
     this.pdfModalUrl = null;
     if (this.pdfModalRawUrl) {
       URL.revokeObjectURL(this.pdfModalRawUrl);
       this.pdfModalRawUrl = null;
     }
+  }
+
+  cerrarPdfModal(): void {
+    this.pdfModalRequest++;
+    this.pdfModalAbierto = false;
+    this.pdfModalTitulo = '';
+    this.limpiarPdfActual();
   }
 
   abrirPdfNuevaPestana(): void {
@@ -373,7 +423,7 @@ export class ComisionesComponent implements OnInit {
     this.comisionService.descargarFacturaExterna(p.idFacturaExterna).subscribe({
       next: (blob) => {
         this.subiendoFacturaPagoId = null;
-        this.abrirPdfModal(blob, 'Factura SOL');
+        void this.abrirPdfModal(blob, 'Factura SOL');
       },
       error: (err) => {
         this.subiendoFacturaPagoId = null;
