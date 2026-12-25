@@ -1,5 +1,22 @@
+@use '../../../styles/tokens' as t;
+
 :host {
   display: block;
+}
+
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+
+  .btn + .btn {
+    margin-left: 8px;
+  }
+}
+
+@media (max-width: t.$bp-sm) {
+  .actions-cell .btn + .btn {
+    margin-left: 0;
+  }
 }
 
 .seccion-titulo {
