@@ -104,30 +104,7 @@
       </div>
       <div class="modal-body">
         @if (cargandoSugerencia) {
-          <p class="nota-info"><i class="fas fa-spinner fa-spin"></i> Calculando sugerencia...</p>
-        } @else if (sugerencia) {
-          <div class="resumen-grid">
-            <div class="dato">
-              <span>Generado (cobrado)</span>
-              <strong>{{ moneda(sugerencia.montoBruto) }}</strong>
-            </div>
-            <div class="dato">
-              <span>Ya liquidado</span>
-              <strong>{{ moneda(sugerencia.montoLiquidado) }}</strong>
-            </div>
-            <div class="dato">
-              <span>Pendiente</span>
-              <strong class="saldo-pendiente">{{ moneda(sugerencia.montoPendiente) }}</strong>
-            </div>
-            <div class="dato">
-              <span>Sugerido IGV</span>
-              <strong>{{ moneda(sugerencia.descuentoIgv) }}</strong>
-            </div>
-            <div class="dato">
-              <span>Sugerido detracción</span>
-              <strong>{{ moneda(sugerencia.descuentoDetraccion) }}</strong>
-            </div>
-          </div>
+          <p class="nota-info"><i class="fas fa-spinner fa-spin"></i> Calculando montos...</p>
         }
 
         <div class="form-row">
