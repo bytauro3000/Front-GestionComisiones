@@ -447,26 +447,37 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
+.factura-sol-chip-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .factura-sol-quitar {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 40px;
+  width: 20px;
+  height: 20px;
   padding: 0;
-  border: 1px solid $gray-200;
-  border-radius: 10px;
-  background: #fff;
-  color: $gray-500;
-  font-size: 0.95rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: $red;
+  color: #fff;
+  font-size: 0.58rem;
+  line-height: 1;
   cursor: pointer;
+  box-shadow: 0 2px 5px rgba(23, 26, 33, 0.22);
   transition: all 0.2s $ease;
 
   &:hover {
-    border-color: #fca5a5;
-    background: #fef2f2;
-    color: $red;
+    background: #991b1b;
+    transform: scale(1.08);
   }
 }
 
