@@ -66,8 +66,8 @@ export interface ReportePrograma {
 export interface ReporteVentas {
   vendedor: string;
   socioFiltro?: string | null;
-  desde: string;
-  hasta: string;
+  desde?: string | null;
+  hasta?: string | null;
   generadoEn: string;
   asociado: boolean;
   incluirAnuladas: boolean;

@@ -24,14 +24,6 @@
 
   <section class="filters-card">
     <div class="filters-row">
-      <label class="filter-field">
-        <span>Desde</span>
-        <input type="date" [(ngModel)]="filtros.desde" />
-      </label>
-      <label class="filter-field">
-        <span>Hasta</span>
-        <input type="date" [(ngModel)]="filtros.hasta" />
-      </label>
       <label class="filter-field filter-program">
         <span>Programa</span>
         <select [(ngModel)]="filtros.idProyecto">
@@ -82,17 +74,17 @@
         <strong>{{ r.resumen.lotes }}</strong>
         <span>{{ r.resumen.ventas }} venta(s)</span>
       </article>
-      <article class="summary-card">
-        <span class="summary-icon icon-sales"><i class="fas fa-handshake"></i></span>
-        <small>Total vendido</small>
-        <strong>{{ dinero(r.resumen.precioVenta) }}</strong>
-        <span>Inicial: {{ dinero(r.resumen.inicial) }}</span>
-      </article>
       <article class="summary-card summary-highlight">
         <span class="summary-icon icon-commission"><i class="fas fa-coins"></i></span>
         <small>{{ esAsociado ? 'Mi comisión' : 'Comisión total' }}</small>
         <strong>{{ dinero(comisionResumen(r.resumen)) }}</strong>
-        <span>Pagado: {{ dinero(pagadoResumen(r.resumen)) }}</span>
+        <span>{{ esAsociado ? 'Tu parte generada' : 'Generada por ventas' }}</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon icon-collected"><i class="fas fa-hand-holding-usd"></i></span>
+        <small>{{ esAsociado ? 'Mi comisión cobrada' : 'Comisión cobrada' }}</small>
+        <strong>{{ dinero(pagadoResumen(r.resumen)) }}</strong>
+        <span>Ya pagado</span>
       </article>
       <article class="summary-card">
         <span class="summary-icon icon-pending"><i class="fas fa-clock"></i></span>
@@ -105,7 +97,11 @@
     <div class="report-meta">
       <span><i class="fas fa-user-tie"></i> {{ r.vendedor }}</span>
       <span><i class="fas fa-user-group"></i> {{ r.socioFiltro || 'Todos los socios' }}</span>
-      <span><i class="fas fa-calendar-days"></i> {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}</span>
+      @if (r.desde || r.hasta) {
+        <span><i class="fas fa-calendar-days"></i> {{ fecha(r.desde) }} al {{ fecha(r.hasta) }}</span>
+      } @else {
+        <span><i class="fas fa-calendar-days"></i> Todas las fechas</span>
+      }
     </div>
 
     @if (r.programas.length === 0) {

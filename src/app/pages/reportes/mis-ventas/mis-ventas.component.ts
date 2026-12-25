@@ -33,8 +33,6 @@ export class MisVentasComponent implements OnInit, OnDestroy {
   asociados: Asociado[] = [];
 
   filtros: {
-    desde: string;
-    hasta: string;
     idProyecto: number | null;
     idVendedorAsociado: number | null;
     incluirAnuladas: boolean;
@@ -51,8 +49,6 @@ export class MisVentasComponent implements OnInit, OnDestroy {
   ) {
     this.esAsociado = this.tokenService.esAsociado();
     this.filtros = {
-      desde: this.inicioMes(),
-      hasta: this.hoy(),
       idProyecto: null,
       idVendedorAsociado: null,
       incluirAnuladas: false
@@ -72,8 +68,6 @@ export class MisVentasComponent implements OnInit, OnDestroy {
   cargar(): void {
     this.cargando = true;
     const filtros: ReporteFiltros = {
-      desde: this.filtros.desde,
-      hasta: this.filtros.hasta,
       idProyecto: this.filtros.idProyecto,
       idVendedorAsociado: this.esAsociado ? null : this.filtros.idVendedorAsociado,
       incluirAnuladas: this.filtros.incluirAnuladas
@@ -99,8 +93,6 @@ export class MisVentasComponent implements OnInit, OnDestroy {
     this.descargando = true;
 
     const filtros: ReporteFiltros = {
-      desde: this.filtros.desde,
-      hasta: this.filtros.hasta,
       idProyecto: this.filtros.idProyecto,
       idVendedorAsociado: this.esAsociado ? null : this.filtros.idVendedorAsociado,
       incluirAnuladas: this.filtros.incluirAnuladas
@@ -113,7 +105,7 @@ export class MisVentasComponent implements OnInit, OnDestroy {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `mis-ventas-${this.filtros.desde || 'inicio'}-${this.filtros.hasta || 'fin'}.pdf`;
+          a.download = `mis-ventas-${this.filtros.idProyecto ?? 'todos'}.pdf`;
           a.click();
           URL.revokeObjectURL(url);
           this.descargando = false;
@@ -127,8 +119,6 @@ export class MisVentasComponent implements OnInit, OnDestroy {
 
   limpiar(): void {
     this.filtros = {
-      desde: this.inicioMes(),
-      hasta: this.hoy(),
       idProyecto: null,
       idVendedorAsociado: null,
       incluirAnuladas: false
@@ -235,22 +225,5 @@ export class MisVentasComponent implements OnInit, OnDestroy {
   esVentaAnulada(f: ReporteFila): boolean {
     const e = (f.estado || '').toUpperCase();
     return e === 'ANULADA' || e === 'RECHAZADA';
-  }
-
-  hoy(): string {
-    const d = new Date();
-    return this.iso(d);
-  }
-
-  private inicioMes(): string {
-    const d = new Date();
-    d.setDate(1);
-    return this.iso(d);
-  }
-
-  private iso(d: Date): string {
-    const mes = String(d.getMonth() + 1).padStart(2, '0');
-    const dia = String(d.getDate()).padStart(2, '0');
-    return `${d.getFullYear()}-${mes}-${dia}`;
   }
 }
