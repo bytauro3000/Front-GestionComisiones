@@ -1,6 +1,7 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import Swal from 'sweetalert2';
 import {
   ComisionService,
@@ -50,12 +51,19 @@ export class ComisionesComponent implements OnInit {
   subiendoFacturaPagoId: number | null = null;
   readonly esAsociado: boolean;
 
+  // Visor de PDF dentro de la misma pestaña
+  pdfModalAbierto = false;
+  pdfModalTitulo = '';
+  pdfModalUrl: SafeResourceUrl | null = null;
+  private pdfModalRawUrl: string | null = null;
+
   constructor(
     private comisionService: ComisionService,
     private loteService: LoteService,
     private proyectoService: ProyectoService,
     private alert: AlertService,
-    tokenService: TokenService
+    tokenService: TokenService,
+    private sanitizer: DomSanitizer
   ) {
     this.esAsociado = tokenService.esAsociado();
   }
@@ -147,6 +155,7 @@ export class ComisionesComponent implements OnInit {
   }
 
   cerrarDetalle(): void {
+    this.cerrarPdfModal();
     this.detalleAbierto = false;
     this.detalle = null;
     this.pagosSeleccionados = [];
@@ -287,9 +296,32 @@ export class ComisionesComponent implements OnInit {
 
   verFacturaSolSeleccionada(): void {
     if (!this.facturaSolArchivo) return;
-    const url = URL.createObjectURL(this.facturaSolArchivo);
-    window.open(url, '_blank');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    this.abrirPdfModal(this.facturaSolArchivo, this.facturaSolArchivo.name);
+  }
+
+  private abrirPdfModal(archivo: Blob, titulo: string): void {
+    if (this.pdfModalRawUrl) {
+      URL.revokeObjectURL(this.pdfModalRawUrl);
+    }
+    this.pdfModalRawUrl = URL.createObjectURL(archivo);
+    this.pdfModalUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.pdfModalRawUrl);
+    this.pdfModalTitulo = titulo;
+    this.pdfModalAbierto = true;
+  }
+
+  cerrarPdfModal(): void {
+    this.pdfModalAbierto = false;
+    this.pdfModalTitulo = '';
+    this.pdfModalUrl = null;
+    if (this.pdfModalRawUrl) {
+      URL.revokeObjectURL(this.pdfModalRawUrl);
+      this.pdfModalRawUrl = null;
+    }
+  }
+
+  abrirPdfNuevaPestana(): void {
+    if (!this.pdfModalRawUrl) return;
+    window.open(this.pdfModalRawUrl, '_blank');
   }
 
   // ── Factura SOL (PDF) por pago ya cobrado ─────────────────────────────────
@@ -337,9 +369,7 @@ export class ComisionesComponent implements OnInit {
     this.comisionService.descargarFacturaExterna(p.idFacturaExterna).subscribe({
       next: (blob) => {
         this.subiendoFacturaPagoId = null;
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        this.abrirPdfModal(blob, 'Factura SOL');
       },
       error: (err) => {
         this.subiendoFacturaPagoId = null;

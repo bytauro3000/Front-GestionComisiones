@@ -460,3 +460,48 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   color: $gray-500;
 }
 
+/* Visor PDF dentro de la misma pestaña */
+.modal-overlay.pdf-modal-overlay {
+  z-index: 1200;
+}
+
+.modal-card.modal-pdf {
+  display: flex;
+  flex-direction: column;
+  width: min(95vw, 1000px);
+  max-width: 1000px;
+  height: min(90vh, 820px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.pdf-modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.pdf-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 60vh;
+  border: 0;
+}
+
+.modal-card.modal-pdf .modal-footer {
+  flex-shrink: 0;
+}
+
+@media (max-width: $bp-sm) {
+  .modal-card.modal-pdf {
+    height: 92vh;
+  }
+
+  .pdf-frame {
+    min-height: 0;
+  }
+}
+

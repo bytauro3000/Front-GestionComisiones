@@ -379,3 +379,23 @@
     </div>
   </div>
 }
+
+@if (pdfModalAbierto && pdfModalUrl) {
+  <div class="modal-overlay pdf-modal-overlay" (click)="cerrarPdfModal()">
+    <div class="modal-card modal-pdf" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3><i class="fas fa-file-pdf"></i> {{ pdfModalTitulo }}</h3>
+        <button class="modal-close" (click)="cerrarPdfModal()">&times;</button>
+      </div>
+      <div class="modal-body pdf-modal-body">
+        <iframe class="pdf-frame" [src]="pdfModalUrl" title="Vista previa de factura PDF"></iframe>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="abrirPdfNuevaPestana()">
+          <i class="fas fa-up-right-from-square"></i> Abrir en nueva pestaña
+        </button>
+        <button class="btn btn-primary" (click)="cerrarPdfModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}
