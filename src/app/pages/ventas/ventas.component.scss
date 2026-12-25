@@ -402,6 +402,48 @@ $green-bg:  #ecfdf5;
   max-width: 560px;
 }
 
+.modal-card.modal-edit-vendedores {
+  width: min(94vw, 680px);
+  max-width: 680px;
+}
+
+.edit-vendedor-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 110px;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+
+.edit-reparto-totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: $gray-100;
+  color: $gray-700;
+  font-size: 0.85rem;
+
+  strong {
+    color: $gray-500;
+  }
+
+  .edit-total-ok {
+    color: #0f766e;
+  }
+}
+
+@media (max-width: $bp-sm) {
+  .edit-vendedor-row {
+    grid-template-columns: 1fr 1fr;
+
+    .form-field:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
 .reparto-jefe-toggle {
   display: flex;
   flex-direction: column;

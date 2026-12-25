@@ -9,6 +9,7 @@ import {
   VentaCrear,
   VentaListado,
   VentaDetalle,
+  VentaVendedores,
   ComisionRepartoSocio
 } from '../../services/venta.service';
 import { LoteService, Lote } from '../../services/lote.service';
@@ -139,6 +140,20 @@ export class VentasComponent implements OnInit {
   detalleAbierto = false;
   cargandoDetalle = false;
   detalle: VentaDetalle | null = null;
+
+  // Editar vendedores de una venta existente
+  vendedoresAbierto = false;
+  cargandoVendedores = false;
+  guardandoVendedores = false;
+  editVentaId: number | null = null;
+  editVentaEtiqueta = '';
+  editParticipaJefe = true;
+  editIdVendedorAsociado: number | null = null;
+  editRepartos: Array<{
+    idSocio: number | null;
+    porcentajeInicial: number | null;
+    porcentajeCuotas: number | null;
+  }> = [];
 
   constructor(
     private ventaService: VentaService,
@@ -1159,6 +1174,147 @@ export class VentasComponent implements OnInit {
   cerrarDetalle(): void {
     this.detalleAbierto = false;
     this.detalle = null;
+  }
+
+  // ── Editar vendedores ─────────────────────────────────────────────────────
+
+  get editSumaInicial(): number {
+    const suma = this.editRepartos
+      .reduce((acc, r) => acc + (Number(r.porcentajeInicial) || 0), 0);
+    return Math.round(suma * 100) / 100;
+  }
+
+  get editSumaCuotas(): number {
+    const suma = this.editRepartos
+      .reduce((acc, r) => acc + (Number(r.porcentajeCuotas) || 0), 0);
+    return Math.round(suma * 100) / 100;
+  }
+
+  asociadosDisponiblesEdit(indice: number): Asociado[] {
+    const usados = this.editRepartos
+      .filter((_, i) => i !== indice)
+      .map(r => r.idSocio)
+      .filter((id): id is number => id != null);
+    return this.asociados.filter(a => a.id != null && !usados.includes(a.id));
+  }
+
+  abrirEditarVendedores(v: VentaListado): void {
+    this.editVentaId = v.id;
+    this.editVentaEtiqueta = v.loteEtiqueta;
+    this.vendedoresAbierto = true;
+    this.cargandoVendedores = true;
+    this.editParticipaJefe = v.participaJefe !== false;
+    this.editIdVendedorAsociado = v.idVendedorAsociado ?? null;
+    this.editRepartos = [];
+    this.ventaService.obtenerVendedores(v.id).subscribe({
+      next: (r) => {
+        this.cargandoVendedores = false;
+        this.editParticipaJefe = r.participaJefe !== false;
+        this.editIdVendedorAsociado = r.idVendedorAsociado ?? null;
+        const socios = r.socios || [];
+        if (!this.editParticipaJefe) {
+          this.editRepartos = socios.slice(0, 2).map(s => ({
+            idSocio: s.idSocio,
+            porcentajeInicial: s.porcentajeInicial != null
+              ? Math.round(Number(s.porcentajeInicial) * 100 * 100) / 100
+              : 50,
+            porcentajeCuotas: s.porcentajeCuotas != null
+              ? Math.round(Number(s.porcentajeCuotas) * 100 * 100) / 100
+              : 50
+          }));
+          while (this.editRepartos.length < 2) {
+            this.editRepartos.push({ idSocio: null, porcentajeInicial: 50, porcentajeCuotas: 50 });
+          }
+        } else {
+          if (this.editIdVendedorAsociado == null && socios.length > 0) {
+            this.editIdVendedorAsociado = socios[0].idSocio;
+          }
+          this.editRepartos = [];
+        }
+      },
+      error: (err) => {
+        this.cargandoVendedores = false;
+        this.vendedoresAbierto = false;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudieron cargar los vendedores', 'Error');
+      }
+    });
+  }
+
+  cerrarEditarVendedores(): void {
+    if (this.guardandoVendedores) return;
+    this.vendedoresAbierto = false;
+    this.editVentaId = null;
+    this.editRepartos = [];
+  }
+
+  onEditParticipaJefeChange(participaJefe: boolean): void {
+    this.editParticipaJefe = participaJefe;
+    if (participaJefe) {
+      this.editRepartos = [];
+      return;
+    }
+    const principal = this.editIdVendedorAsociado;
+    this.editRepartos = [
+      { idSocio: principal, porcentajeInicial: 50, porcentajeCuotas: 50 },
+      { idSocio: null, porcentajeInicial: 50, porcentajeCuotas: 50 }
+    ];
+    this.editIdVendedorAsociado = null;
+  }
+
+  guardarVendedores(): void {
+    if (this.guardandoVendedores || this.editVentaId == null) return;
+    const dto: VentaVendedores = { participaJefe: this.editParticipaJefe };
+    if (this.editParticipaJefe) {
+      dto.idVendedorAsociado = this.editIdVendedorAsociado;
+      dto.socios = this.editIdVendedorAsociado != null ? [{
+        idSocio: this.editIdVendedorAsociado,
+        participaInicial: true,
+        porcentajeInicial: 0.5,
+        montoInicial: null,
+        participaCuotas: true,
+        porcentajeCuotas: 0.5,
+        montoCuotaSocio: null
+      }] : [];
+    } else {
+      if (this.editRepartos.length !== 2 || this.editRepartos.some(r => r.idSocio == null)) {
+        this.alert.toastWarning('Seleccione los dos vendedores asociados');
+        return;
+      }
+      const ids = this.editRepartos.map(r => r.idSocio!);
+      if (new Set(ids).size !== 2) {
+        this.alert.toastWarning('Los dos vendedores deben ser distintos');
+        return;
+      }
+      if (Math.abs(this.editSumaInicial - 100) > 0.01
+          || Math.abs(this.editSumaCuotas - 100) > 0.01) {
+        this.alert.toastWarning('El reparto de inicial y letras debe sumar 100%');
+        return;
+      }
+      dto.idVendedorAsociado = ids[0];
+      dto.socios = this.editRepartos.map(r => ({
+        idSocio: r.idSocio!,
+        participaInicial: true,
+        porcentajeInicial: (Number(r.porcentajeInicial) || 0) / 100,
+        montoInicial: null,
+        participaCuotas: true,
+        porcentajeCuotas: (Number(r.porcentajeCuotas) || 0) / 100,
+        montoCuotaSocio: null
+      }));
+    }
+
+    this.guardandoVendedores = true;
+    this.ventaService.actualizarVendedores(this.editVentaId, dto).subscribe({
+      next: () => {
+        this.guardandoVendedores = false;
+        this.cerrarEditarVendedores();
+        this.alert.success('Vendedores actualizados');
+        this.cargar();
+      },
+      error: (err) => {
+        this.guardandoVendedores = false;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudieron actualizar los vendedores', 'Error');
+      }
+    });
   }
 
   anular(id: number): void {

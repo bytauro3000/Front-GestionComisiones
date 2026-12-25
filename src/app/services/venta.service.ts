@@ -60,6 +60,13 @@ export interface VentaListado {
   fechaRegistro?: string;
 }
 
+export interface VentaVendedores {
+  idVenta?: number;
+  idVendedorAsociado?: number | null;
+  participaJefe?: boolean;
+  socios?: ComisionRepartoSocio[];
+}
+
 export interface VentaDetalle {
   id: number;
   fechaVenta: string;
@@ -97,6 +104,14 @@ export class VentaService {
 
   crear(dto: VentaCrear): Observable<VentaDetalle> {
     return this.http.post<VentaDetalle>(this.URL, dto);
+  }
+
+  obtenerVendedores(id: number): Observable<VentaVendedores> {
+    return this.http.get<VentaVendedores>(`${this.URL}/${id}/vendedores`);
+  }
+
+  actualizarVendedores(id: number, dto: VentaVendedores): Observable<VentaVendedores> {
+    return this.http.put<VentaVendedores>(`${this.URL}/${id}/vendedores`, dto);
   }
 
   anular(id: number): Observable<VentaDetalle> {
