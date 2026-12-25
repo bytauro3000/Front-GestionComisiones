@@ -36,6 +36,9 @@
                 <strong [class.saldo-pendiente]="s.montoPendiente > 0">{{ moneda(s.montoPendiente) }}</strong>
               </td>
               <td class="actions-cell cell-actions" data-label="Acciones">
+                <button class="btn btn-outline btn-sm" (click)="abrirDetalle(s)" title="Ver detalle de lotes cobrados">
+                  <i class="fas fa-list-ul"></i> Detalle
+                </button>
                 @if (!esAsociado) {
                   <button class="btn btn-primary btn-sm" (click)="abrirLiquidar(s)" title="Liquidar">
                     <i class="fas fa-hand-holding-usd"></i> Liquidar
@@ -103,9 +106,43 @@
         <button class="modal-close" (click)="cerrarModal()">&times;</button>
       </div>
       <div class="modal-body">
-        @if (cargandoSugerencia) {
-          <p class="nota-info"><i class="fas fa-spinner fa-spin"></i> Calculando montos...</p>
-        }
+        <div class="lotes-liquidar">
+          <div class="lotes-liquidar-head">
+            <label>Lotes cobrados a liquidar *</label>
+            <div class="lotes-liquidar-acciones">
+              <button type="button" class="btn btn-outline btn-sm"
+                      (click)="seleccionarTodosLotes()" [disabled]="gruposLiquidacion.length === 0">
+                Todos
+              </button>
+              <button type="button" class="btn btn-outline btn-sm"
+                      (click)="limpiarSeleccionLotes()" [disabled]="gruposLiquidacion.length === 0">
+                Ninguno
+              </button>
+            </div>
+          </div>
+
+          @if (cargandoLotes) {
+            <p class="nota-info"><i class="fas fa-spinner fa-spin"></i> Cargando lotes cobrados...</p>
+          } @else if (gruposLiquidacion.length === 0) {
+            <p class="nota-info">
+              <i class="fas fa-info-circle"></i>
+              No hay lotes cobrados pendientes de liquidar para este vendedor.
+            </p>
+          } @else {
+            <div class="lotes-liquidar-lista">
+              @for (g of gruposLiquidacion; track g.key) {
+                <label class="lote-liquidar-item">
+                  <input type="checkbox"
+                         [checked]="grupoSeleccionado(g)"
+                         (change)="toggleGrupo(g, $any($event.target).checked)">
+                  <span class="lote-liquidar-programa">{{ g.programa || 'Sin programa' }}</span>
+                  <span class="lote-liquidar-lote">Mz. {{ g.manzana || '—' }} Lt. {{ g.numero || '—' }}</span>
+                  <strong class="lote-liquidar-monto">{{ moneda(g.montoPendiente) }}</strong>
+                </label>
+              }
+            </div>
+          }
+        </div>
 
         <div class="form-row">
           <div class="form-field">
@@ -115,7 +152,7 @@
           <div class="form-field">
             <label>Monto bruto del socio *</label>
             <input type="text" appCurrencyFormatter currencySymbol="$ "
-              [(ngModel)]="form.montoBruto" placeholder="$ 0.00">
+              [ngModel]="form.montoBruto" readonly placeholder="$ 0.00">
           </div>
         </div>
 
@@ -160,6 +197,81 @@
             <i class="fas fa-save"></i> Registrar liquidación
           }
         </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (detalleAbierto) {
+  <div class="modal-overlay">
+    <div class="modal-card modal-detalle-liq">
+      <div class="modal-header">
+        <h3><i class="fas fa-list-ul"></i> Detalle de {{ detalleSocio?.socioNombre || 'socio' }}</h3>
+        <button class="modal-close" (click)="cerrarDetalle()">&times;</button>
+      </div>
+      <div class="modal-body">
+        @if (cargandoDetalle) {
+          <p class="nota-info"><i class="fas fa-spinner fa-spin"></i> Cargando detalle...</p>
+        } @else if (detalleSocio) {
+          <div class="detalle-totales">
+            <span>Generado: <strong>{{ moneda(detalleSocio.montoGenerado) }}</strong></span>
+            <span>Liquidado: <strong>{{ moneda(detalleSocio.montoLiquidado) }}</strong></span>
+            <span>Pendiente: <strong class="saldo-pendiente">{{ moneda(detalleSocio.montoPendiente) }}</strong></span>
+          </div>
+
+          @if (detalleSocio.items.length === 0) {
+            <p class="nota-info">
+              <i class="fas fa-info-circle"></i>
+              No hay comisiones cobradas registradas para este vendedor.
+            </p>
+          } @else {
+            <div class="table-wrap">
+              <table class="data-table tabla-cards">
+                <thead>
+                  <tr>
+                    <th>Fecha pago</th>
+                    <th>Tipo</th>
+                    <th>Programa</th>
+                    <th>Lote</th>
+                    <th>Parte socio</th>
+                    <th>Liquidado</th>
+                    <th>Pendiente</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of detalleSocio.items; track item.idPago) {
+                    <tr>
+                      <td data-label="Fecha pago">
+                        {{ item.fechaPago ? (item.fechaPago | date:'dd/MM/yyyy') : '—' }}
+                      </td>
+                      <td data-label="Tipo">{{ etiquetaTipoPago(item) }}</td>
+                      <td data-label="Programa">{{ item.programa || '—' }}</td>
+                      <td data-label="Lote">Mz. {{ item.manzana || '—' }} Lt. {{ item.numero || '—' }}</td>
+                      <td data-label="Parte socio">{{ moneda(item.montoSocio) }}</td>
+                      <td data-label="Liquidado">{{ moneda(item.montoLiquidado) }}</td>
+                      <td data-label="Pendiente">
+                        <strong [class.saldo-pendiente]="item.montoPendiente > 0">
+                          {{ moneda(item.montoPendiente) }}
+                        </strong>
+                      </td>
+                      <td data-label="Estado">
+                        <span class="badge"
+                              [class.badge-activo]="item.estado === 'LIQUIDADO'"
+                              [class.badge-warning]="item.estado === 'PENDIENTE'">
+                          {{ item.estado }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cerrarDetalle()">Cerrar</button>
       </div>
     </div>
   </div>

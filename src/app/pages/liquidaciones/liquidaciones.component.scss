@@ -9,3 +9,108 @@
 .saldo-pendiente {
   color: #b45309;
 }
+
+.lotes-liquidar {
+  margin-bottom: 18px;
+}
+
+.lotes-liquidar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #34302a;
+  }
+}
+
+.lotes-liquidar-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lotes-liquidar-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 270px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.lote-liquidar-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1.4fr) minmax(110px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid #e5dfd3;
+  border-radius: 10px;
+  background: #faf8f4;
+  color: #34302a;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: #4338ca;
+    cursor: pointer;
+  }
+}
+
+.lote-liquidar-programa {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lote-liquidar-lote {
+  color: #6b665c;
+  white-space: nowrap;
+}
+
+.lote-liquidar-monto {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.modal-card.modal-detalle-liq {
+  width: min(95vw, 980px);
+  max-width: 980px;
+}
+
+.detalle-totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f1ece2;
+  color: #34302a;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .lotes-liquidar-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .lote-liquidar-item {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+  }
+
+  .lote-liquidar-lote {
+    grid-column: 2 / -1;
+    white-space: normal;
+  }
+}

@@ -34,6 +34,37 @@ export interface LiquidacionSocio {
   referencia?: string;
   notas?: string;
   fechaRegistro?: string;
+  idsPagos?: number[];
+}
+
+export interface LiquidacionItem {
+  idPago: number;
+  idComision: number;
+  idLote?: number | null;
+  programa?: string | null;
+  manzana?: string | null;
+  numero?: string | null;
+  tipoPago?: string | null;
+  numeroCuota?: number | null;
+  fechaPago?: string | null;
+  fechaProgramada?: string | null;
+  montoPago?: number | null;
+  montoSocio: number;
+  montoLiquidado: number;
+  montoPendiente: number;
+  estado: string;
+}
+
+export interface LiquidacionSocioDetalle {
+  idSocio: number;
+  socioNombre: string;
+  montoGenerado: number;
+  montoLiquidado: number;
+  montoPendiente: number;
+  descuentoIgv: number;
+  descuentoDetraccion: number;
+  montoNeto: number;
+  items: LiquidacionItem[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -50,6 +81,11 @@ export class LiquidacionSocioService {
   sugerir(idSocio: number): Observable<LiquidacionResumen> {
     const params = new HttpParams().set('idSocio', idSocio);
     return this.http.get<LiquidacionResumen>(`${this.URL}/sugerir`, { params });
+  }
+
+  detalle(idSocio: number): Observable<LiquidacionSocioDetalle> {
+    const params = new HttpParams().set('idSocio', idSocio);
+    return this.http.get<LiquidacionSocioDetalle>(`${this.URL}/detalle`, { params });
   }
 
   listar(idSocio?: number): Observable<LiquidacionSocio[]> {

@@ -3,14 +3,24 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import Swal from 'sweetalert2';
 import {
+  LiquidacionItem,
+  LiquidacionSocio,
+  LiquidacionSocioDetalle,
   LiquidacionSocioService,
-  SaldoSocio,
-  LiquidacionResumen,
-  LiquidacionSocio
+  SaldoSocio
 } from '../../services/liquidacion-socio.service';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { AlertService } from '../../services/alert.service';
 import { TokenService } from '../../auth/token.service';
+
+interface GrupoLiquidacion {
+  key: string;
+  programa: string;
+  manzana: string;
+  numero: string;
+  montoPendiente: number;
+  idsPagos: number[];
+}
 
 @Component({
   selector: 'app-liquidaciones',
@@ -29,8 +39,15 @@ export class LiquidacionesComponent implements OnInit {
 
   modalAbierto = false;
   guardando = false;
-  cargandoSugerencia = false;
-  sugerencia: LiquidacionResumen | null = null;
+  cargandoLotes = false;
+  itemsLiquidacion: LiquidacionItem[] = [];
+  itemsSeleccionados = new Set<number>();
+  private totalPendienteBase = 0;
+  private descuentoIgvBase = 0;
+
+  detalleAbierto = false;
+  cargandoDetalle = false;
+  detalleSocio: LiquidacionSocioDetalle | null = null;
 
   form = this.formVacio();
   readonly esAsociado: boolean;
@@ -87,39 +104,143 @@ export class LiquidacionesComponent implements OnInit {
     return Math.round((bruto - igv - detraccion) * 100) / 100;
   }
 
+  get montoSeleccionado(): number {
+    const total = this.itemsLiquidacion
+      .filter(i => this.itemsSeleccionados.has(i.idPago))
+      .reduce((acc, i) => acc + (Number(i.montoPendiente) || 0), 0);
+    return Math.round(total * 100) / 100;
+  }
+
+  get gruposLiquidacion(): GrupoLiquidacion[] {
+    const mapa = new Map<string, GrupoLiquidacion>();
+    for (const item of this.itemsLiquidacion) {
+      const pendiente = Number(item.montoPendiente) || 0;
+      if (pendiente <= 0) continue;
+      const key = `${item.idComision}:${item.idLote ?? 0}`;
+      let grupo = mapa.get(key);
+      if (!grupo) {
+        grupo = {
+          key,
+          programa: item.programa || '',
+          manzana: item.manzana || '',
+          numero: item.numero || '',
+          montoPendiente: 0,
+          idsPagos: []
+        };
+        mapa.set(key, grupo);
+      }
+      grupo.montoPendiente = Math.round((grupo.montoPendiente + pendiente) * 100) / 100;
+      if (!grupo.idsPagos.includes(item.idPago)) {
+        grupo.idsPagos.push(item.idPago);
+      }
+    }
+    return [...mapa.values()].sort((a, b) =>
+      (a.programa || '').localeCompare(b.programa || '', 'es', { sensitivity: 'base' })
+      || (a.manzana || '').localeCompare(b.manzana || '', 'es', { numeric: true, sensitivity: 'base' })
+      || (a.numero || '').localeCompare(b.numero || '', 'es', { numeric: true, sensitivity: 'base' }));
+  }
+
+  grupoSeleccionado(g: GrupoLiquidacion): boolean {
+    return g.idsPagos.length > 0 && g.idsPagos.every(id => this.itemsSeleccionados.has(id));
+  }
+
+  toggleGrupo(g: GrupoLiquidacion, seleccionado: boolean): void {
+    for (const id of g.idsPagos) {
+      if (seleccionado) {
+        this.itemsSeleccionados.add(id);
+      } else {
+        this.itemsSeleccionados.delete(id);
+      }
+    }
+    this.recalcularDesdeSeleccion();
+  }
+
+  seleccionarTodosLotes(): void {
+    for (const g of this.gruposLiquidacion) {
+      for (const id of g.idsPagos) {
+        this.itemsSeleccionados.add(id);
+      }
+    }
+    this.recalcularDesdeSeleccion();
+  }
+
+  limpiarSeleccionLotes(): void {
+    this.itemsSeleccionados.clear();
+    this.recalcularDesdeSeleccion();
+  }
+
+  private recalcularDesdeSeleccion(): void {
+    const bruto = this.montoSeleccionado;
+    this.form.montoBruto = bruto;
+    this.form.descuentoIgv = this.totalPendienteBase > 0
+      ? Math.round(this.descuentoIgvBase * (bruto / this.totalPendienteBase) * 100) / 100
+      : 0;
+    this.form.descuentoDetraccion = Math.round(bruto * 0.10 * 100) / 100;
+  }
+
   abrirLiquidar(s: SaldoSocio): void {
     this.form = {
       idSocio: s.idSocio,
       socioNombre: s.socioNombre,
       fecha: this.hoy(),
-      montoBruto: s.montoPendiente > 0 ? s.montoPendiente : 0,
+      montoBruto: 0,
       descuentoIgv: 0,
       descuentoDetraccion: 0,
       referencia: '',
       notas: ''
     };
-    this.sugerencia = null;
+    this.itemsLiquidacion = [];
+    this.itemsSeleccionados = new Set<number>();
+    this.totalPendienteBase = 0;
+    this.descuentoIgvBase = 0;
     this.modalAbierto = true;
-    this.cargandoSugerencia = true;
-    this.liquidacionService.sugerir(s.idSocio).subscribe({
+    this.cargandoLotes = true;
+    this.liquidacionService.detalle(s.idSocio).subscribe({
       next: (r) => {
-        this.sugerencia = r;
-        if (r.montoPendiente > 0) {
-          this.form.montoBruto = r.montoPendiente;
+        this.cargandoLotes = false;
+        this.itemsLiquidacion = r.items || [];
+        this.totalPendienteBase = r.montoPendiente || 0;
+        this.descuentoIgvBase = r.descuentoIgv || 0;
+        for (const item of this.itemsLiquidacion) {
+          if ((item.montoPendiente || 0) > 0) {
+            this.itemsSeleccionados.add(item.idPago);
+          }
         }
-        this.form.descuentoIgv = r.descuentoIgv;
-        this.form.descuentoDetraccion = r.descuentoDetraccion;
-        this.cargandoSugerencia = false;
+        this.recalcularDesdeSeleccion();
       },
-      error: () => {
-        this.cargandoSugerencia = false;
-        this.alert.toastWarning('No se pudo calcular la sugerencia; puede ingresar los montos a mano');
+      error: (err) => {
+        this.cargandoLotes = false;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudieron cargar los lotes cobrados', 'Error');
       }
     });
   }
 
   cerrarModal(): void {
     this.modalAbierto = false;
+    this.itemsLiquidacion = [];
+    this.itemsSeleccionados = new Set<number>();
+  }
+
+  abrirDetalle(s: SaldoSocio): void {
+    this.detalleAbierto = true;
+    this.cargandoDetalle = true;
+    this.detalleSocio = null;
+    this.liquidacionService.detalle(s.idSocio).subscribe({
+      next: (r) => {
+        this.detalleSocio = r;
+        this.cargandoDetalle = false;
+      },
+      error: (err) => {
+        this.cargandoDetalle = false;
+        this.detalleAbierto = false;
+        this.alert.toastError(err?.error?.mensaje || 'No se pudo cargar el detalle del socio', 'Error');
+      }
+    });
+  }
+
+  cerrarDetalle(): void {
+    this.detalleAbierto = false;
+    this.detalleSocio = null;
   }
 
   guardar(): void {
@@ -128,8 +249,15 @@ export class LiquidacionesComponent implements OnInit {
       this.alert.toastWarning('Seleccione un socio');
       return;
     }
-    if ((this.form.montoBruto || 0) < 0) {
-      this.alert.toastWarning('El monto bruto no puede ser negativo');
+    const idsPagos = [...this.itemsSeleccionados];
+    const bruto = this.montoSeleccionado;
+    if (idsPagos.length === 0 || bruto <= 0) {
+      this.alert.toastWarning('Seleccione al menos un lote cobrado para liquidar');
+      return;
+    }
+    this.form.montoBruto = bruto;
+    if ((this.form.descuentoIgv || 0) < 0 || (this.form.descuentoDetraccion || 0) < 0) {
+      this.alert.toastWarning('Los descuentos no pueden ser negativos');
       return;
     }
     if (this.neto < 0) {
@@ -140,18 +268,19 @@ export class LiquidacionesComponent implements OnInit {
     const dto: LiquidacionSocio = {
       idSocio: this.form.idSocio,
       fecha: this.form.fecha,
-      montoBruto: this.form.montoBruto || 0,
+      montoBruto: bruto,
       descuentoIgv: this.form.descuentoIgv || 0,
       descuentoDetraccion: this.form.descuentoDetraccion || 0,
       referencia: this.form.referencia?.trim() || undefined,
-      notas: this.form.notas?.trim() || undefined
+      notas: this.form.notas?.trim() || undefined,
+      idsPagos
     };
 
     this.guardando = true;
     this.liquidacionService.crear(dto).subscribe({
       next: () => {
         this.guardando = false;
-        this.modalAbierto = false;
+        this.cerrarModal();
         this.alert.success('Liquidación registrada');
         this.cargar();
       },
@@ -186,6 +315,21 @@ export class LiquidacionesComponent implements OnInit {
         }
       });
     });
+  }
+
+  etiquetaTipoPago(item: LiquidacionItem): string {
+    switch (item.tipoPago) {
+      case 'ANTICIPO':
+        return 'Anticipo';
+      case 'TOTAL':
+        return 'Total';
+      case 'AJUSTE':
+        return 'Ajuste';
+      case 'CUOTA':
+        return item.numeroCuota != null ? `Cuota #${item.numeroCuota}` : 'Cuota';
+      default:
+        return item.tipoPago || '—';
+    }
   }
 
   moneda(v: number): string {
