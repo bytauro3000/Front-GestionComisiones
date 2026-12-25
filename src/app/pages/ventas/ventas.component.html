@@ -441,8 +441,8 @@
           @if (socios.length >= 2) {
             <div class="reparto-jefe-toggle">
               <label class="check-label">
-                <input type="checkbox" [(ngModel)]="form.participaJefe"
-                       (ngModelChange)="onParticipaJefeChange($event)">
+                <input type="checkbox" [checked]="!form.participaJefe"
+                       (change)="onParticipaJefeChange(!$any($event.target).checked)">
                 <span>El jefe no participa (100% entre vendedores)</span>
               </label>
               <small class="field-hint">
@@ -648,8 +648,8 @@
           @if (asociados.length >= 2) {
             <div class="reparto-jefe-toggle">
               <label class="check-label">
-                <input type="checkbox" [(ngModel)]="editParticipaJefe"
-                       (ngModelChange)="onEditParticipaJefeChange($event)">
+                <input type="checkbox" [checked]="!editParticipaJefe"
+                       (change)="onEditParticipaJefeChange(!$any($event.target).checked)">
                 <span>El jefe no participa (100% entre vendedores)</span>
               </label>
               <small class="field-hint">
