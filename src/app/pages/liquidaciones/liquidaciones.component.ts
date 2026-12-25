@@ -13,13 +13,19 @@ import { CurrencyFormatterDirective } from '../../directives/currency-formatter'
 import { AlertService } from '../../services/alert.service';
 import { TokenService } from '../../auth/token.service';
 
-interface GrupoLiquidacion {
+interface GrupoLoteLiquidacion {
   key: string;
-  programa: string;
   manzana: string;
   numero: string;
   montoPendiente: number;
   idsPagos: number[];
+}
+
+interface GrupoProyectoLiquidacion {
+  key: string;
+  programa: string;
+  montoPendiente: number;
+  lotes: GrupoLoteLiquidacion[];
 }
 
 @Component({
@@ -111,40 +117,60 @@ export class LiquidacionesComponent implements OnInit {
     return Math.round(total * 100) / 100;
   }
 
-  get gruposLiquidacion(): GrupoLiquidacion[] {
-    const mapa = new Map<string, GrupoLiquidacion>();
+  get gruposLiquidacion(): GrupoProyectoLiquidacion[] {
+    const proyectos = new Map<string, GrupoProyectoLiquidacion>();
     for (const item of this.itemsLiquidacion) {
       const pendiente = Number(item.montoPendiente) || 0;
       if (pendiente <= 0) continue;
-      const key = `${item.idComision}:${item.idLote ?? 0}`;
-      let grupo = mapa.get(key);
-      if (!grupo) {
-        grupo = {
-          key,
-          programa: item.programa || '',
+
+      const programa = (item.programa || '').trim() || 'Sin programa';
+      const keyProyecto = programa.toLocaleUpperCase('es');
+      let proyecto = proyectos.get(keyProyecto);
+      if (!proyecto) {
+        proyecto = {
+          key: keyProyecto,
+          programa,
+          montoPendiente: 0,
+          lotes: []
+        };
+        proyectos.set(keyProyecto, proyecto);
+      }
+
+      const keyLote = `${item.idComision}:${item.idLote ?? 0}`;
+      let lote = proyecto.lotes.find(l => l.key === keyLote);
+      if (!lote) {
+        lote = {
+          key: keyLote,
           manzana: item.manzana || '',
           numero: item.numero || '',
           montoPendiente: 0,
           idsPagos: []
         };
-        mapa.set(key, grupo);
+        proyecto.lotes.push(lote);
       }
-      grupo.montoPendiente = Math.round((grupo.montoPendiente + pendiente) * 100) / 100;
-      if (!grupo.idsPagos.includes(item.idPago)) {
-        grupo.idsPagos.push(item.idPago);
+      lote.montoPendiente = Math.round((lote.montoPendiente + pendiente) * 100) / 100;
+      if (!lote.idsPagos.includes(item.idPago)) {
+        lote.idsPagos.push(item.idPago);
       }
+      proyecto.montoPendiente = Math.round((proyecto.montoPendiente + pendiente) * 100) / 100;
     }
-    return [...mapa.values()].sort((a, b) =>
-      (a.programa || '').localeCompare(b.programa || '', 'es', { sensitivity: 'base' })
-      || (a.manzana || '').localeCompare(b.manzana || '', 'es', { numeric: true, sensitivity: 'base' })
-      || (a.numero || '').localeCompare(b.numero || '', 'es', { numeric: true, sensitivity: 'base' }));
+
+    return [...proyectos.values()]
+      .map(p => ({
+        ...p,
+        lotes: [...p.lotes].sort((a, b) =>
+          (a.manzana || '').localeCompare(b.manzana || '', 'es', { numeric: true, sensitivity: 'base' })
+          || (a.numero || '').localeCompare(b.numero || '', 'es', { numeric: true, sensitivity: 'base' }))
+      }))
+      .sort((a, b) =>
+        (a.programa || '').localeCompare(b.programa || '', 'es', { sensitivity: 'base' }));
   }
 
-  grupoSeleccionado(g: GrupoLiquidacion): boolean {
+  grupoSeleccionado(g: GrupoLoteLiquidacion): boolean {
     return g.idsPagos.length > 0 && g.idsPagos.every(id => this.itemsSeleccionados.has(id));
   }
 
-  toggleGrupo(g: GrupoLiquidacion, seleccionado: boolean): void {
+  toggleGrupo(g: GrupoLoteLiquidacion, seleccionado: boolean): void {
     for (const id of g.idsPagos) {
       if (seleccionado) {
         this.itemsSeleccionados.add(id);
@@ -156,9 +182,11 @@ export class LiquidacionesComponent implements OnInit {
   }
 
   seleccionarTodosLotes(): void {
-    for (const g of this.gruposLiquidacion) {
-      for (const id of g.idsPagos) {
-        this.itemsSeleccionados.add(id);
+    for (const p of this.gruposLiquidacion) {
+      for (const lote of p.lotes) {
+        for (const id of lote.idsPagos) {
+          this.itemsSeleccionados.add(id);
+        }
       }
     }
     this.recalcularDesdeSeleccion();

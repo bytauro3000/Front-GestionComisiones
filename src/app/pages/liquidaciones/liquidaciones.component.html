@@ -130,15 +130,24 @@
             </p>
           } @else {
             <div class="lotes-liquidar-lista">
-              @for (g of gruposLiquidacion; track g.key) {
-                <label class="lote-liquidar-item">
-                  <input type="checkbox"
-                         [checked]="grupoSeleccionado(g)"
-                         (change)="toggleGrupo(g, $any($event.target).checked)">
-                  <span class="lote-liquidar-programa">{{ g.programa || 'Sin programa' }}</span>
-                  <span class="lote-liquidar-lote">Mz. {{ g.manzana || '—' }} Lt. {{ g.numero || '—' }}</span>
-                  <strong class="lote-liquidar-monto">{{ moneda(g.montoPendiente) }}</strong>
-                </label>
+              @for (p of gruposLiquidacion; track p.key) {
+                <div class="proyecto-liquidar">
+                  <div class="proyecto-liquidar-head">
+                    <span class="proyecto-liquidar-nombre">{{ p.programa }}</span>
+                    <span class="proyecto-liquidar-total">{{ moneda(p.montoPendiente) }}</span>
+                  </div>
+                  <div class="proyecto-liquidar-lotes">
+                    @for (g of p.lotes; track g.key) {
+                      <label class="lote-liquidar-item">
+                        <input type="checkbox"
+                               [checked]="grupoSeleccionado(g)"
+                               (change)="toggleGrupo(g, $any($event.target).checked)">
+                        <span class="lote-liquidar-lote">Mz. {{ g.manzana || '—' }} Lt. {{ g.numero || '—' }}</span>
+                        <strong class="lote-liquidar-monto">{{ moneda(g.montoPendiente) }}</strong>
+                      </label>
+                    }
+                  </div>
+                </div>
               }
             </div>
           }

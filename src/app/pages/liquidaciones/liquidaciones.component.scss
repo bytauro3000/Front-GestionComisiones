@@ -54,24 +54,67 @@
 .lotes-liquidar-lista {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 270px;
+  gap: 10px;
+  max-height: 330px;
   overflow-y: auto;
   padding-right: 4px;
 }
 
+.proyecto-liquidar {
+  border: 1px solid #e5dfd3;
+  border-radius: 12px;
+  background: #faf8f4;
+  overflow: hidden;
+}
+
+.proyecto-liquidar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #f1ece2;
+  color: #34302a;
+}
+
+.proyecto-liquidar-nombre {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proyecto-liquidar-total {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #6b665c;
+  font-variant-numeric: tabular-nums;
+}
+
+.proyecto-liquidar-lotes {
+  display: flex;
+  flex-direction: column;
+}
+
 .lote-liquidar-item {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1.4fr) minmax(110px, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid #e5dfd3;
-  border-radius: 10px;
-  background: #faf8f4;
+  padding: 8px 12px 8px 16px;
+  border-top: 1px solid #ece5d9;
+  background: transparent;
   color: #34302a;
   font-size: 0.85rem;
   cursor: pointer;
+
+  &:first-child {
+    border-top: 0;
+  }
 
   input[type='checkbox'] {
     width: 17px;
@@ -82,21 +125,17 @@
   }
 }
 
-.lote-liquidar-programa {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lote-liquidar-lote {
-  color: #6b665c;
+  min-width: 0;
+  color: #34302a;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .lote-liquidar-monto {
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-card.modal-detalle-liq {
@@ -122,12 +161,13 @@
     flex-direction: column;
   }
 
-  .lote-liquidar-item {
-    grid-template-columns: 20px minmax(0, 1fr) auto;
+  .proyecto-liquidar-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
   }
 
-  .lote-liquidar-lote {
-    grid-column: 2 / -1;
+  .proyecto-liquidar-nombre {
     white-space: normal;
   }
 }
