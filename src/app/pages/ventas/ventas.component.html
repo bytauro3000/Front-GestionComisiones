@@ -18,6 +18,16 @@
           <option [ngValue]="p.id">{{ p.nombre }}</option>
         }
       </select>
+      @if (!esAsociado) {
+        <select class="filtro-select filtro-vendedor" [(ngModel)]="filtroVendedor"
+                aria-label="Filtrar por vendedor">
+          <option [ngValue]="''">Todos los vendedores</option>
+          <option [ngValue]="'YO'">Yo (jefe)</option>
+          @for (a of asociados; track a.id) {
+            <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }}</option>
+          }
+        </select>
+      }
       <div class="filtros-mzlt">
         <input class="filtro-input filtro-mz" [(ngModel)]="filtroMz"
                placeholder="Mz" maxlength="10" aria-label="Manzana">

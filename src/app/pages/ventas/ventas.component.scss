@@ -715,6 +715,12 @@ $green-bg:  #ecfdf5;
   min-width: 0;
 }
 
+.toolbar .filtro-vendedor {
+  flex: 0 1 230px;
+  min-width: 170px;
+  max-width: 260px;
+}
+
 .toolbar .filtros-mzlt {
   display: flex;
   gap: 8px;
@@ -776,6 +782,12 @@ $green-bg:  #ecfdf5;
     width: 100%;
   }
 
+  .toolbar .filtro-vendedor {
+    flex: 1 1 auto;
+    max-width: none;
+    width: 100%;
+  }
+
   .toolbar .filtros-mzlt {
     width: 100%;
   }
@@ -795,7 +807,8 @@ $green-bg:  #ecfdf5;
 }
 
 /* El select de programas del filtro no debe verse más alto que los demás campos */
-.toolbar select.filtro-proyecto {
+.toolbar select.filtro-proyecto,
+.toolbar select.filtro-vendedor {
   height: 38px;
   min-height: 38px;
   max-height: 38px;

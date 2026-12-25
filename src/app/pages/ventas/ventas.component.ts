@@ -70,6 +70,7 @@ export class VentasComponent implements OnInit {
   ventas: VentaListado[] = [];
   cargando = false;
   filtroPrograma: '' | number = '';
+  filtroVendedor: '' | 'YO' | number = '';
   filtroMz = '';
   filtroLt = '';
   lotesPlano: Lote[] = [];
@@ -266,6 +267,12 @@ export class VentasComponent implements OnInit {
 
   get ventasFiltradas(): VentaListado[] {
     let lista = this.ventas;
+
+    if (this.filtroVendedor === 'YO') {
+      lista = lista.filter(v => v.idVendedorAsociado == null);
+    } else if (typeof this.filtroVendedor === 'number') {
+      lista = lista.filter(v => v.idVendedorAsociado === this.filtroVendedor);
+    }
 
     const proyecto = this.proyectoFiltro;
     if (proyecto) {
