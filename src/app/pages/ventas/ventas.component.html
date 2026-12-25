@@ -11,29 +11,38 @@
 
   <div class="toolbar">
     <div class="filtros-venta">
-      <select class="filtro-select filtro-proyecto" [(ngModel)]="filtroPrograma"
-              aria-label="Filtrar por programa">
-        <option [ngValue]="''">Todos los programas</option>
-        @for (p of proyectosFiltro; track p.id) {
-          <option [ngValue]="p.id">{{ p.nombre }}</option>
-        }
-      </select>
-      @if (!esAsociado) {
-        <select class="filtro-select filtro-vendedor" [(ngModel)]="filtroVendedor"
-                aria-label="Filtrar por vendedor">
-          <option [ngValue]="''">Todos los vendedores</option>
-          <option [ngValue]="'YO'">Yo (jefe)</option>
-          @for (a of asociados; track a.id) {
-            <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }}</option>
-          }
-        </select>
-      }
-      <div class="filtros-mzlt">
-        <input class="filtro-input filtro-mz" [(ngModel)]="filtroMz"
-               placeholder="Mz" maxlength="10" aria-label="Manzana">
-        <input class="filtro-input filtro-lt" [(ngModel)]="filtroLt"
-               placeholder="Lt" maxlength="10" aria-label="Lote">
+      <div class="filtro-grupo filtro-grupo-venta">
+        <span class="filtro-grupo-label"><i class="fas fa-filter"></i> Programa y lote</span>
+        <div class="filtro-grupo-campos">
+          <select class="filtro-select filtro-proyecto" [(ngModel)]="filtroPrograma"
+                  aria-label="Filtrar por programa">
+            <option [ngValue]="''">Todos los programas</option>
+            @for (p of proyectosFiltro; track p.id) {
+              <option [ngValue]="p.id">{{ p.nombre }}</option>
+            }
+          </select>
+          <div class="filtros-mzlt">
+            <input class="filtro-input filtro-mz" [(ngModel)]="filtroMz"
+                   placeholder="Mz" maxlength="10" aria-label="Manzana">
+            <input class="filtro-input filtro-lt" [(ngModel)]="filtroLt"
+                   placeholder="Lt" maxlength="10" aria-label="Lote">
+          </div>
+        </div>
       </div>
+
+      @if (!esAsociado) {
+        <div class="filtro-grupo filtro-grupo-vendedor">
+          <span class="filtro-grupo-label"><i class="fas fa-user-tie"></i> Vendedor</span>
+          <select class="filtro-select filtro-vendedor" [(ngModel)]="filtroVendedor"
+                  aria-label="Filtrar por vendedor">
+            <option [ngValue]="''">Todos los vendedores</option>
+            <option [ngValue]="'YO'">Yo (jefe)</option>
+            @for (a of asociados; track a.id) {
+              <option [ngValue]="a.id">{{ a.nombres }} {{ a.apellidos }}</option>
+            }
+          </select>
+        </div>
+      }
     </div>
     <span class="contador">{{ ventasFiltradas.length }} venta(s)</span>
   </div>
