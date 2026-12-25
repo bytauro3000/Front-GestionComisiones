@@ -299,6 +299,10 @@ export class ComisionesComponent implements OnInit {
     this.abrirPdfModal(this.facturaSolArchivo, this.facturaSolArchivo.name);
   }
 
+  quitarFacturaSolSeleccionada(): void {
+    this.facturaSolArchivo = null;
+  }
+
   private abrirPdfModal(archivo: Blob, titulo: string): void {
     if (this.pdfModalRawUrl) {
       URL.revokeObjectURL(this.pdfModalRawUrl);

@@ -447,6 +447,29 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
+.factura-sol-quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid $gray-200;
+  border-radius: 10px;
+  background: #fff;
+  color: $gray-500;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s $ease;
+
+  &:hover {
+    border-color: #fca5a5;
+    background: #fef2f2;
+    color: $red;
+  }
+}
+
 .factura-sol-vacio {
   color: $gray-500;
   font-size: 0.8rem;

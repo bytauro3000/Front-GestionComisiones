@@ -349,6 +349,11 @@
                         <span>{{ facturaSolArchivo.name }}</span>
                         <i class="fas fa-eye factura-sol-ver-icon"></i>
                       </button>
+                      <button type="button" class="factura-sol-quitar"
+                              (click)="quitarFacturaSolSeleccionada()"
+                              title="Quitar PDF" aria-label="Quitar PDF">
+                        <i class="fas fa-times"></i>
+                      </button>
                     } @else {
                       <span class="factura-sol-vacio">Ningún archivo seleccionado</span>
                     }
