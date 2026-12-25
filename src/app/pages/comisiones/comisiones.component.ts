@@ -282,6 +282,14 @@ export class ComisionesComponent implements OnInit {
       return;
     }
     this.facturaSolArchivo = file;
+    input.value = '';
+  }
+
+  verFacturaSolSeleccionada(): void {
+    if (!this.facturaSolArchivo) return;
+    const url = URL.createObjectURL(this.facturaSolArchivo);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   // ── Factura SOL (PDF) por pago ya cobrado ─────────────────────────────────

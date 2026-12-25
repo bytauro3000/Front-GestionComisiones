@@ -363,27 +363,99 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 
-.input-file {
-  width: 100%;
-  font-size: 0.82rem;
-  color: $gray-700;
+.factura-sol-upload {
+  margin-top: 6px;
+
+  .input-file {
+    display: none;
+  }
 }
 
-.factura-sol-nombre {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.78rem;
-  color: $gray-500;
+.factura-sol-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.factura-sol-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid $gray-200;
+  border-radius: 10px;
+  background: #fff;
+  color: $gray-700;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s $ease;
 
   i {
-    color: $red;
-    margin-right: 4px;
+    color: $primary;
+    font-size: 0.9rem;
   }
+
+  &:hover {
+    border-color: $primary-light;
+    color: $primary;
+    background: rgba(67, 56, 202, 0.06);
+  }
+}
+
+.factura-sol-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(180, 35, 24, 0.22);
+  border-radius: 10px;
+  background: #fff5f5;
+  color: #b42318;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s $ease;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fa-file-pdf {
+    flex-shrink: 0;
+    color: $red;
+  }
+
+  .factura-sol-ver-icon {
+    flex-shrink: 0;
+    color: $primary;
+    font-size: 0.78rem;
+  }
+
+  &:hover {
+    border-color: #fca5a5;
+    background: #fee2e2;
+  }
+}
+
+.factura-sol-vacio {
+  color: $gray-500;
+  font-size: 0.8rem;
+  font-style: italic;
 }
 
 .campo-ayuda {
   display: block;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 0.75rem;
   color: $gray-500;
 }
