@@ -68,6 +68,26 @@
   animation: capaFadeOut 0.34s ease forwards;
 }
 
+/* Prueba SVG inline solo para Villa Familia y Prudencia 5 */
+.plano-svg-inline {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.plano-svg-inline-anterior {
+  z-index: 2;
+  animation: capaFadeOut 0.34s ease forwards;
+}
+
+:host ::ng-deep .plano-svg-inline > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 @keyframes capaFadeOut {
   from { opacity: 1; }
   to { opacity: 0; }

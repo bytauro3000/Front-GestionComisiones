@@ -17,6 +17,7 @@ import {
   signal
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import type { PlanoCapa } from '../../config/planos.config';
 import type { LoteProformaSeleccion } from '../../services/proforma-ui.service';
 import { FormsModule } from '@angular/forms';
@@ -146,6 +147,11 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
   readonly svgActual = signal('');
   readonly svgAnterior = signal('');
   readonly capaTransicionando = signal(false);
+
+  /** Prueba: SVG inline solo para Villa Familia y Prudencia 5. */
+  readonly usarSvgInline = signal(false);
+  readonly svgInline = signal<SafeHtml | null>(null);
+  readonly svgInlineAnterior = signal<SafeHtml | null>(null);
 
   @Input()
   set programa(v: string | undefined) {
@@ -314,7 +320,8 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
   constructor(
     private http: HttpClient,
     private zone: NgZone,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private sanitizer: DomSanitizer
   ) {
     effect(() => {
       if (this.cargando() || this.error()) return;
@@ -351,8 +358,53 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
     this.svgActual.set(svg);
     this.svgAnterior.set('');
     this.capaTransicionando.set(false);
+
+    const inline = this.esPlanoInlineHabilitado(svg);
+    this.usarSvgInline.set(inline);
+    this.svgInline.set(null);
+    this.svgInlineAnterior.set(null);
+    if (inline) {
+      const keyActual = key;
+      void this.cargarSvgInline(svg).then((html) => {
+        if (this.planKey !== keyActual || !html) return;
+        this.svgInline.set(html);
+      });
+    }
+
     if (this.canvas) this.resetZoom();
     this.cargarGeometria(json);
+  }
+
+  /**
+   * Solo se habilita para Villa Familia y Prudencia 5 (planos compartidos
+   * con capas Vistas/Clásico). Se puede desactivar fácilmente cambiando
+   * este método si la prueba no convence.
+   */
+  private esPlanoInlineHabilitado(svgUrl: string): boolean {
+    const programa = this.programaActual();
+    const urls = [svgUrl, ...(this.capas ?? []).map(c => c.svg)]
+      .filter(Boolean).join(' ').toLowerCase();
+    return programa === 'VF'
+      || (programa === 'PV' && (this.capas?.length ?? 0) > 1)
+      || urls.includes('planoprudvyvf3d')
+      || urls.includes('planovfypv');
+  }
+
+  private async cargarSvgInline(url: string): Promise<SafeHtml | null> {
+    try {
+      const texto = await this.cargarSvgTexto(url);
+      const doc = new DOMParser().parseFromString(texto, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) return null;
+      const root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== 'svg') return null;
+      root.querySelectorAll('script').forEach(el => el.remove());
+      return this.sanitizer.bypassSecurityTrustHtml(
+        new XMLSerializer().serializeToString(root)
+      );
+    } catch (e) {
+      console.warn('[Plano] No se pudo renderizar SVG inline, se usará <img>:', e);
+      return null;
+    }
   }
 
   cambiarCapa(capa: PlanoCapa): void {
@@ -360,6 +412,54 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
     this.cerrarInfo();
 
     const peticion = ++this.capaRequest;
+
+    if (this.usarSvgInline()) {
+      this.http.get<PlanoJson>(capa.json).subscribe({
+        next: (j) => {
+          if (peticion !== this.capaRequest) return;
+          if (!j.viewBox || j.viewBox.length !== 4) {
+            this.error.set('El JSON del plano no tiene un viewBox válido.');
+            return;
+          }
+          void this.cargarSvgInline(capa.svg).then((html) => {
+            if (peticion !== this.capaRequest) return;
+            if (!html) {
+              this.error.set('No se pudo cargar el plano.');
+              return;
+            }
+            const anterior = this.svgInline();
+            this.resetZoom();
+            this.svgInlineAnterior.set(anterior);
+            this.capaActual.set(capa);
+            this.svgActual.set(capa.svg);
+            this.svgInline.set(html);
+            this.svgAnterior.set('');
+            this.vb.set(j.viewBox);
+            this.geo.set(
+              new Map(j.lotes.map(x => [
+                x.programa
+                  ? claveLotePrograma(x.programa, x.manzana, x.lote)
+                  : claveLote(x.manzana, x.lote),
+                x
+              ]))
+            );
+            this.capaTransicionando.set(true);
+            setTimeout(() => {
+              if (peticion !== this.capaRequest) return;
+              this.capaTransicionando.set(false);
+              this.svgInlineAnterior.set(null);
+            }, 340);
+          });
+        },
+        error: (e) => {
+          if (peticion !== this.capaRequest) return;
+          console.error(e);
+          this.error.set('No se pudo cargar la geometría del plano.');
+        }
+      });
+      return;
+    }
+
     const svgAnterior = this.svgActual();
     const imagen = new Image();
     const imagenLista = new Promise<boolean>((resolve) => {

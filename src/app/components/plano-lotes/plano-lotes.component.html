@@ -68,9 +68,17 @@
     #canvas
     [style.width.px]="contenido().w"
     [style.height.px]="contenido().h">
-    <img class="plano-img-actual" [src]="svgActual() || svgUrl" alt="Plano de lotes" draggable="false" decoding="async" />
-    @if (svgAnterior()) {
-      <img class="plano-img-anterior" [src]="svgAnterior()" alt="" draggable="false" decoding="async" />
+    @if (usarSvgInline() && svgInline()) {
+      <div class="plano-svg-inline" [innerHTML]="svgInline()"></div>
+      @if (svgInlineAnterior()) {
+        <div class="plano-svg-inline plano-svg-inline-anterior"
+             [innerHTML]="svgInlineAnterior()"></div>
+      }
+    } @else {
+      <img class="plano-img-actual" [src]="svgActual() || svgUrl" alt="Plano de lotes" draggable="false" decoding="async" />
+      @if (svgAnterior()) {
+        <img class="plano-img-anterior" [src]="svgAnterior()" alt="" draggable="false" decoding="async" />
+      }
     }
 
     @if (vb(); as v) {
