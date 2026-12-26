@@ -90,6 +90,10 @@ export class ComisionService {
     return this.http.post<ComisionListado>(`${this.URL}/${id}/pagos`, dto);
   }
 
+  recalcularPlan(id: number): Observable<ComisionListado> {
+    return this.http.post<ComisionListado>(`${this.URL}/${id}/recalcular-plan`, {});
+  }
+
   revertir(id: number, idPago: number): Observable<ComisionListado> {
     return this.http.post<ComisionListado>(`${this.URL}/${id}/pagos/${idPago}/revertir`, {});
   }

@@ -33,6 +33,7 @@ export class ComisionesComponent implements OnInit {
   proyectos: Proyecto[] = [];
   lotes: Lote[] = [];
   procesandoId: number | null = null;
+  procesandoRecalculo = false;
 
   // Detalle / cobro
   detalleAbierto = false;
@@ -376,6 +377,45 @@ export class ComisionesComponent implements OnInit {
   abrirPdfNuevaPestana(): void {
     if (!this.pdfModalRawUrl) return;
     window.open(this.pdfModalRawUrl, '_blank');
+  }
+
+  // ── Recalcular plan de pagos ───────────────────────────────────────────────
+
+  recalcularPlanPagos(): void {
+    const det = this.detalle;
+    if (!det || this.procesandoRecalculo || this.cobrando) return;
+    Swal.fire({
+      title: 'Recalcular plan de pagos',
+      html: `Se eliminarán los pagos <strong>pendientes</strong> de la comisión <strong>#${det.id}</strong> y se generarán de nuevo según el costo total, inicial, modalidad y parámetros actuales.<br><br>` +
+            `<small>No se permite si existen pagos cobrados, facturados o incluidos en liquidaciones.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, recalcular',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#4338ca'
+    }).then((result) => {
+      if (!result.isConfirmed) return;
+      this.procesandoRecalculo = true;
+      this.comisionService.recalcularPlan(det.id).subscribe({
+        next: (actualizada) => {
+          this.procesandoRecalculo = false;
+          this.detalle = actualizada;
+          this.pagosSeleccionados = [];
+          this.facturaSolArchivo = null;
+          this.pagoParaFactura = null;
+          const idx = this.comisiones.findIndex(c => c.id === actualizada.id);
+          if (idx >= 0) {
+            this.comisiones[idx] = actualizada;
+          }
+          this.alert.success('Plan de pagos recalculado', 'Comisión actualizada');
+          this.cargar();
+        },
+        error: (err) => {
+          this.procesandoRecalculo = false;
+          this.alert.toastError(err?.error?.mensaje || 'No se pudo recalcular el plan de pagos', 'Error');
+        }
+      });
+    });
   }
 
   // ── Factura SOL (PDF) por pago ya cobrado ─────────────────────────────────

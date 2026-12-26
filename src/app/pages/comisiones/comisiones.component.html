@@ -381,6 +381,18 @@
         }
       </div>
       <div class="modal-footer">
+        @if (!esAsociado) {
+          <button type="button" class="btn btn-outline"
+                  (click)="recalcularPlanPagos()"
+                  [disabled]="procesandoRecalculo || cobrando || subiendoFacturaPagoId != null"
+                  title="Regenerar los pagos pendientes con los datos actuales de la venta">
+            @if (procesandoRecalculo) {
+              <i class="fas fa-spinner fa-spin"></i> Recalculando...
+            } @else {
+              <i class="fas fa-calculator"></i> Recalcular plan de pagos
+            }
+          </button>
+        }
         <button class="btn btn-outline" (click)="cerrarDetalle()">Cerrar</button>
       </div>
     </div>
