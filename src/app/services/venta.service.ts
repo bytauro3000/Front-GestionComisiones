@@ -62,6 +62,9 @@ export interface VentaListado {
 
 export interface VentaVendedores {
   idVenta?: number;
+  modalidad?: string | null;
+  precioVenta?: number | null;
+  montoInicial?: number | null;
   idVendedorAsociado?: number | null;
   participaJefe?: boolean;
   socios?: ComisionRepartoSocio[];

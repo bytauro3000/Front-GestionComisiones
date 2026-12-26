@@ -147,6 +147,9 @@ export class VentasComponent implements OnInit {
   guardandoVendedores = false;
   editVentaId: number | null = null;
   editVentaEtiqueta = '';
+  editModalidad = 'FINANCIADO';
+  editPrecioVenta: number | null = null;
+  editMontoInicial: number | null = null;
   editParticipaJefe = true;
   editIdVendedorAsociado: number | null = null;
   editRepartos: Array<{
@@ -1203,12 +1206,23 @@ export class VentasComponent implements OnInit {
     this.editVentaEtiqueta = v.loteEtiqueta;
     this.vendedoresAbierto = true;
     this.cargandoVendedores = true;
+    this.editModalidad = (v.modalidad || 'FINANCIADO').toUpperCase();
+    this.editPrecioVenta = v.precioVenta != null ? Number(v.precioVenta) : null;
+    this.editMontoInicial = v.montoInicial != null ? Number(v.montoInicial) : null;
     this.editParticipaJefe = v.participaJefe !== false;
     this.editIdVendedorAsociado = v.idVendedorAsociado ?? null;
     this.editRepartos = [];
     this.ventaService.obtenerVendedores(v.id).subscribe({
       next: (r) => {
         this.cargandoVendedores = false;
+        this.editModalidad = (r.modalidad || v.modalidad || 'FINANCIADO').toUpperCase();
+        this.editPrecioVenta = r.precioVenta != null
+          ? Number(r.precioVenta) : (v.precioVenta != null ? Number(v.precioVenta) : null);
+        this.editMontoInicial = r.montoInicial != null
+          ? Number(r.montoInicial) : (v.montoInicial != null ? Number(v.montoInicial) : null);
+        if (this.editModalidad === 'CONTADO') {
+          this.editMontoInicial = this.editPrecioVenta;
+        }
         this.editParticipaJefe = r.participaJefe !== false;
         this.editIdVendedorAsociado = r.idVendedorAsociado ?? null;
         const socios = r.socios || [];
@@ -1247,6 +1261,13 @@ export class VentasComponent implements OnInit {
     this.editRepartos = [];
   }
 
+  onEditPrecioVentaChange(valor: number | null): void {
+    this.editPrecioVenta = valor;
+    if (this.editModalidad === 'CONTADO') {
+      this.editMontoInicial = valor;
+    }
+  }
+
   onEditParticipaJefeChange(participaJefe: boolean): void {
     this.editParticipaJefe = participaJefe;
     if (participaJefe) {
@@ -1263,7 +1284,30 @@ export class VentasComponent implements OnInit {
 
   guardarVendedores(): void {
     if (this.guardandoVendedores || this.editVentaId == null) return;
-    const dto: VentaVendedores = { participaJefe: this.editParticipaJefe };
+    const precio = this.num(this.editPrecioVenta);
+    if (precio == null || precio <= 0) {
+      this.alert.toastWarning('El costo total debe ser mayor a 0');
+      return;
+    }
+    let inicial: number | null;
+    if (this.editModalidad === 'CONTADO') {
+      inicial = precio;
+    } else {
+      inicial = this.num(this.editMontoInicial);
+      if (inicial == null || inicial <= 0) {
+        this.alert.toastWarning('La inicial debe ser mayor a 0');
+        return;
+      }
+      if (inicial >= precio) {
+        this.alert.toastWarning('La inicial debe ser menor al costo total');
+        return;
+      }
+    }
+    const dto: VentaVendedores = {
+      participaJefe: this.editParticipaJefe,
+      precioVenta: precio,
+      montoInicial: inicial
+    };
     if (this.editParticipaJefe) {
       dto.idVendedorAsociado = this.editIdVendedorAsociado;
       dto.socios = this.editIdVendedorAsociado != null ? [{

@@ -129,7 +129,8 @@
                   <i class="fas fa-eye"></i>
                 </button>
                 @if (!esAsociado && v.estado === 'ACTIVA') {
-                  <button class="btn btn-outline btn-sm" (click)="abrirEditarVendedores(v)" title="Editar vendedores">
+                  <button class="btn btn-outline btn-sm" (click)="abrirEditarVendedores(v)"
+                          title="Editar venta (costo, inicial y vendedores)">
                     <i class="fas fa-user-pen"></i>
                   </button>
                 }
@@ -636,15 +637,39 @@
   <div class="modal-overlay">
     <div class="modal-card modal-edit-vendedores">
       <div class="modal-header">
-        <h3><i class="fas fa-user-pen"></i> Editar vendedores — {{ editVentaEtiqueta }}</h3>
+        <h3><i class="fas fa-user-pen"></i> Editar venta — {{ editVentaEtiqueta }}</h3>
         <button class="modal-close" (click)="cerrarEditarVendedores()">&times;</button>
       </div>
       <div class="modal-body">
         @if (cargandoVendedores) {
           <div class="cargando-catalogos">
-            <i class="fas fa-spinner fa-spin"></i> Cargando vendedores...
+            <i class="fas fa-spinner fa-spin"></i> Cargando venta...
           </div>
         } @else {
+          <div class="form-row edit-importes-row">
+            <div class="form-field">
+              <label>Costo total *</label>
+              <input type="text" appCurrencyFormatter currencySymbol="$ "
+                     [ngModel]="editPrecioVenta"
+                     (ngModelChange)="onEditPrecioVentaChange($event)"
+                     placeholder="$ 0.00">
+            </div>
+            <div class="form-field">
+              <label>Inicial *</label>
+              <input type="text" appCurrencyFormatter currencySymbol="$ "
+                     [(ngModel)]="editMontoInicial"
+                     [disabled]="editModalidad === 'CONTADO'"
+                     placeholder="$ 0.00">
+              <small class="field-hint">
+                @if (editModalidad === 'CONTADO') {
+                  En contado la inicial es igual al costo total.
+                } @else {
+                  El anticipo de la comisión se recalcula con esta inicial.
+                }
+              </small>
+            </div>
+          </div>
+
           @if (asociados.length >= 2) {
             <div class="reparto-jefe-toggle">
               <label class="check-label">
@@ -709,7 +734,7 @@
           @if (guardandoVendedores) {
             <i class="fas fa-spinner fa-spin"></i> Guardando...
           } @else {
-            <i class="fas fa-save"></i> Guardar vendedores
+            <i class="fas fa-save"></i> Guardar cambios
           }
         </button>
       </div>
