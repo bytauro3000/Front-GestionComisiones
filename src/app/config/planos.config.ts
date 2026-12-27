@@ -26,13 +26,12 @@ const VILLA_FAMILIA_VISTAS_JSON = '/planos/villa-familia-vistas.json';
 const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796428788/planoprudvi.svg';
 const PRUDENCIA_IV_JSON = '/planos/prudencia-iv.json';
 
-// Copias locales optimizadas: se simplificó el clip-path del SVG original
-// (5,667 vértices -> 391) para que el plano no trabe el navegador.
-const VINA_IMPERIAL_CLASICO_SVG = '/planos/vina-imperial-clasico.svg';
-const VINA_IMPERIAL_VISTAS_SVG = '/planos/vina-imperial-vistas.svg';
+const VINA_IMPERIAL_CLASICO_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/v1798369426/vi%C3%B1aimperial_2d.svg';
+const VINA_IMPERIAL_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/v1798369426/vi%C3%B1aimperial3d.svg';
 const VINA_IMPERIAL_JSON = '/planos/vina-imperial.json';
 
-const VILLAS_MOLINA_SVG = '/planos/villas-molina-ii.svg';
+const VILLAS_MOLINA_CLASICO_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/v1798375361/villamolinaII2d.svg';
+const VILLAS_MOLINA_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/v1798375361/vallamolinaII3d.svg';
 const VILLAS_MOLINA_JSON = '/planos/villas-molina-ii.json';
 
 const VINA_IMPERIAL_CAPAS: PlanoCapa[] = [
@@ -47,6 +46,21 @@ const VINA_IMPERIAL_CAPAS: PlanoCapa[] = [
     nombre: 'Clásico',
     svg: VINA_IMPERIAL_CLASICO_SVG,
     json: VINA_IMPERIAL_JSON
+  }
+];
+
+const VILLAS_MOLINA_CAPAS: PlanoCapa[] = [
+  {
+    id: 'vistas',
+    nombre: 'Vistas',
+    svg: VILLAS_MOLINA_VISTAS_SVG,
+    json: VILLAS_MOLINA_JSON
+  },
+  {
+    id: 'clasico',
+    nombre: 'Clásico',
+    svg: VILLAS_MOLINA_CLASICO_SVG,
+    json: VILLAS_MOLINA_JSON
   }
 ];
 
@@ -93,10 +107,11 @@ const VINA_IMPERIAL: PlanoConfig = {
   capas: VINA_IMPERIAL_CAPAS
 };
 const VILLAS_MOLINA: PlanoConfig = {
-  svg: VILLAS_MOLINA_SVG,
+  svg: VILLAS_MOLINA_VISTAS_SVG,
   json: VILLAS_MOLINA_JSON,
   programa: 'VM',
-  proyecto: 'VILLAS DE LA MOLINA'
+  proyecto: 'VILLAS DE LA MOLINA',
+  capas: VILLAS_MOLINA_CAPAS
 };
 
 /** Configuración compartida por la vista interna y el enlace público del plano. */
