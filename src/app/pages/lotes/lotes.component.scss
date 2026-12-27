@@ -787,6 +787,31 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
     margin-bottom: 16px;
   }
 
+  .enlace-copiar {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+
+    input {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 40px;
+      padding: 0 10px;
+      border: 1px solid $gray-200;
+      border-radius: 8px;
+      background: $gray-100;
+      color: $gray-700;
+      font: inherit;
+      font-size: 0.78rem;
+    }
+
+    .btn {
+      flex: 0 0 auto;
+      min-height: 40px;
+      white-space: nowrap;
+    }
+  }
+
   .compartir-acciones {
     display: flex;
     gap: 10px;

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, HostListener, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, HostListener, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 import { FormsModule } from '@angular/forms';
@@ -98,6 +98,7 @@ export class LotesComponent implements OnInit, OnDestroy {
   buscandoDniProforma = false;
 
   @ViewChild(PlanoLotesComponent) private planoLotes?: PlanoLotesComponent;
+  @ViewChild('enlaceInput') private enlaceInput?: ElementRef<HTMLInputElement>;
 
   constructor(
     private loteService: LoteService,
@@ -598,22 +599,45 @@ export class LotesComponent implements OnInit, OnDestroy {
     this.compartirAbierto = false;
   }
 
-  compartirNativo(): void {
+  async compartirNativo(): Promise<void> {
     if (!this.enlaceCompartir) return;
 
-    if (navigator.share) {
-      const nombre = this.proyectoFiltro?.nombre || 'proyecto';
-      navigator.share({
-        title: 'Closure | Plano Actualizado',
-        text: `Plano Actualizado del ${nombre}:`,
-        url: this.enlaceCompartir
-      }).catch(() => {
-        // El usuario canceló el menú nativo.
-      });
-      return;
+    if (typeof navigator.share === 'function') {
+      try {
+        const datos = { title: 'Closure | Plano Actualizado', url: this.enlaceCompartir };
+        const puedeCompartir = (navigator as any).canShare;
+        if (!puedeCompartir || puedeCompartir.call(navigator, datos)) {
+          await navigator.share(datos);
+          return;
+        }
+      } catch (e) {
+        if ((e as any)?.name === 'AbortError') return;
+      }
     }
 
-    this.abrirWhatsApp();
+    this.alert.toastInfo('Usa "Copiar enlace" o "Abrir WhatsApp"');
+  }
+
+  seleccionarEnlace(event: Event): void {
+    (event.target as HTMLInputElement | null)?.select();
+  }
+
+  async copiarEnlace(): Promise<void> {
+    if (!this.enlaceCompartir) return;
+    try {
+      await navigator.clipboard.writeText(this.enlaceCompartir);
+      this.alert.toastSuccess('Enlace copiado');
+    } catch {
+      const input = this.enlaceInput?.nativeElement;
+      if (!input) return;
+      input.select();
+      try {
+        document.execCommand('copy');
+        this.alert.toastSuccess('Enlace copiado');
+      } catch {
+        this.alert.toastWarning('Copia el enlace manualmente');
+      }
+    }
   }
 
   /**

@@ -303,3 +303,28 @@
     </div>
   }
 </div>
+
+@if (enlaceFallback(); as url) {
+  <div class="enlace-overlay" (click)="cerrarEnlaceFallback()">
+    <div class="enlace-card" role="dialog" aria-modal="true"
+         aria-label="Compartir enlace del plano"
+         (click)="$event.stopPropagation()">
+      <button type="button" class="enlace-cerrar" (click)="cerrarEnlaceFallback()"
+              aria-label="Cerrar">&times;</button>
+      <h4>Compartir enlace del plano</h4>
+      <p>Copia el enlace y envíalo por WhatsApp o el medio que prefieras.</p>
+      <input #enlaceFallbackInput class="enlace-input" type="text" readonly
+             [value]="url" (focus)="seleccionarEnlaceFallback($event)"
+             aria-label="Enlace del plano">
+      <div class="enlace-acciones">
+        <button type="button" class="enlace-btn primary" (click)="copiarEnlaceFallback()">
+          <i class="fas fa-copy"></i> Copiar enlace
+        </button>
+        <button type="button" class="enlace-btn" (click)="cerrarEnlaceFallback()">Cerrar</button>
+      </div>
+      @if (enlaceCopiado()) {
+        <small class="enlace-ok"><i class="fas fa-check"></i> Enlace copiado</small>
+      }
+    </div>
+  </div>
+}

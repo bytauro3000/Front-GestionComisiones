@@ -591,6 +591,17 @@
                  placeholder="Ej. +51 999 999 999" autocomplete="tel">
         </div>
 
+        <div class="form-field">
+          <label>Enlace del plano</label>
+          <div class="enlace-copiar">
+            <input #enlaceInput type="text" [value]="enlaceCompartir" readonly
+                   (focus)="seleccionarEnlace($event)" aria-label="Enlace del plano">
+            <button type="button" class="btn btn-outline" (click)="copiarEnlace()">
+              <i class="fas fa-copy"></i> Copiar
+            </button>
+          </div>
+        </div>
+
         @if (contactPickerDisponible) {
           <button type="button" class="btn btn-outline btn-contacto" (click)="elegirContacto()">
             <i class="fas fa-address-book"></i> Elegir de mis contactos

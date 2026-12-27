@@ -137,6 +137,9 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
     'https://res.cloudinary.com/kqee6exq/image/upload/w_700,c_limit,q_auto,f_png/v1797204401/file_00000000d010820ea9751c028eb0755f.png';
   private logoDataUrlCache: string | null | undefined;
 
+  readonly enlaceFallback = signal<string | null>(null);
+  readonly enlaceCopiado = signal(false);
+
   private readonly programaActual = signal('');
   private capaRequest = 0;
   private planKey = '';
@@ -156,6 +159,7 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
   @ViewChild('canvas') private canvas?: ElementRef<HTMLElement>;
   @ViewChild('inicialInput') private inicialInput?: ElementRef<HTMLInputElement>;
   @ViewChild('letrasInput') private letrasInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('enlaceFallbackInput') private enlaceFallbackInput?: ElementRef<HTMLInputElement>;
 
   private readonly _lotes = signal<LoteEstado[]>([]);
 
@@ -1290,25 +1294,51 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
     }
 
     const url = this.enlaceCompartir;
-    const nombre = this.nombrePrograma || this.programaActual() || 'proyecto';
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({
-          title: 'Closure | Plano Actualizado',
-          text: `Plano Actualizado del ${nombre}:`,
-          url
-        });
-        return;
+        // En iOS conviene enviar solo title + url (sin text) para evitar errores.
+        const datos = { title: 'Closure | Plano Actualizado', url };
+        const puedeCompartir = (navigator as any).canShare;
+        if (!puedeCompartir || puedeCompartir.call(navigator, datos)) {
+          await navigator.share(datos);
+          return;
+        }
       } catch (e) {
         if ((e as any)?.name === 'AbortError') return;
       }
     }
 
+    // Fallback sin prompt/alert (iOS suele bloquearlos): modal propio con el enlace.
+    this.enlaceCopiado.set(false);
+    this.enlaceFallback.set(url);
+  }
+
+  cerrarEnlaceFallback(): void {
+    this.enlaceFallback.set(null);
+    this.enlaceCopiado.set(false);
+  }
+
+  seleccionarEnlaceFallback(event: Event): void {
+    (event.target as HTMLInputElement | null)?.select();
+  }
+
+  async copiarEnlaceFallback(): Promise<void> {
+    const url = this.enlaceFallback();
+    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      alert('Enlace del plano copiado al portapapeles.');
+      this.enlaceCopiado.set(true);
     } catch {
-      window.prompt('Copia el enlace del plano:', url);
+      const input = this.enlaceFallbackInput?.nativeElement;
+      if (input) {
+        input.select();
+        try {
+          document.execCommand('copy');
+          this.enlaceCopiado.set(true);
+        } catch {
+          // El usuario puede copiar manualmente el texto seleccionado.
+        }
+      }
     }
   }
   /** Comparte el plano como SVG vectorial: no pierde calidad al hacer zoom. */
