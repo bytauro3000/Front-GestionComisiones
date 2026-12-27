@@ -402,13 +402,12 @@ export class SeparacionesComponent implements OnInit, OnDestroy {
       this.etiquetaCliente(a).localeCompare(this.etiquetaCliente(b), 'es', { sensitivity: 'base' }));
   }
 
-  /** Clientes que puede usar la separación según el vendedor asignado. */
+  /** El vendedor jefe puede usar cualquier cliente; el asociado solo los suyos. */
   get clientesDisponibles(): Cliente[] {
-    const idAsociado = this.idAsociadoParaCliente();
-    if (idAsociado == null) {
+    if (!this.esAsociado) {
       return this.clientesOrdenados;
     }
-    return this.clientesOrdenados.filter(c => c.idVendedorAsociado === idAsociado);
+    return this.clientesOrdenados.filter(c => c.idVendedorAsociado === this.idUsuario);
   }
 
   etiquetaCliente(c: Cliente): string {
