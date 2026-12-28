@@ -130,6 +130,19 @@ export class LotesComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.timerResize) clearTimeout(this.timerResize);
+    this.bloquearScrollPlano(false);
+  }
+
+  private bloquearScrollPlano(bloquear: boolean): void {
+    if (typeof document === 'undefined') return;
+    document.body.style.overflow = bloquear ? 'hidden' : '';
+  }
+
+  @HostListener('window:gesturestart', ['$event'])
+  onGestureStart(event: Event): void {
+    if (this.planoAbierto || this.proformaAbierta) {
+      event.preventDefault();
+    }
   }
 
   cargarLotes(): void {
@@ -338,7 +351,15 @@ export class LotesComponent implements OnInit, OnDestroy {
     this.enlaceCompartir = '';
     this.telefonoCompartir = '';
     this.compartirAbierto = false;
+    this.bloquearScrollPlano(true);
     this.planoAbierto = true;
+  }
+
+  cerrarPlano(): void {
+    this.planoAbierto = false;
+    if (!this.proformaAbierta) {
+      this.bloquearScrollPlano(false);
+    }
   }
 
   abrirProformaConLotes(lotes: LoteProformaSeleccion[]): void {
@@ -346,6 +367,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     this.proformaSeleccion = lotes.map(l => ({ ...l }));
     this.proformaForm = this.proformaFormVacio();
     this.proformaEmitida = null;
+    this.bloquearScrollPlano(true);
     this.proformaAbierta = true;
     this.cargarTipoCambioProforma();
   }
@@ -354,6 +376,9 @@ export class LotesComponent implements OnInit, OnDestroy {
     if (this.proformaGuardando) return;
     this.proformaEmitida = null;
     this.proformaAbierta = false;
+    if (!this.planoAbierto) {
+      this.bloquearScrollPlano(false);
+    }
   }
 
   get nombreClienteProforma(): string {

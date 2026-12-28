@@ -20,7 +20,9 @@ export interface PlanoConfig {
 const SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/q_auto/v1795744435/planovfypv.svg';
 const JSON_URL = '/planos/villa-familia-prudencia-v.json';
 
-const VILLA_FAMILIA_VISTAS_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796476946/planoprudvyvf3d.svg';
+// Copia local: regiones con trazo del mismo color más grueso para evitar
+// líneas blancas por antialias en iOS.
+const VILLA_FAMILIA_VISTAS_SVG = '/planos/villa-familia-vistas.svg';
 const VILLA_FAMILIA_VISTAS_JSON = '/planos/villa-familia-vistas.json';
 
 const PRUDENCIA_IV_SVG = 'https://res.cloudinary.com/kqee6exq/image/upload/f_svg,q_auto:eco/v1796428788/planoprudvi.svg';

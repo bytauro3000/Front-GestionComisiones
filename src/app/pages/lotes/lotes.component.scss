@@ -928,9 +928,11 @@ app-plano-lotes {
   width: min(760px, calc(100vw - 32px));
   max-width: 760px;
   max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
 
   .modal-body {
     max-height: calc(100vh - 180px);
+    max-height: calc(100dvh - 180px);
     overflow-y: auto;
   }
 
@@ -994,7 +996,7 @@ app-plano-lotes {
     padding: 7px 8px;
     border: 1px solid $gray-200;
     border-radius: 7px;
-    font-size: 0.78rem;
+    font-size: 1rem;
   }
 
   .proforma-lote-resumen {
@@ -1059,6 +1061,7 @@ app-plano-lotes {
   .modal-proforma-rapida {
     .modal-body {
       max-height: calc(100vh - 150px);
+      max-height: calc(100dvh - 150px);
     }
 
     .proforma-lote-item {
@@ -1080,6 +1083,7 @@ app-plano-lotes {
 
   .modal-body {
     max-height: calc(100vh - 180px);
+    max-height: calc(100dvh - 180px);
     text-align: center;
   }
 

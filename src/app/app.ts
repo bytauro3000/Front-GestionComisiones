@@ -41,6 +41,7 @@ export class App implements OnInit, OnDestroy {
 
     this.zone.runOutsideAngular(() => {
       this.doc.addEventListener('focusin', this.onFocusIn);
+      this.doc.addEventListener('focusout', this.onFocusOut);
       win.visualViewport?.addEventListener('resize', this.onViewportChange);
       win.visualViewport?.addEventListener('scroll', this.onViewportChange);
       win.addEventListener('resize', this.onWindowResize);
@@ -50,6 +51,7 @@ export class App implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.limpiarTimers();
     this.doc.removeEventListener('focusin', this.onFocusIn);
+    this.doc.removeEventListener('focusout', this.onFocusOut);
     this.win?.visualViewport?.removeEventListener('resize', this.onViewportChange);
     this.win?.visualViewport?.removeEventListener('scroll', this.onViewportChange);
     this.win?.removeEventListener('resize', this.onWindowResize);
@@ -126,9 +128,9 @@ export class App implements OnInit, OnDestroy {
     if (!el) return;
 
     if (!this.esCampoEditable(el)) {
+      this.resetTransform();
       this.campoActivo = null;
       this.tarjetaActiva = null;
-      this.resetTransform();
       return;
     }
 
@@ -147,6 +149,17 @@ export class App implements OnInit, OnDestroy {
     [80, 320, 620].forEach(ms => {
       this.timers.push(this.win!.setTimeout(() => this.ajustar(), ms));
     });
+  };
+
+  private readonly onFocusOut = (): void => {
+    this.win?.setTimeout(() => {
+      const activo = this.doc.activeElement as HTMLElement | null;
+      if (activo && this.esCampoEditable(activo)) return;
+      if (!this.campoActivo && !this.tarjetaActiva) return;
+      this.resetTransform();
+      this.campoActivo = null;
+      this.tarjetaActiva = null;
+    }, 0);
   };
 
   private readonly onViewportChange = (): void => {

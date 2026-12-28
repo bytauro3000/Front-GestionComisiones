@@ -695,6 +695,7 @@ body {
 .modal-overlay {
   position: fixed;
   inset: 0;
+  touch-action: manipulation;
   background: rgba(11, 18, 32, 0.56);
   backdrop-filter: blur(4px);
   display: flex;
@@ -1260,5 +1261,14 @@ input[type="number"] {
 
 @media (max-width: 640px) {
   .form-row.persona-doc-row { gap: 8px; }
+}
+
+/* iOS Safari hace zoom automático al enfocar inputs con font-size < 16px. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
