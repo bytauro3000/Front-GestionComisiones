@@ -805,7 +805,7 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
       Number(lote.precio ?? 0) - Number(lote.inicial ?? 0)
     );
     if (n <= 0 || saldo <= 0) return null;
-    return Math.floor(saldo / n);
+    return Math.round((saldo / n + Number.EPSILON) * 100) / 100;
   }
 
   /** Tamaño de la inicial del vendedor, proporcional al viewBox del plano. */
@@ -1297,7 +1297,11 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
     if (typeof navigator.share === 'function') {
       try {
         // En iOS conviene enviar solo title + url (sin text) para evitar errores.
-        const datos = { title: 'Closure | Plano Actualizado', url };
+        const nombre = this.nombrePrograma?.trim() || 'proyecto';
+        const datos = {
+          title: `Closure | ${nombre} - Plano Actualizado`,
+          url
+        };
         const puedeCompartir = (navigator as any).canShare;
         if (!puedeCompartir || puedeCompartir.call(navigator, datos)) {
           await navigator.share(datos);

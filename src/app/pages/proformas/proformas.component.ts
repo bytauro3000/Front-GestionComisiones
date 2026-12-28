@@ -27,6 +27,8 @@ import {
 } from '../../components/searchable-select/searchable-select.component';
 import { CurrencyFormatterDirective } from '../../directives/currency-formatter';
 
+const redondear2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
+
 interface FilaDetalle {
   idEmpresa: number | null;
   idProyecto: number | null;
@@ -500,13 +502,13 @@ export class ProformasComponent implements OnInit, OnDestroy {
   saldoFila(f: FilaDetalle): number {
     const total = Number(f.precioUnitario) || 0;
     const inicial = Number(f.inicial) || 0;
-    return Math.max(0, Math.round((total - inicial) * 100) / 100);
+    return Math.max(0, redondear2(total - inicial));
   }
 
-  /** Cuota aprox. de UN lote (saldo / n° de letras). */
+  /** Cuota aprox. de UN lote (saldo / n° de letras), redondeada a 2 decimales. */
   cuotaFila(f: FilaDetalle): number {
     const n = Number(f.numCuotas) || 0;
-    return n > 0 ? Math.floor(this.saldoFila(f) / n) : 0;
+    return n > 0 ? redondear2(this.saldoFila(f) / n) : 0;
   }
 
   async guardar(): Promise<void> {
@@ -653,14 +655,14 @@ export class ProformasComponent implements OnInit, OnDestroy {
   } {
     const total = Number(p.total) || 0;
     const inicial = (p.detalles || []).reduce((s, d) => s + this.inicialDetalle(d), 0);
-    const saldo = Math.max(0, total - inicial);
+    const saldo = Math.max(0, redondear2(total - inicial));
     const cuotasList = (p.detalles || [])
       .map(d => d.numCuotas != null
         ? Number(d.numCuotas)
         : (this.lotes.find(l => l.id === d.idLote)?.numCuotas ?? 0))
       .filter(n => n > 0);
     const cuotas = cuotasList.length ? Math.max(...cuotasList) : 0;
-    const cuota = cuotas > 0 ? Math.floor(saldo / cuotas) : 0;
+    const cuota = cuotas > 0 ? redondear2(saldo / cuotas) : 0;
     return { total, inicial, saldo, cuotas, cuota };
   }
 
@@ -846,11 +848,11 @@ export class ProformasComponent implements OnInit, OnDestroy {
 
   get inicialDoc(): number {
     if (!this.vistaPrevia) return 0;
-    return (this.vistaPrevia.detalles || []).reduce((s, d) => {
+    return redondear2((this.vistaPrevia.detalles || []).reduce((s, d) => {
       if (d.inicial != null) return s + Number(d.inicial);
       const lote = this.lotes.find(l => l.id === d.idLote);
       return s + (Number(lote?.inicial) || 0);
-    }, 0);
+    }, 0));
   }
 
   get numCuotasDoc(): number {
@@ -866,23 +868,23 @@ export class ProformasComponent implements OnInit, OnDestroy {
   get saldoDoc(): number {
     if (!this.vistaPrevia) return 0;
     const total = Number(this.vistaPrevia.total) || 0;
-    return Math.max(0, total - this.inicialDoc);
+    return Math.max(0, redondear2(total - this.inicialDoc));
   }
 
   get cuotaDoc(): number {
     const n = this.numCuotasDoc;
     if (n <= 0 || this.saldoDoc <= 0) return 0;
-    return Math.floor(this.saldoDoc / n);
+    return redondear2(this.saldoDoc / n);
   }
 
   get ultimaCuotaDoc(): number {
     const n = this.numCuotasDoc;
     if (n <= 0) return 0;
-    return this.saldoDoc - this.cuotaDoc * (n - 1);
+    return redondear2(this.saldoDoc - this.cuotaDoc * (n - 1));
   }
 
   get tieneResiduoDoc(): boolean {
-    return this.ultimaCuotaDoc !== this.cuotaDoc;
+    return Math.abs(this.ultimaCuotaDoc - this.cuotaDoc) >= 0.01;
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
