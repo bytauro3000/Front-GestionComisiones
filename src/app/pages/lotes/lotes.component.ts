@@ -24,6 +24,7 @@ import { ClienteService } from '../../services/cliente.service';
 import { DeclectaService } from '../../services/decolecta.service';
 import { TipoCambioService } from '../../services/tipo-cambio.service';
 import { ProformaShareService } from '../../services/proforma-share.service';
+import { nombreProyectoCompartir } from '../../utils/proyecto-share';
 
 const redondear2 = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -577,7 +578,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     this.proyectoService.obtenerTokenPlanoPublico(proyecto.id).subscribe({
       next: ({ token }) => {
         this.generandoEnlace = false;
-        const nombre = proyecto.nombre || 'proyecto';
+        const nombre = nombreProyectoCompartir(proyecto.nombre) || 'PROYECTO';
         this.enlaceCompartir = `${window.location.origin}/plano/${token}?v=3&p=${encodeURIComponent(nombre)}`;
         this.telefonoCompartir = '';
         this.compartirAbierto = true;
@@ -616,7 +617,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     if (!this.enlaceCompartir) return;
 
     const telefono = this.telefonoCompartir.replace(/\D/g, '');
-    const nombre = this.proyectoFiltro?.nombre || 'proyecto';
+    const nombre = nombreProyectoCompartir(this.proyectoFiltro?.nombre || '') || 'PROYECTO';
     const mensaje = encodeURIComponent(
       `Plano Actualizado del ${nombre}: ${this.enlaceCompartir}`
     );
@@ -633,9 +634,9 @@ export class LotesComponent implements OnInit, OnDestroy {
 
     if (typeof navigator.share === 'function') {
       try {
-        const nombre = this.proyectoFiltro?.nombre || 'proyecto';
+        const nombre = nombreProyectoCompartir(this.proyectoFiltro?.nombre || '') || 'PROYECTO';
         const datos = {
-          title: `Closure | ${nombre} - Plano Actualizado`,
+          title: `Closure | Plano Actualizado de ${nombre}`,
           url: this.enlaceCompartir
         };
         const puedeCompartir = (navigator as any).canShare;

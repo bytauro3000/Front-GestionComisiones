@@ -29,6 +29,15 @@ const safeDecode = (value) => {
   }
 };
 
+const formatearProyecto = (value) =>
+  cleanText(value)
+    .toUpperCase()
+    .replace(/\bPROGRAMA\s+DE\s+VIVIENDA\b/g, ' ')
+    .replace(/\bPROGRAMA\s+RESIDENCIAL\b/g, ' ')
+    .replace(/\bRESIDENCIAL\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const setTitle = (html, title) =>
@@ -47,7 +56,7 @@ const setMeta = (html, attribute, key, content) => {
 const fetchProyecto = async (token) => {
   if (!token) return '';
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const response = await fetch(
       `${API_URL}/api/public/planos/${encodeURIComponent(token)}`,
@@ -103,9 +112,9 @@ module.exports = async (req, res) => {
     safeDecode(parsed.pathname.split('/').filter(Boolean).pop() || '');
   const token = cleanText(rawToken);
 
-  let proyecto = cleanText(safeDecode(req.query?.p || parsed.searchParams.get('p') || ''));
+  let proyecto = formatearProyecto(safeDecode(req.query?.p || parsed.searchParams.get('p') || ''));
   if (!proyecto) {
-    proyecto = await fetchProyecto(token);
+    proyecto = formatearProyecto(await fetchProyecto(token));
   }
 
   const html = await fetchIndexHtml(req);
@@ -118,11 +127,9 @@ module.exports = async (req, res) => {
   }
 
   const title = proyecto
-    ? `Closure | ${proyecto} - Plano Actualizado`
+    ? `Closure | Plano Actualizado de ${proyecto}`
     : 'Closure | Plano Actualizado';
-  const description = proyecto
-    ? `Plano de lotes actualizado de ${proyecto}. Consulta la disponibilidad de lotes.`
-    : 'Consulta la disponibilidad de lotes.';
+  const description = 'Sistema para la gestión de stock de lotes disponibles.';
   const canonical = `https://${host}/plano/${encodeURIComponent(token)}`;
 
   let out = setTitle(html, title);

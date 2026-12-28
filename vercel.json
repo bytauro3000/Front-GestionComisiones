@@ -43,7 +43,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/plano/:token", "destination": "/api/plano/:token" },
+    { "source": "/plano/:token", "destination": "/api/plano?token=:token" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

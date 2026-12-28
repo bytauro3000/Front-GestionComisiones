@@ -19,6 +19,7 @@ import {
 import { HttpClient } from '@angular/common/http';
 import type { PlanoCapa } from '../../config/planos.config';
 import type { LoteProformaSeleccion } from '../../services/proforma-ui.service';
+import { nombreProyectoCompartir } from '../../utils/proyecto-share';
 import { FormsModule } from '@angular/forms';
 
 interface LotePoligono {
@@ -1297,9 +1298,9 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
     if (typeof navigator.share === 'function') {
       try {
         // En iOS conviene enviar solo title + url (sin text) para evitar errores.
-        const nombre = this.nombrePrograma?.trim() || 'proyecto';
+        const nombre = nombreProyectoCompartir(this.nombrePrograma || '') || 'PROYECTO';
         const datos = {
-          title: `Closure | ${nombre} - Plano Actualizado`,
+          title: `Closure | Plano Actualizado de ${nombre}`,
           url
         };
         const puedeCompartir = (navigator as any).canShare;
