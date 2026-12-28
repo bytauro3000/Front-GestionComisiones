@@ -2,8 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const API_URL = process.env.API_URL || 'https://getioncomisiones.onrender.com';
-const OG_IMAGE =
-  'https://res.cloudinary.com/kqee6exq/image/upload/w_1200,c_limit,q_auto:good,f_jpg/v1797204401/file_00000000d010820ea9751c028eb0755f.png';
+const OG_IMAGE = 'https://inmo-ventas.vercel.app/og-plano.jpg';
 
 const escapeHtml = (value) =>
   String(value || '')
@@ -149,7 +148,7 @@ module.exports = async (req, res) => {
   out = setMeta(out, 'property', 'og:image:secure_url', OG_IMAGE);
   out = setMeta(out, 'property', 'og:image:type', 'image/jpeg');
   out = setMeta(out, 'property', 'og:image:width', '1200');
-  out = setMeta(out, 'property', 'og:image:height', '401');
+  out = setMeta(out, 'property', 'og:image:height', '630');
   out = setMeta(out, 'name', 'twitter:card', 'summary_large_image');
   out = setMeta(out, 'name', 'twitter:image', OG_IMAGE);
 

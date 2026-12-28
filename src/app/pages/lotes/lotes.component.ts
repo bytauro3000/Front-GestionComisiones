@@ -579,7 +579,7 @@ export class LotesComponent implements OnInit, OnDestroy {
       next: ({ token }) => {
         this.generandoEnlace = false;
         const nombre = nombreProyectoCompartir(proyecto.nombre) || 'PROYECTO';
-        this.enlaceCompartir = `${window.location.origin}/plano/${token}?v=3&p=${encodeURIComponent(nombre)}`;
+        this.enlaceCompartir = `${window.location.origin}/plano/${token}?v=4&p=${encodeURIComponent(nombre)}`;
         this.telefonoCompartir = '';
         this.compartirAbierto = true;
       },
