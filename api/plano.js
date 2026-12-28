@@ -72,17 +72,23 @@ const fetchProyecto = async (token) => {
   }
 };
 
+const esIndexDeLaApp = (html) =>
+  typeof html === 'string' && html.includes('<app-root') && html.includes('<base href="/">');
+
 const fetchIndexHtml = async (req) => {
   const host = req.headers['x-forwarded-host'] || req.headers.host || '';
   const proto = req.headers['x-forwarded-proto'] || 'https';
   const candidates = [];
-  if (process.env.VERCEL_URL) candidates.push(`https://${process.env.VERCEL_URL}/index.html`);
   if (host) candidates.push(`${proto}://${host}/index.html`);
+  if (process.env.VERCEL_URL) candidates.push(`https://${process.env.VERCEL_URL}/index.html`);
 
   for (const url of candidates) {
     try {
       const response = await fetch(url, { headers: { accept: 'text/html' } });
-      if (response.ok) return await response.text();
+      if (response.ok) {
+        const html = await response.text();
+        if (esIndexDeLaApp(html)) return html;
+      }
     } catch {
       // Intentar con el siguiente origen.
     }
@@ -94,7 +100,9 @@ const fetchIndexHtml = async (req) => {
   ];
   for (const file of localCandidates) {
     try {
-      if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
+      if (!fs.existsSync(file)) continue;
+      const html = fs.readFileSync(file, 'utf8');
+      if (esIndexDeLaApp(html)) return html;
     } catch {
       // Sin archivo local.
     }
