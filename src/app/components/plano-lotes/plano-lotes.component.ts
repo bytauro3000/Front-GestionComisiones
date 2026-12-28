@@ -135,7 +135,9 @@ export class PlanoLotesComponent implements OnInit, OnChanges, AfterViewInit, On
   readonly seleccionadosProforma = signal<LoteProformaSeleccion[]>([]);
 
   readonly logoUrl =
-    'https://res.cloudinary.com/kqee6exq/image/upload/w_700,c_limit,q_auto,f_png/v1797204401/file_00000000d010820ea9751c028eb0755f.png';
+    'https://res.cloudinary.com/kqee6exq/image/upload/v1798461641/logo1800.png';
+  readonly logoUrlMovil =
+    'https://res.cloudinary.com/kqee6exq/image/upload/v1798461639/logo1200.png';
   private logoDataUrlCache: string | null | undefined;
 
   readonly enlaceFallback = signal<string | null>(null);

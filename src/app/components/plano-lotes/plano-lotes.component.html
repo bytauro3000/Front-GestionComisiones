@@ -7,7 +7,10 @@
     <div class="plano-msg plano-error">{{ error() }}</div>
   }
 
-  <img class="plano-logo" [src]="logoUrl" alt="Logo" draggable="false" decoding="async" />
+  <picture class="plano-logo">
+    <source media="(max-width: 600px)" [srcset]="logoUrlMovil" />
+    <img [src]="logoUrl" alt="Logo" draggable="false" decoding="async" />
+  </picture>
 
   @if (capas.length > 1) {
     <div class="plano-capas" (pointerdown)="$event.stopPropagation()">
