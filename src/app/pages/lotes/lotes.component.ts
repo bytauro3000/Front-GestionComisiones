@@ -122,6 +122,7 @@ export class LotesComponent implements OnInit, OnDestroy {
     this.cargarLotes();
     this.cargarEmpresas();
     this.cargarProyectos();
+    this.cargarTipoCambioProforma();
   }
 
   @HostListener('window:app:data-changed')
