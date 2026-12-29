@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const API_URL = process.env.API_URL || 'https://getioncomisiones.onrender.com';
+const API_URL = process.env.API_URL || 'https://api-vendelote.5.222.59.48.sslip.io';
 const OG_IMAGE = 'https://inmo-ventas.vercel.app/og-plano.jpg';
 
 const escapeHtml = (value) =>
