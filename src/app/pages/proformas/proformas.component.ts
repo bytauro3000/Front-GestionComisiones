@@ -145,13 +145,13 @@ export class ProformasComponent implements OnInit, OnDestroy {
     this.nuevaSub?.unsubscribe();
   }
 
-  /** Obtiene el tipo de cambio de compra del BCRP (S/ por US$). */
+  /** Obtiene el tipo de cambio de venta (S/ por US$): el cliente compra dólares. */
   private cargarTipoCambio(): void {
     this.tipoCambioService.obtener().subscribe({
       next: (t) => {
-        if (t?.compra) {
-          this.tipoCambio = t.compra;
-          this.tipoCambioFecha = t.fecha || '';
+        if (t?.venta) {
+          this.tipoCambio = t.venta;
+          this.tipoCambioFecha = t.fecha || t.fechaVenta || '';
           this.tipoCambioFuente = t.fuente || '';
         }
       },

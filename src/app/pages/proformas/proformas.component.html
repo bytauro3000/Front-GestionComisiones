@@ -307,14 +307,14 @@
         </div>
 
         <div class="form-field">
-          <label>Tipo de cambio compra (S/ por US$)</label>
+          <label>Tipo de cambio venta (S/ por US$)</label>
           <input type="number" min="0" step="0.0001" [(ngModel)]="tipoCambio"
-                 placeholder="Ej. 3.45">
+                 placeholder="Ej. 3.52">
           <small class="field-hint">
             @if (tipoCambioFuente) {
               {{ tipoCambioFuente }}@if (tipoCambioFecha) { · {{ tipoCambioFecha }} }. Editable.
             } @else {
-              Se usa el tipo de cambio de compra oficial de SUNAT/SBS. Editable.
+              Se usa el tipo de cambio de venta oficial de SUNAT/SBS. Editable.
             }
           </small>
         </div>
