@@ -429,9 +429,9 @@ export class LotesComponent implements OnInit, OnDestroy {
   private cargarTipoCambioProforma(): void {
     this.tipoCambioService.obtener().subscribe({
       next: (t) => {
-        if (t?.compra) {
-          this.proformaTipoCambio = t.compra;
-          this.proformaTipoCambioFecha = t.fecha || '';
+        if (t?.venta) {
+          this.proformaTipoCambio = t.venta;
+          this.proformaTipoCambioFecha = t.fecha || t.fechaVenta || '';
           this.proformaTipoCambioFuente = t.fuente || '';
         }
       },
