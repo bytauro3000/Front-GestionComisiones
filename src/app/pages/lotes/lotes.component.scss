@@ -938,8 +938,8 @@ app-plano-lotes {
 
   .proforma-rapida-nota {
     margin: 0 0 14px;
-    color: $gray-500;
-    font-size: 0.82rem;
+    color: var(--muted);
+    font-size: 0.85rem;
     line-height: 1.45;
   }
 
@@ -955,10 +955,11 @@ app-plano-lotes {
     grid-template-columns: minmax(120px, 1.1fr) 135px 100px minmax(135px, 1.2fr) 30px;
     align-items: end;
     gap: 10px;
-    padding: 10px;
-    border: 1px solid $gray-200;
-    border-radius: 10px;
-    background: #fbfaf7;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text);
   }
 
   .proforma-lote-nombre {
@@ -968,13 +969,13 @@ app-plano-lotes {
     min-width: 0;
 
     strong {
-      color: $dark;
-      font-size: 0.82rem;
+      color: var(--text);
+      font-size: 0.85rem;
     }
 
     small {
-      color: $gray-500;
-      font-size: 0.7rem;
+      color: var(--muted);
+      font-size: 0.72rem;
     }
   }
 
@@ -984,10 +985,11 @@ app-plano-lotes {
     gap: 4px;
 
     span {
-      color: $gray-500;
+      color: var(--muted);
       font-size: 0.66rem;
       font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
   }
 
@@ -996,23 +998,33 @@ app-plano-lotes {
     min-width: 0;
     height: 42px;
     padding: 9px 11px;
-    border: 1px solid $gray-200;
-    border-radius: 8px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--input-bg);
+    color: var(--text);
     font-size: 1rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     box-sizing: border-box;
+    transition: border-color 0.2s $ease, box-shadow 0.2s $ease;
+
+    &:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-bg);
+    }
   }
 
   .proforma-lote-resumen {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    color: $gray-500;
-    font-size: 0.68rem;
+    color: var(--muted);
+    font-size: 0.7rem;
     line-height: 1.35;
 
     strong {
-      color: $dark;
+      color: var(--text);
     }
   }
 
@@ -1020,21 +1032,27 @@ app-plano-lotes {
     width: 28px;
     height: 28px;
     margin-bottom: 3px;
-    border: 1px solid #fecaca;
-    border-radius: 7px;
-    background: #fff1f2;
-    color: #b91c1c;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--danger);
     font-size: 1rem;
     line-height: 1;
     cursor: pointer;
+    transition: background 0.15s $ease, border-color 0.15s $ease;
+
+    &:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
   }
 
   .proforma-vacia {
     margin: 0;
     padding: 12px;
-    border: 1px dashed $gray-200;
-    border-radius: 8px;
-    color: $gray-500;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--muted);
     font-size: 0.8rem;
     text-align: center;
   }
@@ -1045,18 +1063,46 @@ app-plano-lotes {
     justify-content: space-between;
     gap: 12px;
     margin: 12px 0 18px;
-    padding: 10px 12px;
-    border-radius: 9px;
-    background: #eef2ff;
-    color: $primary;
+    padding: 12px 14px;
+    border: 1px solid rgba(129, 140, 248, 0.25);
+    border-radius: 12px;
+    background: var(--brand-bg);
+    color: var(--brand);
 
     span {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 700;
     }
 
     strong {
-      font-size: 1.05rem;
+      font-size: 1.08rem;
+      color: var(--brand);
+    }
+  }
+
+  .input-accion .btn-buscar-doc {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-3);
+    color: var(--brand);
+    font-size: 0.98rem;
+    cursor: pointer;
+    transition: background 0.15s $ease, border-color 0.15s $ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--brand);
+      background: var(--brand-bg);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
   }
 }
@@ -1122,14 +1168,14 @@ app-plano-lotes {
 
   h4 {
     margin: 10px 0 6px;
-    color: $dark;
+    color: var(--text);
     font-size: 1.15rem;
   }
 
   .proforma-exito-texto {
     margin: 0 0 18px;
-    color: $gray-500;
-    font-size: 0.82rem;
+    color: var(--muted);
+    font-size: 0.85rem;
     line-height: 1.45;
   }
 
@@ -1144,8 +1190,8 @@ app-plano-lotes {
     width: 52px;
     height: 52px;
     border-radius: 50%;
-    background: #dcfce7;
-    color: #16a34a;
+    background: rgba(34, 197, 94, 0.14);
+    color: var(--success);
     font-size: 1.35rem;
   }
 
