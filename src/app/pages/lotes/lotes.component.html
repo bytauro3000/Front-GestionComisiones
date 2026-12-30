@@ -366,17 +366,15 @@
       <div class="modal-card modal-plano">
         <div class="modal-header">
           <h3>Plano · {{ proyectoFiltro?.nombre }}</h3>
-          @if (!esAsociado) {
-            <button type="button" class="modal-close plano-share"
-                    (click)="compartirPlano()" [disabled]="generandoEnlace"
-                    title="Compartir plano por WhatsApp" aria-label="Compartir plano por WhatsApp">
-              @if (generandoEnlace) {
-                <i class="fas fa-spinner fa-spin"></i>
-              } @else {
-                <i class="fab fa-whatsapp"></i>
-              }
-            </button>
-          }
+          <button type="button" class="modal-close plano-share"
+                  (click)="compartirPlano()" [disabled]="generandoEnlace"
+                  title="Compartir plano por WhatsApp" aria-label="Compartir plano por WhatsApp">
+            @if (generandoEnlace) {
+              <i class="fas fa-spinner fa-spin"></i>
+            } @else {
+              <i class="fab fa-whatsapp"></i>
+            }
+          </button>
           <button class="modal-close" (click)="cerrarPlano()">&times;</button>
         </div>
 
