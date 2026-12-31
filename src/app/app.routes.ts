@@ -36,6 +36,20 @@ export const routes: Routes = [
         (m) => m.PlanoPublicoComponent
       )
   },
+  {
+    path: 'p/:token',
+    loadComponent: () =>
+      import('./pages/proforma-publica/proforma-publica.component').then(
+        (m) => m.ProformaPublicaComponent
+      )
+  },
+  {
+    path: 'proforma/:token',
+    loadComponent: () =>
+      import('./pages/proforma-publica/proforma-publica.component').then(
+        (m) => m.ProformaPublicaComponent
+      )
+  },
 
   // ── Panel del administrador ───────────────────────────────────────
   {
