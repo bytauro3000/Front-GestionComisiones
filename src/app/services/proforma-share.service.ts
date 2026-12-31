@@ -20,7 +20,14 @@ export class ProformaShareService {
       : '';
   }
 
-  /** Abre WhatsApp con el resumen y el enlace al PDF. Devuelve false si no hay celular. */
+  urlPublica(p: Proforma): string {
+    if (!p.publicToken) return '';
+    const base = this.basePublica();
+    const numero = p.numero ? `?n=${encodeURIComponent(p.numero)}` : '';
+    return `${base}/p/${encodeURIComponent(p.publicToken)}${numero}`;
+  }
+
+  /** Abre WhatsApp con el enlace público de la proforma. Devuelve false si no hay celular. */
   abrirWhatsApp(
     p: Proforma,
     telefono?: string,
@@ -28,7 +35,8 @@ export class ProformaShareService {
     lotes: Lote[] = []
   ): boolean {
     const numero = this.normalizarTelefono(telefono);
-    const texto = this.textoProforma(p, clienteNombre, lotes);
+    const enlace = this.urlPublica(p);
+    const texto = enlace || this.textoProforma(p, clienteNombre, lotes);
     const url = numero
       ? `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`
       : `https://wa.me/?text=${encodeURIComponent(texto)}`;
@@ -109,6 +117,15 @@ export class ProformaShareService {
       '',
       '_Closure_'
     ].filter(l => l !== '').join('\n');
+  }
+
+  private basePublica(): string {
+    if (typeof window !== 'undefined' && window.location.hostname
+        && !window.location.hostname.startsWith('localhost')
+        && window.location.hostname !== '127.0.0.1') {
+      return window.location.origin;
+    }
+    return 'https://inmo-ventas.vercel.app';
   }
 
   normalizarTelefono(telefono?: string): string {

@@ -614,7 +614,7 @@ export class ProformasComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** Envía la proforma al celular registrado del cliente (texto + enlace al PDF). */
+  /** Envía la proforma al celular registrado del cliente (enlace público). */
   compartirWhatsApp(p: Proforma, telefonoRegistrado?: string): void {
     if (!p.id) return;
     const cliente = this.clienteDe(p.idCliente);

@@ -44,6 +44,8 @@
   ],
   "rewrites": [
     { "source": "/plano/:token", "destination": "/api/plano?token=:token" },
+    { "source": "/p/:token", "destination": "/api/proforma?token=:token" },
+    { "source": "/proforma/:token", "destination": "/api/proforma?token=:token" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
