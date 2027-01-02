@@ -25,15 +25,16 @@
           <th>Razón social</th>
           <th>Dirección</th>
           <th>Contacto</th>
+          <th>Documentos</th>
           <th>Registro</th>
           <th style="text-align: right;">Acciones</th>
         </tr>
       </thead>
       <tbody>
         @if (cargando) {
-          <tr><td colspan="6" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
+          <tr><td colspan="7" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
         } @else if (xFiltrados.length === 0) {
-          <tr><td colspan="6" class="empty-cell">No se encontraron empresas</td></tr>
+          <tr><td colspan="7" class="empty-cell">No se encontraron empresas</td></tr>
         } @else {
           @for (e of xFiltrados; track e.id) {
             <tr>
@@ -68,8 +69,34 @@
                   }
                 </div>
               </td>
+              <td data-label="Documentos">
+                <div class="docs-chips">
+                  @for (d of e.documentos || []; track d.tipo) {
+                    <button type="button" class="chip-doc" (click)="verDocumentoEmpresa(e, d.tipo)"
+                            [title]="d.etiqueta + ' (PDF)'">
+                      <i class="fas fa-file-pdf"></i> {{ d.etiqueta }}
+                    </button>
+                  }
+                  @for (q of e.qrPagos || []; track q.tipo) {
+                    <span class="chip-qr"
+                          [class.chip-qr-plin]="q.tipo === 'PLIN'"
+                          [class.chip-qr-yape]="q.tipo === 'YAPE'"
+                          [title]="'QR ' + etiquetaQr(q.tipo) + ' cargado'">
+                      <i class="fas fa-qrcode"></i> QR {{ etiquetaQr(q.tipo) }}
+                    </span>
+                  }
+                  @if (!(e.documentos?.length) && !(e.qrPagos?.length)) {
+                    <span class="sin-docs">Sin documentos</span>
+                  }
+                </div>
+              </td>
               <td data-label="Registro">{{ e.fechaRegistro ? (e.fechaRegistro | date:'dd/MM/yyyy') : '' }}</td>
               <td class="actions-cell cell-actions" data-label="Acciones">
+                <button class="btn btn-whatsapp btn-sm" (click)="abrirCompartir(e)"
+                        [disabled]="!(e.cuentas?.length) && !(e.qrPagos?.length)"
+                        [title]="(e.cuentas?.length || e.qrPagos?.length) ? 'Compartir cuenta y QR por WhatsApp' : 'Registra una cuenta o QR para compartir'">
+                  <i class="fab fa-whatsapp"></i>
+                </button>
                 <button class="btn btn-outline btn-sm" (click)="abrirEditar(e)" title="Editar">
                   <i class="fas fa-pen"></i>
                 </button>
@@ -89,7 +116,7 @@
 <!-- Modal crear/editar -->
 @if (modalAbierto) {
   <div class="modal-overlay">
-    <div class="modal-card">
+    <div class="modal-card modal-empresa">
       <div class="modal-header">
         <h3>{{ modoEdicion ? 'Editar empresa' : 'Nueva empresa' }}</h3>
         <button class="modal-close" (click)="cerrarModal()">&times;</button>
@@ -209,6 +236,96 @@
             }
           </div>
         </div>
+
+        <!-- Documentos PDF de la empresa -->
+        <div class="form-field">
+          <label>Documentos de la empresa (PDF)</label>
+          <div class="adjuntos-lista">
+            @for (d of docsEmpresa; track d.tipo) {
+              <div class="adjunto-card">
+                <div class="adjunto-info">
+                  <span class="adjunto-nombre">{{ d.etiqueta }}</span>
+                  @if (docArchivos[d.tipo]) {
+                    <span class="adjunto-estado nuevo">
+                      <i class="fas fa-file-pdf"></i> {{ docArchivos[d.tipo]?.name }} (por subir)
+                    </span>
+                  } @else if (docExistentes[d.tipo] && !docQuitar[d.tipo]) {
+                    <span class="adjunto-estado">
+                      <i class="fas fa-file-pdf"></i> {{ docExistentes[d.tipo]?.nombreArchivo }}
+                    </span>
+                  } @else if (docQuitar[d.tipo]) {
+                    <span class="adjunto-estado quitar">Se eliminará al guardar</span>
+                  } @else {
+                    <span class="adjunto-estado vacio">Sin documento</span>
+                  }
+                </div>
+                <div class="adjunto-acciones">
+                  @if (docExistentes[d.tipo] && !docQuitar[d.tipo] && !docArchivos[d.tipo]) {
+                    <button type="button" class="btn btn-outline btn-sm" (click)="verDocumentoExistente(d.tipo)"
+                            title="Ver PDF">
+                      <i class="fas fa-eye"></i>
+                    </button>
+                  }
+                  <label class="btn btn-outline btn-sm btn-adjuntar"
+                         [title]="docExistentes[d.tipo] ? 'Reemplazar PDF' : 'Subir PDF'">
+                    <i class="fas fa-upload"></i>
+                    <input type="file" accept=".pdf,application/pdf"
+                           (change)="onDocSeleccionado(d.tipo, $event)" hidden>
+                  </label>
+                  @if (docArchivos[d.tipo] || (docExistentes[d.tipo] && !docQuitar[d.tipo])) {
+                    <button type="button" class="btn btn-danger btn-sm" (click)="quitarDoc(d.tipo)" title="Quitar">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <small class="field-hint field-hint-block">Solo PDF, máximo 10 MB por documento. Se guardan al guardar la empresa.</small>
+        </div>
+
+        <!-- QR de pago (Plin / Yape) -->
+        <div class="form-field">
+          <label>QR de pagos (Plin / Yape)</label>
+          <div class="qr-lista">
+            @for (q of qrTipos; track q.tipo) {
+              <div class="qr-card">
+                <div class="qr-card-header">
+                  <span class="qr-card-titulo">QR {{ q.etiqueta }}</span>
+                  @if (qrArchivos[q.tipo]) {
+                    <span class="adjunto-estado nuevo">Por subir</span>
+                  } @else if (qrQuitar[q.tipo]) {
+                    <span class="adjunto-estado quitar">Se eliminará al guardar</span>
+                  } @else if (qrExistentes[q.tipo]) {
+                    <span class="adjunto-estado">Cargado</span>
+                  } @else {
+                    <span class="adjunto-estado vacio">Sin QR</span>
+                  }
+                </div>
+                <div class="qr-card-body">
+                  @if (qrPreview(q.tipo)) {
+                    <img class="qr-thumb" [src]="qrPreview(q.tipo)" [alt]="'QR ' + q.etiqueta">
+                  } @else {
+                    <div class="qr-thumb qr-thumb-vacio"><i class="fas fa-qrcode"></i></div>
+                  }
+                  <div class="qr-card-acciones">
+                    <label class="btn btn-outline btn-sm btn-adjuntar">
+                      <i class="fas fa-upload"></i> {{ qrExistentes[q.tipo] ? 'Cambiar' : 'Subir imagen' }}
+                      <input type="file" accept=".jpg,.jpeg,.png,.webp,image/*"
+                             (change)="onQrSeleccionado(q.tipo, $event)" hidden>
+                    </label>
+                    @if (qrArchivos[q.tipo] || (qrExistentes[q.tipo] && !qrQuitar[q.tipo])) {
+                      <button type="button" class="btn btn-danger btn-sm" (click)="quitarQr(q.tipo)" title="Quitar QR">
+                        <i class="fas fa-times"></i>
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+          <small class="field-hint field-hint-block">JPG, PNG o WebP, máximo 5 MB. Se guardan al guardar la empresa y se pueden compartir por WhatsApp.</small>
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" (click)="cerrarModal()">Cancelar</button>
@@ -219,6 +336,111 @@
             <i class="fas fa-save"></i> {{ modoEdicion ? 'Guardar cambios' : 'Crear empresa' }}
           }
         </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal compartir datos de pago por WhatsApp -->
+@if (compartirAbierto && empresaCompartir) {
+  <div class="modal-overlay modal-overlay-compartir">
+    <div class="modal-card modal-compartir">
+      <div class="modal-header">
+        <h3>Compartir datos de pago</h3>
+        <button class="modal-close" (click)="cerrarCompartir()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="compartir-texto">
+          Comparte la cuenta bancaria, CCI y el QR de
+          <strong>{{ empresaCompartir.razonSocial }}</strong> por WhatsApp.
+        </p>
+
+        <div class="form-field">
+          <label>Cuenta bancaria</label>
+          @if (cuentasEmpresaCompartir.length) {
+            <select [(ngModel)]="cuentaCompartir">
+              @for (c of cuentasEmpresaCompartir; track $index) {
+                <option [ngValue]="$index">
+                  {{ c.banco }} · {{ etiquetaTipo(c.tipoCuenta) }} · {{ c.numeroCuenta }}
+                </option>
+              }
+            </select>
+          } @else {
+            <small class="field-hint">Esta empresa no tiene cuentas bancarias registradas.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label>QR de pago</label>
+          @if (qrsEmpresaCompartir.length) {
+            <div class="qr-share">
+              <select [(ngModel)]="qrCompartir" (ngModelChange)="cargarPreviewQrCompartir()">
+                <option value="">Sin QR</option>
+                @for (q of qrsEmpresaCompartir; track q.tipo) {
+                  <option [value]="q.tipo">QR {{ etiquetaQr(q.tipo) }}</option>
+                }
+              </select>
+              @if (qrPreviewCompartir) {
+                <img class="qr-share-img" [src]="qrPreviewCompartir" alt="Vista previa del QR">
+              }
+            </div>
+          } @else {
+            <small class="field-hint">Esta empresa aún no tiene QR de Plin ni Yape. Puedes subirlo en Editar empresa.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label>Mensaje que se enviará</label>
+          <textarea rows="7" readonly [value]="mensajeCompartirPreview"></textarea>
+        </div>
+
+        <p class="share-pregunta">¿A dónde lo enviamos?</p>
+
+        <button type="button" class="btn btn-outline btn-chat-existente" (click)="elegirChatWhatsApp()">
+          <i class="fab fa-whatsapp"></i> Elegir chat de WhatsApp
+        </button>
+        <small class="field-hint field-hint-block">
+          WhatsApp te mostrará tus chats para elegir un contacto o grupo existente.
+        </small>
+
+        <div class="share-divisor"><span>o escribir un nuevo número</span></div>
+
+        <div class="form-field">
+          <label>Número de WhatsApp</label>
+          <div class="input-accion">
+            <input type="tel" [(ngModel)]="telefonoCompartir"
+                   placeholder="Ej. 999 999 999 o +51 999 999 999" autocomplete="tel">
+            @if (contactPickerDisponible) {
+              <button type="button" class="btn-buscar-ruc" (click)="elegirContacto()"
+                      title="Elegir de mis contactos">
+                <i class="fas fa-address-book"></i>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="compartir-acciones">
+          <button type="button" class="btn btn-primary" (click)="enviarANumero()">
+            <i class="fab fa-whatsapp"></i> Enviar al número
+          </button>
+          <button type="button" class="btn btn-outline" (click)="copiarMensajeCompartir()">
+            <i class="fas fa-copy"></i> Copiar mensaje
+          </button>
+        </div>
+
+        @if (qrCompartirSeleccionado()) {
+          <button type="button" class="btn btn-outline btn-compartir-qr" (click)="compartirQrImagen()"
+                  [disabled]="compartiendoQr">
+            @if (compartiendoQr) {
+              <i class="fas fa-spinner fa-spin"></i> Preparando QR...
+            } @else {
+              <i class="fas fa-share-nodes"></i> Compartir imagen del QR
+            }
+          </button>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cerrarCompartir()">Cerrar</button>
       </div>
     </div>
   </div>

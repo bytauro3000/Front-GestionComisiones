@@ -3,6 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
+export interface DocumentoAdjunto {
+  id?: number;
+  tipo: string;
+  etiqueta: string;
+  nombreArchivo: string;
+  fechaRegistro?: string;
+}
+
 export interface Proyecto {
   id?: number;
   idVendedor?: number;
@@ -12,6 +20,7 @@ export interface Proyecto {
   latitud?: number;
   longitud?: number;
   tienePlano?: boolean;
+  documentos?: DocumentoAdjunto[];
   estado?: string;
   fechaRegistro?: string;
 }
@@ -61,5 +70,21 @@ export class ProyectoService {
 
   obtenerTokenPlanoPublico(id: number): Observable<{ token: string }> {
     return this.http.post<{ token: string }>(`${this.URL}/${id}/plano-publico`, {});
+  }
+
+  // ── Documentos PDF del proyecto ───────────────────────────────────────────
+
+  subirDocumento(id: number, tipo: string, archivo: File): Observable<Proyecto> {
+    const datos = new FormData();
+    datos.append('archivo', archivo);
+    return this.http.post<Proyecto>(`${this.URL}/${id}/documentos/${tipo}`, datos);
+  }
+
+  descargarDocumento(id: number, tipo: string): Observable<Blob> {
+    return this.http.get(`${this.URL}/${id}/documentos/${tipo}/archivo`, { responseType: 'blob' });
+  }
+
+  eliminarDocumento(id: number, tipo: string): Observable<Proyecto> {
+    return this.http.delete<Proyecto>(`${this.URL}/${id}/documentos/${tipo}`);
   }
 }

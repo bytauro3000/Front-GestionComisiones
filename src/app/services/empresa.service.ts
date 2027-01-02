@@ -10,6 +10,22 @@ export interface CuentaBancaria {
   cci?: string;
 }
 
+export interface DocumentoAdjunto {
+  id?: number;
+  tipo: string;
+  etiqueta: string;
+  nombreArchivo: string;
+  fechaRegistro?: string;
+}
+
+export interface EmpresaQr {
+  id?: number;
+  tipo: string;
+  etiqueta?: string;
+  publicToken?: string;
+  fechaRegistro?: string;
+}
+
 export interface Empresa {
   id?: number;
   idVendedor?: number;
@@ -23,6 +39,8 @@ export interface Empresa {
   telefono?: string;
   correo?: string;
   cuentas?: CuentaBancaria[];
+  documentos?: DocumentoAdjunto[];
+  qrPagos?: EmpresaQr[];
   fechaRegistro?: string;
 }
 
@@ -51,5 +69,37 @@ export class EmpresaService {
 
   eliminar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.URL}/${id}`);
+  }
+
+  // ── Documentos PDF de la empresa ──────────────────────────────────────────
+
+  subirDocumento(id: number, tipo: string, archivo: File): Observable<Empresa> {
+    const datos = new FormData();
+    datos.append('archivo', archivo);
+    return this.http.post<Empresa>(`${this.URL}/${id}/documentos/${tipo}`, datos);
+  }
+
+  descargarDocumento(id: number, tipo: string): Observable<Blob> {
+    return this.http.get(`${this.URL}/${id}/documentos/${tipo}/archivo`, { responseType: 'blob' });
+  }
+
+  eliminarDocumento(id: number, tipo: string): Observable<Empresa> {
+    return this.http.delete<Empresa>(`${this.URL}/${id}/documentos/${tipo}`);
+  }
+
+  // ── QR de pago (Plin / Yape) ──────────────────────────────────────────────
+
+  subirQr(id: number, tipo: string, archivo: File): Observable<Empresa> {
+    const datos = new FormData();
+    datos.append('archivo', archivo);
+    return this.http.post<Empresa>(`${this.URL}/${id}/qr/${tipo}`, datos);
+  }
+
+  descargarQr(id: number, tipo: string): Observable<Blob> {
+    return this.http.get(`${this.URL}/${id}/qr/${tipo}/imagen`, { responseType: 'blob' });
+  }
+
+  eliminarQr(id: number, tipo: string): Observable<Empresa> {
+    return this.http.delete<Empresa>(`${this.URL}/${id}/qr/${tipo}`);
   }
 }

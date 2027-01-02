@@ -33,6 +33,7 @@
           <th>Proyecto</th>
           <th>Empresa</th>
           <th>Ubicación</th>
+          <th>Documentos</th>
           <th>Estado</th>
           <th>Registro</th>
           <th style="text-align: right;">Acciones</th>
@@ -40,9 +41,9 @@
       </thead>
       <tbody>
         @if (cargando) {
-          <tr><td colspan="7" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
+          <tr><td colspan="8" class="empty-cell"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>
         } @else if (xFiltrados.length === 0) {
-          <tr><td colspan="7" class="empty-cell">No se encontraron proyectos</td></tr>
+          <tr><td colspan="8" class="empty-cell">No se encontraron proyectos</td></tr>
         } @else {
           @for (p of xFiltrados; track p.id) {
             <tr>
@@ -64,6 +65,19 @@
               <td data-label="Proyecto"><strong>{{ p.nombre }}</strong></td>
               <td data-label="Empresa">{{ nombreEmpresa(p.idEmpresa) }}</td>
               <td data-label="Ubicación">{{ p.ubicacion || '' }}</td>
+              <td data-label="Documentos">
+                <div class="docs-chips">
+                  @for (d of p.documentos || []; track d.tipo) {
+                    <button type="button" class="chip-doc" (click)="verDocumentoProyecto(p, d.tipo)"
+                            [title]="d.etiqueta + ' (PDF)'">
+                      <i class="fas fa-file-pdf"></i> {{ etiquetaCortaDoc(d.tipo) }}
+                    </button>
+                  }
+                  @if (!(p.documentos?.length)) {
+                    <span class="sin-docs">—</span>
+                  }
+                </div>
+              </td>
               <td data-label="Estado">
                 <span class="badge"
                       [class.badge-activo]="p.estado !== 'INACTIVO'"
@@ -187,6 +201,52 @@
           } @else if (!previewUrl) {
             <small class="field-hint field-hint-block">JPG, PNG, WebP o PDF — máx 10 MB. Las imágenes se pueden recortar antes de guardar.</small>
           }
+        </div>
+
+        <div class="form-field">
+          <label>Documentos del proyecto (PDF)</label>
+          <div class="adjuntos-lista">
+            @for (d of docsProyecto; track d.tipo) {
+              <div class="adjunto-card">
+                <div class="adjunto-info">
+                  <span class="adjunto-nombre">{{ d.etiqueta }}</span>
+                  @if (docArchivos[d.tipo]) {
+                    <span class="adjunto-estado nuevo">
+                      <i class="fas fa-file-pdf"></i> {{ docArchivos[d.tipo]?.name }} (por subir)
+                    </span>
+                  } @else if (docExistentes[d.tipo] && !docQuitar[d.tipo]) {
+                    <span class="adjunto-estado">
+                      <i class="fas fa-file-pdf"></i> {{ docExistentes[d.tipo]?.nombreArchivo }}
+                    </span>
+                  } @else if (docQuitar[d.tipo]) {
+                    <span class="adjunto-estado quitar">Se eliminará al guardar</span>
+                  } @else {
+                    <span class="adjunto-estado vacio">Sin documento</span>
+                  }
+                </div>
+                <div class="adjunto-acciones">
+                  @if (docExistentes[d.tipo] && !docQuitar[d.tipo] && !docArchivos[d.tipo]) {
+                    <button type="button" class="btn btn-outline btn-sm" (click)="verDocumentoExistente(d.tipo)"
+                            title="Ver PDF">
+                      <i class="fas fa-eye"></i>
+                    </button>
+                  }
+                  <label class="btn btn-outline btn-sm btn-adjuntar"
+                         [title]="docExistentes[d.tipo] ? 'Reemplazar PDF' : 'Subir PDF'">
+                    <i class="fas fa-upload"></i>
+                    <input type="file" accept=".pdf,application/pdf"
+                           (change)="onDocSeleccionado(d.tipo, $event)" hidden>
+                  </label>
+                  @if (docArchivos[d.tipo] || (docExistentes[d.tipo] && !docQuitar[d.tipo])) {
+                    <button type="button" class="btn btn-danger btn-sm" (click)="quitarDoc(d.tipo)" title="Quitar">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <small class="field-hint field-hint-block">Solo PDF, máximo 10 MB por documento. Se guardan al guardar el proyecto.</small>
         </div>
       </div>
       <div class="modal-footer">

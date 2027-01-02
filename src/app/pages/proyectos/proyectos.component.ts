@@ -2,9 +2,9 @@ import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } fro
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { Observable } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
 import Swal from 'sweetalert2';
-import { ProyectoService, Proyecto } from '../../services/proyecto.service';
+import { ProyectoService, Proyecto, DocumentoAdjunto } from '../../services/proyecto.service';
 import { EmpresaService, Empresa } from '../../services/empresa.service';
 import { AlertService } from '../../services/alert.service';
 import {
@@ -40,6 +40,16 @@ export class ProyectosComponent implements OnInit, OnDestroy {
   proyectoEditando: Proyecto | null = null;
   guardando = false;
   form: Proyecto = this.formVacio();
+
+  // Documentos PDF del proyecto (gestión dentro del modal)
+  docsProyecto = [
+    { tipo: 'COPIA_LITERAL', etiqueta: 'Copia literal del proyecto', corta: 'Copia literal' },
+    { tipo: 'MODELO_CONTRATO', etiqueta: 'Modelo de contrato', corta: 'Contrato' },
+    { tipo: 'PLANO_VIAS', etiqueta: 'Plano de vías', corta: 'Plano de vías' }
+  ];
+  docExistentes: Record<string, DocumentoAdjunto> = {};
+  docArchivos: Record<string, File | null> = {};
+  docQuitar: Record<string, boolean> = {};
 
   // Plano en el modal
   archivoNuevo: File | null = null;
@@ -178,6 +188,7 @@ export class ProyectosComponent implements OnInit, OnDestroy {
     this.proyectoEditando = null;
     this.form = this.formVacio();
     this.prepararPlano(null, false, false);
+    this.limpiarDocs();
     this.ubicacionGeocodificada = '';
     this.modalAbierto = true;
     this.abrirMapa();
@@ -188,6 +199,10 @@ export class ProyectosComponent implements OnInit, OnDestroy {
     this.proyectoEditando = p;
     this.form = { ...p };
     this.prepararPlano(null, !!p.tienePlano, false);
+    this.limpiarDocs();
+    for (const d of p.documentos || []) {
+      this.docExistentes[d.tipo] = { ...d };
+    }
     this.ubicacionGeocodificada = p.ubicacion || '';
     this.modalAbierto = true;
     this.abrirMapa();
@@ -222,6 +237,13 @@ export class ProyectosComponent implements OnInit, OnDestroy {
     this.asignarPreview(null, false);
     this.archivoNuevo = null;
     this.quitarPlano = false;
+    this.limpiarDocs();
+  }
+
+  private limpiarDocs(): void {
+    this.docExistentes = {};
+    this.docArchivos = {};
+    this.docQuitar = {};
   }
 
   get empresaOptions(): SelectOption[] {
@@ -274,12 +296,21 @@ export class ProyectosComponent implements OnInit, OnDestroy {
   }
 
   private postGuardar(id: number): void {
-    const ops: Array<{ obs: Observable<any> }> = [];
+    const ops: Observable<any>[] = [];
 
     if (this.archivoNuevo) {
-      ops.push({ obs: this.proyectoService.subirPlano(id, this.archivoNuevo) });
+      ops.push(this.proyectoService.subirPlano(id, this.archivoNuevo));
     } else if (this.modoEdicion && this.quitarPlano && this.proyectoEditando?.tienePlano) {
-      ops.push({ obs: this.proyectoService.borrarPlano(id) });
+      ops.push(this.proyectoService.borrarPlano(id));
+    }
+
+    for (const d of this.docsProyecto) {
+      const archivo = this.docArchivos[d.tipo];
+      if (archivo) {
+        ops.push(this.proyectoService.subirDocumento(id, d.tipo, archivo));
+      } else if (this.docQuitar[d.tipo] && this.docExistentes[d.tipo]) {
+        ops.push(this.proyectoService.eliminarDocumento(id, d.tipo));
+      }
     }
 
     if (ops.length === 0) {
@@ -287,12 +318,14 @@ export class ProyectosComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Secuencia: primero subir/borrar plano, luego cerrar
-    ops[0].obs.subscribe({
+    forkJoin(ops).subscribe({
       next: () => this.finalizarGuardado(),
       error: (err) => {
         this.guardando = false;
-        this.alert.toastError(err?.error?.mensaje || 'No se pudo guardar el plano', 'Error');
+        this.cargarProyectos();
+        this.alert.toastError(
+          err?.error?.mensaje || 'El proyecto se guardó, pero falló la subida del plano o de un documento',
+          'Error');
       }
     });
   }
@@ -304,8 +337,71 @@ export class ProyectosComponent implements OnInit, OnDestroy {
     this.cancelarEditor();
     this.asignarPreview(null, false);
     this.archivoNuevo = null;
+    this.limpiarDocs();
     this.alert.success(this.modoEdicion ? 'Proyecto actualizado' : 'Proyecto creado');
     this.cargarProyectos();
+  }
+
+  // ── Documentos PDF del proyecto ───────────────────────────────────────────
+
+  onDocSeleccionado(tipo: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo) return;
+
+    const ext = archivo.name.split('.').pop()?.toLowerCase() || '';
+    if (ext !== 'pdf') {
+      this.alert.toastWarning('El documento debe ser un archivo PDF');
+      return;
+    }
+    if (archivo.size > 10 * 1024 * 1024) {
+      this.alert.toastWarning('El documento no puede superar 10 MB');
+      return;
+    }
+    this.docArchivos[tipo] = archivo;
+    this.docQuitar[tipo] = false;
+  }
+
+  quitarDoc(tipo: string): void {
+    if (this.docArchivos[tipo]) {
+      this.docArchivos[tipo] = null;
+      return;
+    }
+    if (this.docExistentes[tipo]) {
+      this.docQuitar[tipo] = true;
+    }
+  }
+
+  verDocumentoExistente(tipo: string): void {
+    const id = this.proyectoEditando?.id;
+    if (id == null) return;
+    this.proyectoService.descargarDocumento(id, tipo).subscribe({
+      next: (blob) => this.abrirBlob(blob),
+      error: () => this.alert.toastWarning('No se pudo abrir el documento')
+    });
+  }
+
+  verDocumentoProyecto(p: Proyecto, tipo: string): void {
+    if (p.id == null) return;
+    this.proyectoService.descargarDocumento(p.id, tipo).subscribe({
+      next: (blob) => this.abrirBlob(blob),
+      error: () => this.alert.toastWarning('No se pudo abrir el documento')
+    });
+  }
+
+  etiquetaCortaDoc(tipo: string): string {
+    return this.docsProyecto.find(d => d.tipo === tipo)?.corta || tipo;
+  }
+
+  private abrirBlob(blob: Blob): void {
+    if (!blob || blob.size === 0) {
+      this.alert.toastWarning('El archivo no está disponible');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   // ── Plano ─────────────────────────────────────────────────────────────────

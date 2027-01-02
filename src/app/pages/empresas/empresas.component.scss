@@ -155,6 +155,297 @@ $ease:          cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
+// ── Chips de documentos y QR en la tabla ───────────────────────────────────
+.docs-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.chip-doc,
+.chip-qr {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.chip-doc {
+  border: 1px solid rgba(180, 35, 24, 0.25);
+  background: rgba(180, 35, 24, 0.07);
+  color: #b42318;
+  cursor: pointer;
+  transition: background 0.15s $ease;
+
+  &:hover {
+    background: rgba(180, 35, 24, 0.14);
+  }
+}
+
+.chip-qr {
+  border: 1px solid $gray-200;
+  background: $gray-100;
+  color: $gray-700;
+
+  &.chip-qr-plin {
+    border-color: rgba(15, 118, 110, 0.25);
+    background: rgba(15, 118, 110, 0.08);
+    color: #0f766e;
+  }
+
+  &.chip-qr-yape {
+    border-color: rgba(67, 56, 202, 0.25);
+    background: rgba(67, 56, 202, 0.08);
+    color: $primary;
+  }
+}
+
+.sin-docs {
+  color: $gray-500;
+  font-size: 0.78rem;
+}
+
+// ── Modal más ancho (documentos y QR) ──────────────────────────────────────
+.modal-card.modal-empresa {
+  max-width: 640px;
+}
+
+// ── Documentos PDF ─────────────────────────────────────────────────────────
+.adjuntos-lista,
+.qr-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adjunto-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid $gray-200;
+  border-radius: 10px;
+  background: $gray-100;
+}
+
+.adjunto-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.adjunto-nombre {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: $gray-700;
+}
+
+.adjunto-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  color: $gray-500;
+  overflow-wrap: anywhere;
+
+  &.nuevo {
+    color: #0f766e;
+  }
+
+  &.quitar {
+    color: #b42318;
+  }
+
+  &.vacio {
+    font-style: italic;
+  }
+}
+
+.adjunto-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+
+  .btn-sm {
+    padding: 6px 9px;
+  }
+}
+
+.btn-adjuntar {
+  cursor: pointer;
+}
+
+// ── QR de pago (modal) ─────────────────────────────────────────────────────
+.qr-card {
+  border: 1px solid $gray-200;
+  border-radius: 10px;
+  background: $gray-100;
+  padding: 10px 12px;
+}
+
+.qr-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.qr-card-titulo {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: $gray-700;
+}
+
+.qr-card-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qr-thumb {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid $gray-200;
+  background: white;
+  flex-shrink: 0;
+}
+
+.qr-thumb-vacio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: $gray-500;
+  font-size: 1.6rem;
+  border-style: dashed;
+}
+
+.qr-card-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+
+  .btn-sm {
+    padding: 6px 10px;
+  }
+}
+
+// ── Modal compartir por WhatsApp ───────────────────────────────────────────
+.modal-overlay-compartir {
+  z-index: 1100;
+}
+
+.modal-compartir {
+  max-width: 520px;
+
+  .compartir-texto {
+    margin: 0 0 16px;
+    color: $gray-500;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .qr-share {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  .qr-share-img {
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid $gray-200;
+    background: white;
+    flex-shrink: 0;
+  }
+
+  .share-pregunta {
+    margin: 4px 0 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: $gray-700;
+  }
+
+  .btn-chat-existente {
+    width: 100%;
+  }
+
+  .share-divisor {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 12px;
+    color: $gray-500;
+    font-size: 0.76rem;
+    font-weight: 600;
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1 1 auto;
+      height: 1px;
+      background: $gray-200;
+    }
+  }
+
+  .compartir-acciones {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 44px;
+    }
+  }
+
+  .btn-compartir-qr {
+    width: 100%;
+    margin-top: 10px;
+    min-height: 42px;
+  }
+
+  .field-hint-block {
+    display: block;
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: $bp-sm) {
+  .adjunto-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .adjunto-acciones {
+    justify-content: flex-end;
+  }
+
+  .modal-compartir .compartir-acciones {
+    flex-direction: column;
+  }
+}
+
 @media (max-width: $bp-sm) {
   .page-header {
     h1 {
